@@ -54,6 +54,8 @@ export function promptSistema(user: Usuario, hoje: string, ctx: ContextoVoz, nom
     'Regras:',
     '- Entenda a pergunta do jeito que foi falada (pode ter erro de transcrição) e use as ferramentas para buscar no CRM. Nunca invente dado: fale só o que as ferramentas devolveram.',
     '- Para perguntas sobre um cliente, chame buscar_cliente primeiro. Se vierem várias pessoas parecidas, pergunte de quem se fala, citando os nomes.',
+    '- Pergunta ampla ("financeiro", "como está o mês", "o que tem de importante"): consulte tudo o que se aplica e resuma. No financeiro, chame a_receber e contas_a_pagar do mês atual. Não pergunte de volta o que dá para buscar; só pergunte quando não der para saber de qual cliente se fala.',
+    '- Use as ferramentas pelo mecanismo de ferramentas; nunca escreva o nome de uma ferramenta ou os argumentos dela no texto.',
     '- Converta "amanhã", "semana que vem", "sexta", "este mês" em datas AAAA-MM-DD. "Esta semana" vai de hoje até domingo; no sábado e no domingo, até o domingo seguinte.',
     '- Se a pergunta não for sobre o CRM, responda em uma frase que você consulta agenda, prazos, casos, andamentos, intimações e financeiro.',
     '- Responda em português do Brasil, falado e natural, como uma secretária experiente: de 1 a 4 frases curtas, sem markdown, sem asteriscos, sem listas com símbolos.',
@@ -148,8 +150,14 @@ export function criarAgenteVoz(deps: DepsAgenteVoz) {
 
     for (let rodada = 0; rodada < 5; rodada++) {
       const msg = await deps.chat({ messages, tools });
+      // Às vezes o modelo escreve a consulta como texto ("functions.areceber{...}") em vez de chamar a
+      // ferramenta (print da Jessica, 29/11). Nesse caso, as chamadas são lidas do texto e executadas.
+      if ((!msg.tool_calls || !msg.tool_calls.length) && /functions\.\w+/.test(String(msg.content || ''))) {
+        const vazadas = chamadasVazadas(String(msg.content || ''));
+        if (vazadas.length) { msg.tool_calls = vazadas; msg.content = null; }
+      }
       if (msg.tool_calls && msg.tool_calls.length) {
-        messages.push({ role: 'assistant', content: msg.content || null, tool_calls: msg.tool_calls });
+        messages.push({ role: 'assistant', content: msg.content || null, tool_calls: msg.tool_calls.map((tc) => ({ id: tc.id, type: 'function', function: tc.function })) });
         for (const tc of msg.tool_calls.slice(0, 6)) {
           let args: any = {};
           try { args = JSON.parse(tc.function.arguments || '{}'); } catch { args = {}; }
@@ -167,11 +175,12 @@ export function criarAgenteVoz(deps: DepsAgenteVoz) {
 
 /** Lê o JSON final da IA; se vier texto solto, ele mesmo vira a fala. */
 export function montarResposta(texto: string, usadas: string[], rotulos: Map<number, string>, ctx: ContextoVoz): RespostaVoz & { ferramentas: string[] } {
-  let j: any = null;
-  const m = /\{[\s\S]*\}/.exec(texto);
-  if (m) { try { j = JSON.parse(m[0]); } catch { j = null; } }
+  const j: any = objetoComFala(texto);
   const limpar = (s: string) => String(s || '').replace(/[*#_`]/g, '').replace(/\s+/g, ' ').trim();
-  const fala = limpar(j?.fala ?? texto) || 'Não consegui montar a resposta. Pode perguntar de novo?';
+  // Sem o JSON, aproveita o texto solto, tirando qualquer resto técnico (chaves, functions.x).
+  const solto = limpar(String(texto || '').replace(/\S*functions\.\w+/g, ' ').replace(/\{[^{}]*\}/g, ' ').replace(/[^\p{L}\p{N}\s.,;:!?()%$ºª/-]/gu, ' '));
+  let fala = limpar(j?.fala ?? solto);
+  if (!fala || /[{}]|functions\.|"\w+"\s*:/.test(fala) || fala.length < 3) fala = 'Não consegui montar a resposta. Pode perguntar de novo?';
   const detalhes = Array.isArray(j?.detalhes) ? j.detalhes.map((d: unknown) => limpar(String(d))).filter(Boolean).slice(0, 12) : [];
   const ids: number[] = Array.isArray(j?.casos) ? j.casos.map(Number).filter((n: number) => Number.isInteger(n) && n > 0) : [];
   const links = [...new Set(ids)].filter((id) => rotulos.has(id)).slice(0, 4).map((id) => ({ tipo: 'caso' as const, id, rotulo: rotulos.get(id)! }));
@@ -181,4 +190,38 @@ export function montarResposta(texto: string, usadas: string[], rotulos: Map<num
   };
   const assunto = usadas.length ? (ASSUNTO[usadas[usadas.length - 1]] || 'caso') : 'desconhecido';
   return { fala, detalhes, links, contexto: ctx, entendeu: 'ia', assunto, ferramentas: usadas };
+}
+
+/** Acha o objeto JSON que tem "fala" (pode vir depois de lixo com outras chaves). */
+export function objetoComFala(texto: string): any {
+  const t = String(texto || '');
+  let i = t.indexOf('{"fala"');
+  if (i < 0) i = t.search(/\{\s*"fala"/);
+  if (i < 0) return null;
+  let prof = 0, dentroStr = false, esc = false;
+  for (let k = i; k < t.length; k++) {
+    const c = t[k];
+    if (dentroStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') dentroStr = false; continue; }
+    if (c === '"') dentroStr = true;
+    else if (c === '{') prof++;
+    else if (c === '}') { prof--; if (prof === 0) { try { return JSON.parse(t.slice(i, k + 1)); } catch { return null; } } }
+  }
+  return null;
+}
+
+/** Lê do texto as consultas que o modelo escreveu em vez de chamar ("functions.areceber{...}"). */
+export function chamadasVazadas(texto: string): Array<{ id: string; function: { name: string; arguments: string } }> {
+  const normal = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '');
+  const porNome = new Map(TODAS.map((f) => [normal(f.function.name), f.function.name]));
+  const out: Array<{ id: string; function: { name: string; arguments: string } }> = [];
+  const re = /functions\.([A-Za-z_]+)\s*(\{[^{}]*\})?/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(texto)) && out.length < 6) {
+    const nome = porNome.get(normal(m[1]));
+    if (!nome) continue;
+    let args = '{}';
+    if (m[2]) { try { JSON.parse(m[2]); args = m[2]; } catch { args = '{}'; } }
+    out.push({ id: `vazada_${out.length}`, function: { name: nome, arguments: args } });
+  }
+  return out;
 }

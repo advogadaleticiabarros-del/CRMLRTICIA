@@ -184,3 +184,12 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
 
   Elas somem antes da beira. Prints no Firefox: parado, ouvindo, respondendo.
 - **Testes:** 8 novos do agente (ferramentas por perfil, recusa do financeiro, memória, limite de rodadas, JSON) e 1 da tela.
+
+## Atualização 6: texto técnico na tela ao perguntar do financeiro
+- **Print da Jessica:** a tela mostrou `functions.areceber{...}` e um JSON, e a IA perguntou "receber ou pagar?".
+- **Corrigido:**
+  - consultas escritas como texto agora são executadas;
+  - só o JSON com "fala" é lido;
+  - texto técnico nunca é falado;
+  - pergunta ampla busca tudo.
+- Runbook atualizado; 3 testes novos com o texto do print.

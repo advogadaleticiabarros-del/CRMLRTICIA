@@ -1090,6 +1090,21 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - fala sem resposta e nenhum `POST /api/voz/` no nginx: problema na tela ou no reconhecimento do navegador;
   - `POST /api/voz/falar` com resposta "Não consegui entender o áudio agora": olhar o log do PM2 (`[voz] transcrição falhou`), em geral a `GROQ_API_KEY` ou o limite da Groq.
 
+## Incidente: assistente de voz mostrou texto técnico ("functions.areceber{...}") (29/11/2026)
+
+- **Sintoma:** perguntando sobre o financeiro, o painel mostrou e falou um texto com chaves: `{"de":"2026-11-30"...} functions.areceber{...} {"fala":"Você quer consultar o financeiro? ... Qual dos dois?"...}`.
+- **Causa raiz:**
+  - o modelo, às vezes, escreve a chamada da ferramenta no texto em vez de usar o mecanismo de ferramentas;
+  - a leitura do JSON pegava do primeiro `{` ao último `}` e falhava, então o texto cru ia para a tela;
+  - o prompt não proibia perguntar de volta numa pergunta ampla.
+- **Correção** (`src/services/assistenteVozIa.ts`):
+  - `chamadasVazadas()` lê do texto as consultas escritas (aceita nome sem `_`, como "areceber") e as executa de verdade;
+  - `objetoComFala()` acha só o objeto JSON que tem `"fala"`;
+  - texto com chaves ou `functions.` nunca é falado nem mostrado;
+  - o prompt manda consultar tudo numa pergunta ampla (no financeiro, a receber e a pagar do mês) e nunca escrever ferramenta no texto.
+  - Testes em `tests/assistenteVozIa.test.mjs` com o texto exato do print.
+- **Como reconhecer de novo:** resposta com chaves, aspas ou `functions.` na tela. Ver o log `[voz] ia ok ... consultas:`: se vier "nenhuma" para uma pergunta que precisava de dados, o modelo não chamou as ferramentas.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.

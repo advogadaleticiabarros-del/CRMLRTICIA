@@ -89,3 +89,31 @@ test('prompt: português, sem inventar, datas e JSON', () => {
   assert.match(p, /português do Brasil/);
   assert.match(p, /SOMENTE com JSON/);
 });
+
+// Print da Jessica (29/11): a IA devolveu as consultas como TEXTO ("functions.areceber{...}")
+// em vez de tool_calls, e a tela mostrou o texto cru com chaves.
+const VAZADO = '{"de":"2026-11-30","ate":"2026-11-30"} 代.functions.areceber{"de":"2026-11-30","ate":"2026-11-30"} 代.functions.contasapagar {"de":"2026-11-30","ate":"2026-11-30"} {"fala":"Você quer consultar o financeiro? Posso verificar o que temos a receber ou as contas a pagar. Qual dos dois?","detalhes":[],"casos":[]}';
+
+test('consulta vazada como texto é executada de verdade e a resposta final sai limpa', async () => {
+  const { chat, recebido } = chatFalso([
+    { content: VAZADO },
+    { content: '{"fala":"Este mês há 1.030 reais a receber e 429 reais a pagar.","detalhes":[],"casos":[]}' },
+  ]);
+  const r = await criarAgenteVoz({ repo, hoje: () => HOJE, chat })('como está o financeiro?', { id: 1, role: 'admin' });
+  assert.deepStrictEqual(r.ferramentas, ['a_receber', 'contas_a_pagar']);
+  assert.match(r.fala, /1\.030 reais a receber/);
+  assert.strictEqual(recebido.length, 2); // os resultados voltaram à IA
+});
+
+test('nunca fala nem mostra texto técnico (chaves, functions.)', () => {
+  const r = montarResposta('{"de":"2026-11-30"} 代.functions.x{"a":1} sem fala', [], new Map(), {});
+  assert.ok(!/[{}]|functions\./.test(r.fala), r.fala);
+  const ok = montarResposta('lixo antes {"fala":"Tudo certo.","detalhes":[],"casos":[]}', [], new Map(), {});
+  assert.strictEqual(ok.fala, 'Tudo certo.');
+});
+
+test('prompt: pergunta ampla busca tudo em vez de perguntar de volta', () => {
+  const p = promptSistema({ id: 1, role: 'admin' }, HOJE, {}, null);
+  assert.match(p, /financeiro/i);
+  assert.match(p, /não pergunte/i);
+});
