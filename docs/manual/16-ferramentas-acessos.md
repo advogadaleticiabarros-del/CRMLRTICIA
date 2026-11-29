@@ -101,6 +101,7 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
   - O aviso da licença fica no código; manter ao mexer.
   - Não usa conta, chave nem servidor da ElevenLabs: roda todo no navegador.
 - **Detector de voz** [ricky0123/vad](https://github.com/ricky0123/vad) (`@ricky0123/vad-web@0.0.31`, ISC), com o modelo **Silero VAD** (MIT) e o **onnxruntime-web@1.22.0** (MIT). É carregado da CDN `cdn.jsdelivr.net`, com versões fixas, quando o painel do assistente abre. Não precisa de conta nem de chave. Se a CDN cair, o assistente usa o detector por volume.
+- **Palavra de ativação "Ravena":** `vosk-browser@0.0.8` (Apache 2.0, jsdelivr) e modelo `vosk-model-small-pt-0.3` (Apache 2.0), servido em `/vendor/vosk/` a partir de `/home/crmapp/app/public/vendor/vosk/` na VPS (fora do git; como reinstalar: manual 19).
 - **Transcrição da fala:** Whisper da Groq (`GROQ_API_KEY`, a mesma dos áudios recebidos), rota `POST /api/voz/falar`. O áudio não é guardado.
 
 

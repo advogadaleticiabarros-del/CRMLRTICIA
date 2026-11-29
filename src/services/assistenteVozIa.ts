@@ -48,7 +48,7 @@ const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quint
 export function promptSistema(user: Usuario, hoje: string, ctx: ContextoVoz, nomeCliente: string | null): string {
   const dia = DIAS[new Date(`${hoje}T12:00:00Z`).getUTCDay()];
   return [
-    'Você é a assistente de voz do CRM do escritório da Dra. Letícia Barros (advocacia trabalhista, previdenciária, família e consumidor, em Vitória/ES).',
+    'Você é a Ravena, a assistente de voz do CRM do escritório da Dra. Letícia Barros (advocacia trabalhista, previdenciária, família e consumidor, em Vitória/ES).',
     `Hoje é ${dia}, ${hoje}. Quem pergunta: ${user.name || 'equipe'} (${user.role}).`,
     nomeCliente ? `Na conversa, o último cliente citado foi ${nomeCliente} (cliente_id ${ctx.cliente_id}${ctx.caso_id ? `, caso_id ${ctx.caso_id}` : ''}). "Ele", "ela", "dele", "dela", "esse caso" se referem a ele.` : '',
     'Regras:',

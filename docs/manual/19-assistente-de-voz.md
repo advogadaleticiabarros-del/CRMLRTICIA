@@ -1,16 +1,31 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.8 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.9 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
-O botão redondo com a logo, no canto de baixo à direita, abre o **assistente de voz** (atalho **Alt+V**). Você pergunta falando, do seu jeito ("o que eu tenho amanhã?", "como está o caso da Maria?"), e ele responde em voz feminina, com os dados do CRM. Também dá para digitar. Ele **só consulta**: não grava, não muda nada e não manda mensagem a ninguém.
+O botão redondo com a logo, no canto de baixo à direita, abre o **assistente de voz**, a **Ravena** (atalho **Alt+V**). Com o painel aberto, basta dizer **"Ravena"** e perguntar. Você pergunta falando, do seu jeito ("o que eu tenho amanhã?", "como está o caso da Maria?"), e ele responde em voz feminina, com os dados do CRM. Também dá para digitar. Ele **só consulta**: não grava, não muda nada e não manda mensagem a ninguém.
 
 **Quem entende a pergunta é a IA** (desde 29/11, porque o interpretador por palavras-chave errava muito). Ela entende a frase do jeito que foi falada, escolhe as consultas do CRM (só leitura), lê o resultado e responde. Ela não inventa: só fala o que as consultas devolveram. Também lembra a conversa ("e ela tem prazo correndo?").
 
 - **Custo:** GPT Luna sem raciocínio extra, cerca de 2 a 4 mil tokens por pergunta. Mil perguntas custam por volta de R$ 1.
 - **Tempo:** cerca de 3 a 5 segundos por resposta.
 - **Se a IA falhar**, sem chave ou fora do ar, responde o interpretador antigo por palavras-chave. Para desligar a IA: `VOZ_IA=0` no `.env`.
+
+## Palavra de ativação: "Ravena"
+
+Com o painel aberto, não precisa tocar em nada: **diga "Ravena"**.
+- **"Ravena", pausa:** ela faz um som curto e ouve a pergunta.
+- **"Ravena, o que eu tenho amanhã?", tudo de uma vez:** ela aproveita o que veio depois da palavra e responde direto.
+- **Fechou o painel:** o microfone desliga. Para desligar a palavra, desmarque **Palavra "Ravena"** no rodapé; fica salvo no navegador.
+- **Privacidade:** a palavra é reconhecida **dentro do computador** (Vosk, em português). Nada vai para a internet até "Ravena" ser dita; depois, só a pergunta vai ao servidor.
+- **TV e conversas:** só vale o reconhecimento final da palavra, com confiança alta. Nos testes, a fala de um "jornal" nunca acordou a Ravena, nem uma pergunta comum sem a palavra.
+- **Técnico:**
+  - biblioteca `vosk-browser@0.0.8` (Apache 2.0), carregada da jsdelivr;
+  - modelo `vosk-model-small-pt-0.3` (Apache 2.0, 32 MB), servido pelo próprio CRM em `/vendor/vosk/`, fora do git (`.gitignore`);
+  - se o arquivo sumir do servidor, a tela usa a cópia pública do projeto vosk-browser;
+  - o reconhecedor só conhece a palavra e "desconhecido"; o modelo grafa a pronúncia como "ravenna";
+  - para reinstalar o modelo no servidor: `mkdir -p /home/crmapp/app/public/vendor/vosk && curl -sSL -o /home/crmapp/app/public/vendor/vosk/vosk-model-small-pt-0.3.tar.gz https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-pt-0.3.tar.gz && chown -R crmapp:crmapp /home/crmapp/app/public/vendor/vosk`.
 
 ## O que dá para perguntar
 
@@ -134,6 +149,7 @@ Em volta do orbe, **partículas desconstruídas** se desprendem dele e se desfaz
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.9 | Palavra de ativação "Ravena" (Vosk em português, no navegador), só com o painel aberto; aceita a pergunta junto com a palavra ou depois do som |
 | 29/11/2026 | 1.8 | Detector de voz humana Silero VAD (WebAssembly, via ricky0123/vad) em todos os navegadores: ignora som que não é voz e voz de longe; o "segurar o microfone" foi retirado a pedido |
 | 29/11/2026 | 1.7 | Financeiro com a mesma conta da tela A Receber (antes faltavam o recebido, o total em aberto e os atrasados por cliente). TV ao fundo: medição do ruído, ganho automático desligado e descarte de som sem pausa. A consulta escrita como texto pela IA passa a ser executada |
 | 29/11/2026 | 1.6 | A IA passa a entender toda pergunta e a escolher as consultas (o interpretador por palavras-chave errava muito); ele fica de reserva. Partículas desconstruídas em volta do orbe, uma reação por estado |

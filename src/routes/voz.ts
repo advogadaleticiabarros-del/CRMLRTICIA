@@ -58,8 +58,8 @@ router.post('/falar', express.raw({ type: ['audio/*', 'video/webm'], limit: '6mb
   try {
     const { transcreverAudio } = await import('../services/whatsappTranscricao');
     const t = await transcreverAudio({ id: 0, file_name: `fala.${ext}`, mime: mime.startsWith('video/') ? 'audio/webm' : mime, data: dados });
-    const { transcricaoValida } = await import('../services/assistenteVoz');
-    const pergunta = t.ok ? transcricaoValida(t.texto) : null;
+    const { transcricaoValida, semPalavraDeAtivacao } = await import('../services/assistenteVoz');
+    const pergunta = t.ok ? transcricaoValida(semPalavraDeAtivacao(t.texto)) : null;
     if (!pergunta) {
       if (!t.ok) console.error('[voz] transcrição falhou:', t.erro);
       res.json({ fala: t.ok ? 'Não entendi o que você disse. Pode repetir?' : 'Não consegui entender o áudio agora. Tente de novo ou digite a pergunta.', detalhes: [], links: [], entendeu: 'nao', contexto: {} });

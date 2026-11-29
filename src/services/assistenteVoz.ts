@@ -607,3 +607,8 @@ export function transcricaoValida(texto: string | null | undefined): string | nu
   if (ALUCINACOES.some((re) => re.test(t))) return null;
   return t.slice(0, 500);
 }
+
+/** Tira a palavra de ativação do começo da frase ("Ravena, o que eu tenho amanhã?" → "o que eu tenho amanhã?"). */
+export function semPalavraDeAtivacao(texto: string): string {
+  return String(texto || '').replace(/^\s*(ei|oi|olá|ola|hey)?[\s,]*r[aá]v[eé]nn?a[\s,.:!?-]*/i, '').trim();
+}

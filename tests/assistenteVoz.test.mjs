@@ -219,3 +219,10 @@ test('transcrição: descarta o que o Whisper inventa no silêncio', async () =>
   assert.strictEqual(transcricaoValida('  '), null);
   assert.strictEqual(transcricaoValida(' O que eu tenho amanhã? '), 'O que eu tenho amanhã?');
 });
+
+test('palavra de ativação sai do começo da pergunta', async () => {
+  const { semPalavraDeAtivacao } = await import('../dist/services/assistenteVoz.js');
+  assert.strictEqual(semPalavraDeAtivacao('Ravena, o que eu tenho amanhã?'), 'o que eu tenho amanhã?');
+  assert.strictEqual(semPalavraDeAtivacao('Ei Ravenna. Quanto tenho a receber?'), 'Quanto tenho a receber?');
+  assert.strictEqual(semPalavraDeAtivacao('O que a Ravena faz?'), 'O que a Ravena faz?');
+});

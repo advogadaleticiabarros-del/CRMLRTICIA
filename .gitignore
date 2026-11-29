@@ -46,3 +46,6 @@ test-results/
 
 # scripts temporarios .mjs (podem ter dados/chaves)
 _*.mjs
+
+# Modelo de voz em português do assistente (32 MB, baixado no servidor; ver docs/manual/19-assistente-de-voz.md)
+public/vendor/vosk/

@@ -81,3 +81,13 @@ test('detector de voz humana (Silero VAD em WebAssembly) com versões fixas e re
   assert.ok(js.includes("if (vadEstado !== 'falhou' && await ouvirComVad()) return;"));
   assert.ok(js.includes('function destruirVad('));
 });
+
+test('palavra de ativação "Ravena": Vosk no navegador, só resultado final com confiança alta, só com o painel aberto', () => {
+  assert.ok(js.includes("https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"));
+  assert.ok(js.includes("'/vendor/vosk/vosk-model-small-pt-0.3.tar.gz'"));
+  assert.ok(js.includes("const PALAVRA = 'ravenna';"));
+  assert.ok(js.includes("(w.conf ?? 1) >= 0.85"));
+  assert.ok(!/partialresult/.test(js), 'resultado parcial não dispara (a TV gerou falso positivo no parcial)');
+  assert.ok(js.includes('desligarAtivacao();'));
+  assert.ok(js.includes('function continuarDepoisDaPalavra('));
+});

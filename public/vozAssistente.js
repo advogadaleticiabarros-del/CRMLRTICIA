@@ -8,6 +8,7 @@
 //    se movem com a voz e uma cor para cada reação (dourado parado, com a logo da Dra. no
 //    centro; holográfico com o mouse; ciano ouvindo; violeta consultando; âmbar respondendo),
 //    e partículas desconstruídas que se desprendem do orbe e reagem a cada estado.
+//  • Palavra de ativação "Ravena" (Vosk, no navegador) com o painel aberto.
 // Usa os globais de app.js: api, esc, USER, caseDetail.
 (function () {
   'use strict';
@@ -462,8 +463,9 @@ void main() {
       audio = { ctx, analisador, stream, buf: new Uint8Array(analisador.fftSize) };
     } catch { audio = null; }
   }
-  function desligarMicrofone() {
+  function desligarMicrofone(forcar = false) {
     if (!audio) return;
+    if (!forcar && ativ && aberto) return; // a espera pela palavra "Ravena" usa o microfone
     audio.stream.getTracks().forEach((t) => t.stop());
     audio.ctx.close().catch(() => {});
     audio = null;
@@ -686,6 +688,165 @@ void main() {
     vadInst = null; vadPromessa = null; vadSessao = null;
     if (vadEstado === 'pronto') vadEstado = 'nao_carregado';
     if (inst) inst.destroy().catch(() => {});
+  }
+
+  // ───────────────────────── palavra de ativação: "Ravena" ─────────────────────────
+  // A Jessica (29/11/2026): "quero uma palavra de ativação" → "Ravena", só com o painel aberto.
+  // Reconhecimento Vosk (vosk-browser, Apache 2.0; modelo vosk-model-small-pt-0.3, Apache 2.0)
+  // rodando NO NAVEGADOR: nada sai do computador até a palavra ser dita. O reconhecedor só aceita
+  // a palavra ou "desconhecido"; o modelo grafa a pronúncia como "ravenna". Vale só o resultado
+  // FINAL com confiança alta: nos testes, a fala da TV gerou "ravenna" só em resultado parcial.
+  //  • "Ravena" e pausa → som curto e ouve a pergunta (detector de voz);
+  //  • "Ravena, o que eu tenho amanhã?" de uma vez → usa o áudio guardado depois da palavra.
+  const VOSK_JS = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
+  const VOSK_MODELOS = ['/vendor/vosk/vosk-model-small-pt-0.3.tar.gz', 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-pt-0.3.tar.gz'];
+  const PALAVRA = 'ravenna';
+  let usarAtivacao = lerPref('voz_ativacao', true);
+  let ativ = null; // { rec, no, fonte, anel, total, taxa, pronto }
+  let ativPromessa = null, ativFalhou = false, modeloVosk = null;
+
+  async function carregarModeloVosk() {
+    if (modeloVosk) return modeloVosk;
+    if (!window.Vosk) await carregarScript(VOSK_JS);
+    for (const url of VOSK_MODELOS) {
+      try {
+        if (url.startsWith('/')) { const h = await fetch(url, { method: 'HEAD' }); if (!h.ok) continue; }
+        modeloVosk = await window.Vosk.createModel(url);
+        return modeloVosk;
+      } catch { /* tenta o próximo endereço */ }
+    }
+    throw new Error('modelo de voz indisponível');
+  }
+
+  /** Liga a espera pela palavra (painel aberto). */
+  async function ligarAtivacao() {
+    if (!usarAtivacao || ativFalhou || ativ || ativPromessa) return;
+    ativPromessa = (async () => {
+      const modelo = await carregarModeloVosk();
+      await ligarMicrofone();
+      if (!audio || !aberto || !usarAtivacao) return;
+      const taxa = audio.ctx.sampleRate;
+      const rec = new modelo.KaldiRecognizer(taxa, JSON.stringify([PALAVRA, '[unk]']));
+      rec.setWords(true);
+      const anel = new Float32Array(taxa * 10); // últimos 10 s de áudio
+      const a = { rec, anel, total: 0, taxa, no: null, fonte: null, ultimoDisparo: 0 };
+      rec.on('result', (m) => tratarResultado(a, m.result));
+      const no = audio.ctx.createScriptProcessor(4096, 1, 1);
+      no.onaudioprocess = (e) => {
+        const d = e.inputBuffer.getChannelData(0);
+        for (let i = 0; i < d.length; i++) a.anel[(a.total + i) % a.anel.length] = d[i];
+        a.total += d.length;
+        // alimenta sempre, para os tempos do reconhecedor baterem com o áudio guardado; fora do estado
+        // inativo (ouvindo, consultando, falando) o resultado é ignorado em tratarResultado
+        try { rec.acceptWaveform(e.inputBuffer); } catch { /* quadro perdido */ }
+      };
+      const fonte = audio.ctx.createMediaStreamSource(audio.stream);
+      fonte.connect(no); no.connect(audio.ctx.destination);
+      a.no = no; a.fonte = fonte;
+      ativ = a;
+      atualizarDica();
+    })().catch((e) => { console.warn('[voz] palavra de ativação indisponível:', e?.message || e); ativFalhou = true; atualizarDica(); })
+      .finally(() => { ativPromessa = null; });
+    return ativPromessa;
+  }
+
+  function desligarAtivacao() {
+    const a = ativ;
+    ativ = null;
+    if (!a) return;
+    try { a.fonte.disconnect(); a.no.disconnect(); } catch { /* já desligado */ }
+    try { a.rec.remove(); } catch { /* sem remove nesta versão */ }
+    atualizarDica();
+  }
+
+  /** Trecho do áudio guardado entre dois instantes (em segundos desde o início da escuta). */
+  function recorte(a, ini, fim, minimo = 0.4) {
+    const i0 = Math.max(a.total - a.anel.length, Math.floor(ini * a.taxa)), i1 = Math.min(a.total, Math.ceil(fim * a.taxa));
+    if (i1 - i0 < Math.max(1, a.taxa * minimo)) return null;
+    const out = new Float32Array(i1 - i0);
+    for (let i = 0; i < out.length; i++) out[i] = a.anel[(i0 + i) % a.anel.length];
+    return out;
+  }
+
+  /** WAV 16 bits mono (para mandar o trecho ao servidor). */
+  function wavDe(amostras, taxa) {
+    const buf = new ArrayBuffer(44 + amostras.length * 2), v = new DataView(buf);
+    const txt = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    txt(0, 'RIFF'); v.setUint32(4, 36 + amostras.length * 2, true); txt(8, 'WAVE'); txt(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, taxa, true);
+    v.setUint32(28, taxa * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, amostras.length * 2, true);
+    for (let i = 0; i < amostras.length; i++) { const x = Math.max(-1, Math.min(1, amostras[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  /** Som curto de "pode falar". */
+  function sinalSonoro() {
+    try {
+      const ctx = audio?.ctx || new AudioContext();
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+      o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.12);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.26);
+    } catch { /* sem som */ }
+  }
+
+  function tratarResultado(a, r) {
+    const palavras = (r && r.result) || [];
+    const i = palavras.findIndex((w) => w.word === PALAVRA && (w.conf ?? 1) >= 0.85);
+    if (i < 0 || estado !== 'inativo' || !aberto) return;
+    const agora = performance.now();
+    if (agora - a.ultimoDisparo < 2500) return;
+    a.ultimoDisparo = agora;
+    const fimPalavra = palavras[i].end;
+    calarVoz();
+    // A pergunta pode vir junto ("Ravena, o que eu tenho amanhã?") ou depois de uma pausa. Os tempos
+    // das palavras "desconhecidas" do reconhecedor cortam a frase (teste de 29/11: 0,8 s de 2 s); por
+    // isso o fim da fala é medido pelo volume do áudio guardado. O reconhecedor pode separar "Ravena," do resto da frase: olha o áudio guardado desde o fim
+    // da palavra. Se a fala continua, grava até a pessoa parar; se não, faz o som e espera a pergunta.
+    continuarDepoisDaPalavra(a, palavras[i].start, fimPalavra);
+  }
+
+  /** Volume (RMS) do áudio guardado entre dois instantes, em segundos. */
+  function volumeEntre(a, ini, fim) {
+    const t = recorte(a, ini, fim, 0) || new Float32Array(0);
+    if (!t.length) return 0;
+    let s2 = 0; for (let k = 0; k < t.length; k += 4) s2 += t[k] * t[k];
+    return Math.sqrt(s2 / Math.ceil(t.length / 4));
+  }
+
+  function continuarDepoisDaPalavra(a, iniPalavra, fimPalavra) {
+    mudarEstado('ouvindo');
+    raiz.querySelector('.voz-ouvido').textContent = 'Ouvindo…';
+    const fundo = volumeEntre(a, Math.max(0, iniPalavra - 1.5), iniPalavra - 0.1);
+    const limiar = Math.max(0.012, fundo * 2.5);
+    let ultimaVoz = 0, falou = false;
+    const inicio = a.total / a.taxa;
+    const vigia = setInterval(() => {
+      if (estado !== 'ouvindo' || !aberto) { clearInterval(vigia); return; }
+      const agora = a.total / a.taxa;
+      // examina o áudio novo em janelas de 150 ms desde o fim da palavra
+      for (let t0 = Math.max(fimPalavra, ultimaVoz || fimPalavra); t0 + 0.15 <= agora; t0 += 0.15) {
+        if (volumeEntre(a, t0, t0 + 0.15) > limiar) { falou = true; ultimaVoz = t0 + 0.15; }
+      }
+      if (!falou && agora - inicio > 0.9) { // nada depois da palavra: pede a pergunta
+        clearInterval(vigia); mudarEstado('inativo'); sinalSonoro(); ouvir(); return;
+      }
+      const fimDaFala = falou && agora - ultimaVoz > 1.0;
+      if (fimDaFala || agora - fimPalavra > 14) {
+        clearInterval(vigia);
+        const trecho = recorte(a, fimPalavra + 0.05, Math.min(agora, ultimaVoz + 0.35));
+        if (trecho) enviarAudio(wavDe(trecho, a.taxa)); else { mudarEstado('inativo'); sinalSonoro(); ouvir(); }
+      }
+    }, 100);
+  }
+
+  function atualizarDica() {
+    if (!raiz) return;
+    const ativa = !!ativ && usarAtivacao;
+    ROTULO.inativo = ativa ? 'Diga “Ravena” ou toque para falar' : 'Toque para falar';
+    if (estado === 'inativo') raiz.querySelector('.voz-estado').textContent = ROTULO.inativo;
+    const cx = raiz.querySelector('.voz-op-ativacao');
+    if (cx) { cx.checked = usarAtivacao; cx.closest('label').title = ativFalhou ? 'A palavra de ativação não carregou neste navegador.' : ''; }
   }
 
   async function ouvir() {
@@ -912,6 +1073,7 @@ void main() {
       </form>
       <div class="voz-opcoes">
         <label><input type="checkbox" class="voz-op-falar" ${falarRespostas ? 'checked' : ''}/> Falar as respostas</label>
+        <label><input type="checkbox" class="voz-op-ativacao" ${usarAtivacao ? 'checked' : ''}/> Palavra “Ravena”</label>
         <label><input type="checkbox" class="voz-op-continua" ${conversaContinua ? 'checked' : ''}/> Conversa contínua</label>
         <label class="voz-op-voz-rotulo">Voz <select class="voz-op-voz" aria-label="Voz do assistente"></select></label>
         <span class="voz-motor"></span>
@@ -945,6 +1107,10 @@ void main() {
       falar('Olá, doutora. Esta é a minha voz.');
     });
     escolherVoz();
+    raiz.querySelector('.voz-op-ativacao').addEventListener('change', (e) => {
+      usarAtivacao = e.target.checked; gravarPref('voz_ativacao', usarAtivacao);
+      if (usarAtivacao) { ativFalhou = false; ligarAtivacao(); } else { desligarAtivacao(); if (estado === 'inativo') desligarMicrofone(true); }
+    });
     raiz.querySelector('.voz-op-continua').addEventListener('change', (e) => { conversaContinua = e.target.checked; gravarPref('voz_continua', conversaContinua); });
     raiz.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); fechar(); }
@@ -969,6 +1135,7 @@ void main() {
     raiz.querySelector('.voz-orbe').focus();
     await motor.iniciar();
     raiz.querySelector('.voz-motor').textContent = motor.tipo;
+    ligarAtivacao();
     if (ouvirJa) ouvir();
   }
 
@@ -978,8 +1145,9 @@ void main() {
     if (estado === 'ouvindo') { mudarEstado('inativo'); pararDeOuvir(); }
     if (gravacao) { clearInterval(gravacao.timer); try { gravacao.rec.stop(); } catch { /* já parou */ } gravacao = null; }
     calarVoz();
+    desligarAtivacao();
     destruirVad();
-    desligarMicrofone();
+    desligarMicrofone(true);
     mudarEstado('inativo');
     raiz.classList.remove('voz-visivel');
     document.documentElement.classList.remove('voz-aberta');

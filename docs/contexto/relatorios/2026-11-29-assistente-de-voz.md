@@ -223,3 +223,17 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
   - Firefox com som simulado que não é voz: não disparou ("Não ouvi nada");
   - Edge com a frase falada em português como microfone: detectou a voz, encerrou sozinho e enviou 4,7 s de áudio WAV a `/api/voz/falar`.
 - **Pendente** (decisão dela): palavra de ativação ("Ei, Letícia" ou outra) com o openWakeWord, para ouvir sem tocar. Exige treinar um modelo para a palavra em português.
+
+## Atualização 9: palavra de ativação "Ravena"
+- **Jessica:** "quero uma palavra de ativação" → escolheu **Ravena**, **só com o painel aberto**.
+- **Escolha técnica:** Vosk no navegador (Apache 2.0), modelo em português de 32 MB servido pelo CRM. openWakeWord ficou de fora (modelos prontos não comerciais; treinar exigiria dados sintéticos), e Porcupine também (chave e licença paga).
+- **Testes determinísticos** (áudio tocado direto no reconhecedor, voz Maria do Windows), no Firefox e no Edge:
+  - "Ravena": acordou 3 de 3, confiança 1,00;
+  - fala de "jornal da TV": nunca acordou no resultado final (só no parcial, que é ignorado);
+  - pergunta comum sem a palavra: não acordou;
+  - no painel: TV ignorada; "Ravena" e pausa → som e pergunta enviada; "Ravena, quais prazos vencem esta semana?" de uma vez → o trecho enviado foi transcrito pelo Whisper de produção como "Quais prazos vencem esta semana?".
+- **Achados no caminho:**
+  - o modelo grafa a palavra como "ravenna";
+  - os tempos das palavras "desconhecidas" cortavam a frase (0,8 s de 2 s), por isso o fim da fala passou a ser medido pelo volume do áudio guardado.
+- **Servidor:** modelo em `/home/crmapp/app/public/vendor/vosk/` (fora do git); reinstalação no manual 19.
+- **Não verificado:** a voz real da Jessica na sala dela (os testes usaram voz sintética).
