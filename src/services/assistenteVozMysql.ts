@@ -108,8 +108,50 @@ async function classificarComIa(pergunta: string, hoje: string) {
   return r.ok && r.text ? lerClassificacao(r.text) : null;
 }
 
-/** Responde uma pergunta em nome da pessoa logada. */
-export async function perguntarAoCrm(pergunta: string, user: Usuario, contexto: { cliente_id?: number | null; caso_id?: number | null }) {
-  const perguntar = criarAssistenteVoz({ repo: repoPara(user), hoje: hojeSP, classificarComIa });
+/**
+ * Uma chamada ao chat da OpenAI com ferramentas, no GPT Luna de esforço baixo
+ * (openaiModelos.ts), caindo no modelo reserva se o principal for recusado.
+ */
+async function chatOpenAI(body: { messages: any[]; tools: any[] }) {
+  const chave = process.env.OPENAI_API_KEY;
+  if (!chave) throw new Error('sem_openai');
+  const { tentativasPara } = await import('./openaiModelos');
+  const { registrarUsoIa } = await import('./usoIa');
+  const { sinalIa, lerJsonIa } = await import('./iaHttp');
+  let ultimo = 'Erro OpenAI';
+  for (const t of tentativasPara('baixo', process.env)) {
+    const req: Record<string, unknown> = { model: t.modelo, messages: body.messages, tools: body.tools, tool_choice: 'auto' };
+    if (t.esforco) req.reasoning_effort = t.esforco;
+    const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+      body: JSON.stringify(req), signal: sinalIa(25_000),
+    });
+    const d: any = await lerJsonIa(r);
+    if (r.ok) { registrarUsoIa(t.uso); return d?.choices?.[0]?.message || {}; }
+    ultimo = d?.error?.message || `HTTP ${r.status}`;
+    if (![400, 403, 404].includes(r.status)) break; // limite ou servidor: não adianta outro modelo agora
+  }
+  throw new Error(ultimo);
+}
+
+/**
+ * Responde uma pergunta em nome da pessoa logada. A IA entende e consulta o CRM
+ * (assistenteVozIa.ts); se ela falhar ou estiver desligada (VOZ_IA=0), responde o
+ * interpretador por palavras-chave.
+ */
+export async function perguntarAoCrm(pergunta: string, user: Usuario, contexto: { cliente_id?: number | null; caso_id?: number | null }, historico: Array<{ pergunta: string; fala: string }> = []) {
+  const repo = repoPara(user);
+  const t0 = Date.now();
+  if (process.env.OPENAI_API_KEY && process.env.VOZ_IA !== '0' && String(pergunta || '').trim()) {
+    try {
+      const { criarAgenteVoz } = await import('./assistenteVozIa');
+      const r = await criarAgenteVoz({ repo, hoje: hojeSP, chat: chatOpenAI })(pergunta, user, contexto, historico);
+      console.log(`[voz] ia ok em ${Date.now() - t0} ms; consultas: ${r.ferramentas.join(', ') || 'nenhuma'}`);
+      return r;
+    } catch (e: any) {
+      console.error(`[voz] ia falhou (${String(e?.message || e).slice(0, 120)}); usando o interpretador`);
+    }
+  }
+  const perguntar = criarAssistenteVoz({ repo, hoje: hojeSP, classificarComIa });
   return perguntar(pergunta, user, contexto);
 }

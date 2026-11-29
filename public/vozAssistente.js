@@ -22,6 +22,7 @@
   let raiz = null, botao = null, motor = null, aberto = false;
   let estado = 'inativo';
   let contexto = {};
+  let historico = []; // últimas trocas { pergunta, fala }, para a IA entender "e os prazos dela?"
   let reconhecimento = null, ouvindoTexto = '';
   let audio = null; // { ctx, analisador, stream, buf }
   let nivel = 0, pulsoFala = 0;
@@ -541,10 +542,11 @@ void main() {
     if (contexto.caso_id) q.set('caso_id', String(contexto.caso_id));
     let r;
     try {
-      r = await api('/api/voz/falar?' + q.toString(), { method: 'POST', headers: { 'Content-Type': blob.type.split(';')[0] || 'audio/webm' }, body: blob });
+      const h64 = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(historico.slice(-4)))));
+      r = await api('/api/voz/falar?' + q.toString(), { method: 'POST', headers: { 'Content-Type': blob.type.split(';')[0] || 'audio/webm', 'X-Voz-Historico': h64 }, body: blob });
     } catch (e) { r = respostaDeErro(e); }
     raiz.querySelector('.voz-ouvido').textContent = r.pergunta || '';
-    await responder(r);
+    await responder(r, r.pergunta);
   }
 
   function pararDeOuvir() {
@@ -573,13 +575,14 @@ void main() {
     mudarEstado('pensando');
     let r;
     try {
-      r = await api('/api/voz/perguntar', { method: 'POST', body: JSON.stringify({ pergunta: texto, contexto }) });
+      r = await api('/api/voz/perguntar', { method: 'POST', body: JSON.stringify({ pergunta: texto, contexto, historico: historico.slice(-4) }) });
     } catch (e) { r = respostaDeErro(e); }
-    await responder(r);
+    await responder(r, texto);
   }
 
-  async function responder(r) {
+  async function responder(r, pergunta) {
     if (r.contexto) contexto = r.contexto;
+    if (pergunta && r.fala) historico = [...historico, { pergunta: String(pergunta).slice(0, 300), fala: String(r.fala).slice(0, 500) }].slice(-6);
     mostrarResposta(r);
     mudarEstado('falando');
     await falar(r.fala);

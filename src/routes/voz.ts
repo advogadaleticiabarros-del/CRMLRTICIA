@@ -18,6 +18,13 @@ export function dentroDoLimite(userId: number, agora = Date.now()): boolean {
 }
 
 const idOuNulo = (v: unknown) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; };
+/** Últimas trocas da conversa (para "e os prazos dela?"), saneadas. */
+function lerHistorico(v: unknown): Array<{ pergunta: string; fala: string }> {
+  let lista: unknown = v;
+  if (typeof v === 'string') { try { lista = JSON.parse(v); } catch { return []; } }
+  if (!Array.isArray(lista)) return [];
+  return lista.slice(-4).map((t: any) => ({ pergunta: String(t?.pergunta || '').slice(0, 300), fala: String(t?.fala || '').slice(0, 500) })).filter((t) => t.pergunta);
+}
 
 router.post('/perguntar', async (req: Request, res: Response) => {
   const user = req.user!;
@@ -28,7 +35,7 @@ router.post('/perguntar', async (req: Request, res: Response) => {
     const { perguntarAoCrm } = await import('../services/assistenteVozMysql');
     const r = await perguntarAoCrm(pergunta, { id: user.id, role: user.role, name: user.name }, {
       cliente_id: idOuNulo(ctx.cliente_id), caso_id: idOuNulo(ctx.caso_id),
-    });
+    }, lerHistorico(req.body?.historico));
     res.json(r);
   } catch (e: any) {
     console.error('[voz] erro ao responder:', e?.message || e);
@@ -61,7 +68,7 @@ router.post('/falar', express.raw({ type: ['audio/*', 'video/webm'], limit: '6mb
     const { perguntarAoCrm } = await import('../services/assistenteVozMysql');
     const r = await perguntarAoCrm(pergunta, { id: user.id, role: user.role, name: user.name }, {
       cliente_id: idOuNulo(req.query.cliente_id), caso_id: idOuNulo(req.query.caso_id),
-    });
+    }, lerHistorico(req.headers['x-voz-historico'] ? Buffer.from(String(req.headers['x-voz-historico']), 'base64').toString('utf8') : null));
     res.json({ ...r, pergunta });
   } catch (e: any) {
     console.error('[voz] erro ao ouvir:', e?.message || e);
