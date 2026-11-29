@@ -9,15 +9,32 @@ let USER = JSON.parse(localStorage.getItem('crm_user') || 'null');
 async function api(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   const tinhaToken = !!TOKEN; // 401 só é "sessão expirou" se havia sessão pra expirar
+  const tokenUsado = TOKEN;
   if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
   const res = await fetch(API + path, { ...opts, headers });
+  // Outra aba já entrou com uma sessão mais nova (29/11/2026): uma aba antiga
+  // aberta no computador recebia 401 no sino e o logout dela apagava a sessão
+  // nova do navegador. Agora ela adota a sessão nova e tenta de novo, uma vez.
+  if (res.status === 401 && tinhaToken && !opts._sessaoNova) {
+    const salvo = localStorage.getItem('crm_token');
+    if (salvo && salvo !== tokenUsado) {
+      TOKEN = salvo;
+      try { USER = JSON.parse(localStorage.getItem('crm_user') || 'null') || USER; } catch { /* mantém */ }
+      return api(path, { ...opts, _sessaoNova: true });
+    }
+  }
   // Renovação deslizante da sessão: o servidor manda um token novo perto de expirar
   const renewed = res.headers.get('X-Renew-Token');
   if (renewed) { TOKEN = renewed; localStorage.setItem('crm_token', renewed); }
   // Sem token (ex.: tela de login) um 401 é credencial errada, não sessão
   // expirada — deixa a mensagem real do servidor (ex.: "E-mail ou senha
   // inválidos") passar em vez de mascarar tudo como "Sessão expirada".
-  if (res.status === 401 && tinhaToken) { logout(); throw new Error('Sessão expirada'); }
+  if (res.status === 401 && tinhaToken) {
+    // Só apaga a sessão salva se ela for a mesma que expirou (não a de outra aba).
+    if (localStorage.getItem('crm_token') === tokenUsado || !localStorage.getItem('crm_token')) logout();
+    else { TOKEN = localStorage.getItem('crm_token'); location.reload(); }
+    throw new Error('Sessão expirada');
+  }
   const data = res.status === 204 ? null : await res.json();
   // Termos de Uso / Política de Privacidade ainda não aceitos (23/11/2026):
   // o servidor recusa tudo até o aceite; a tela abre o aceite por cima.

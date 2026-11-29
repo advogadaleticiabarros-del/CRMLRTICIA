@@ -1061,6 +1061,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** rotina `mni:vigia-ponte` (a cada 10 min, 7h–21h). Avisa a equipe uma vez por queda e roda a rodada de novo quando o computador volta (ver [Monitoramento](10-monitoramento.md#vigia-da-ponte-do-tjes-desde-28112026)). No notebook: deixar na tomada e configurar a tampa para "Nada a fazer" na tomada.
 - **Como reconhecer de novo:** WhatsApp "O CRM não está conseguindo ler o TJES". Ou: `SELECT ultimo_ok_em, ultimo_erro, ultimo_erro_em FROM mni_credenciais WHERE sistema='tjes_pje1g'`, com `ultimo_erro_em` mais novo que `ultimo_ok_em`. No computador: `%LOCALAPPDATA%\crm-ponte-escritorio\ponte.log` sem linhas no período e eventos 506/42 (Kernel-Power) no log de Sistema do Windows.
 
+## Incidente: login no computador "não entrava", no celular sim (29/11/2026)
+
+- **Sintoma:** no computador, a pessoa digitava e-mail e senha e voltava para a tela de login. No celular entrava normal.
+- **Causa raiz:** uma aba ou janela antiga do CRM continuava aberta no computador, com a sessão de antes (o servidor reiniciou às 3h36). O sino dessa aba consulta o servidor a cada 60 s, recebia 401 e o `logout()` dela apagava `crm_token` do navegador, **inclusive a sessão nova** aberta em outra aba. No log do nginx: `POST /api/auth/login 200` seguido de `GET /api/notifications 401` no mesmo segundo.
+- **Correção:** `api()` em `public/app.js`. No 401, se o navegador tem salva uma sessão diferente da que a aba usou (outra aba entrou depois), a aba adota a sessão nova e tenta de novo uma vez, sem logout. O logout só apaga a sessão salva se for a mesma que expirou. Testes: `tests/sessaoEntreAbas.test.mjs`.
+- **Como reconhecer de novo:** login aceito (200) no `access.log` do nginx seguido de um 401 de outra chamada no mesmo segundo, vindo do mesmo navegador. Na hora: fechar todas as abas do CRM e entrar numa só.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1077,6 +1084,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 29/11/2026 | Claude | Incidente: login no computador não ficava (aba antiga apagava a sessão nova) |
 | 28/11/2026 | Claude | Incidente: TJES sem leitura por um dia inteiro (computador do escritório desligado), sem aviso |
 | 26/11/2026 | Claude | Incidente: proposta de quem já é cliente não aparecia na conversa |
 | 26/11/2026 | Claude | Incidente: valor da causa do TJES (MNI) lido como atributo, vinha sempre vazio |
