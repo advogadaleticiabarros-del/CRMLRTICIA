@@ -1,6 +1,6 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.1 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.2 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
@@ -30,17 +30,28 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 
 **Conversa:** ele lembra o último cliente. Depois de "como está o caso da Maria?", basta perguntar "e os prazos dela?".
 
-## Os estados da animação
+## A animação: três movimentos e uma cor para cada reação
 
-As micropartículas douradas mudam conforme o que está acontecendo:
+**Movimento** (escolha no rodapé do painel; fica salvo no navegador):
+- **Sinapse:** uma rede de neurônios ligados por fios, com impulsos de luz correndo de um a outro. Com voz, a rede dispara mais. O cursor vira um neurônio e se liga aos que estão perto.
+- **Tear:** fios de luz que tecem os traços da logo e ondulam como uma trama quando ele ouve ou fala.
+- **Enxame:** um enxame de grãos com rastro de movimento, que circula como uma revoada.
 
-- **Inativo:** formam a logo da Dra. Letícia, respirando devagar.
-- **Mouse em cima:** as partículas fogem do cursor e giram em volta dele.
-- **Ouvindo:** viram um anel que pulsa com o volume do microfone.
-- **Consultando o CRM:** viram uma galáxia girando.
-- **Respondendo:** viram uma onda circular que acompanha a fala.
+Nos três, nada fica parado: cada grão desliza entre pontos vizinhos da logo e é levado por uma correnteza que muda com o tempo.
 
-No Chrome e no Edge a animação roda em **WebGPU**, com cerca de 26 mil partículas calculadas na placa de vídeo. Sem WebGPU, a mesma física roda em Canvas 2D, com cerca de 4 mil partículas. O canto de baixo do painel mostra qual está em uso. A animação só roda com o painel aberto, para não gastar bateria. Quem ativou "reduzir movimento" no sistema vê menos partículas, mais lentas.
+**Cor de cada reação** (troca suave, com um brilho holográfico que corre pela forma):
+
+| Reação | Forma | Cor |
+|---|---|---|
+| Inativo | a logo da Dra. Letícia, respirando | dourado |
+| Mouse em cima | as partículas fogem do cursor e giram em volta dele | holográfico (perolado, ciano e violeta) |
+| Ouvindo | anel que pulsa com o volume do microfone | ciano elétrico |
+| Consultando o CRM | galáxia girando | violeta e magenta |
+| Respondendo | onda circular que acompanha a fala | âmbar e coral |
+
+O fundo do painel ganha um leve tom da cor do momento.
+
+**Motor:** no Chrome e no Edge a animação roda em **WebGPU**, com cerca de 26 mil partículas calculadas na placa de vídeo. A rede da Sinapse e os fios do Tear são desenhados numa segunda camada, por cima. Sem WebGPU, a mesma física roda em Canvas 2D, com cerca de 4 mil partículas. O canto de baixo do painel mostra qual está em uso. A animação só roda com o painel aberto, para não gastar bateria. Quem ativou "reduzir movimento" no sistema vê menos partículas, mais lentas.
 
 ## Voz
 
@@ -99,6 +110,7 @@ No Chrome e no Edge a animação roda em **WebGPU**, com cerca de 26 mil partíc
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.2 | Três movimentos à escolha (Sinapse, Tear, Enxame), mais fluidos, e uma cor para cada reação (dourado, holográfico, ciano, violeta, âmbar/coral). Corrigido: a tela chamava `/voz/perguntar` sem o `/api` e mostrava "JSON.parse" em inglês (runbook) |
 | 29/11/2026 | 1.1 | Conferido em produção com o banco real. Corrigido: "como está minha semana?" caía em "caso"; no domingo, "esta semana" era só o dia; as intimações falavam o tamanho da lista (30), e não o total (87); a voz lia o nº do processo dígito por dígito |
 
 ---

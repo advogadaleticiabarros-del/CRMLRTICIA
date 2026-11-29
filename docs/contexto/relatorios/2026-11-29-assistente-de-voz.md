@@ -81,3 +81,45 @@ Pedidos que chegaram depois, na mesma tarefa:
 
 ## Próxima sessão
 Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "Para ensinar uma pergunta nova" no manual.
+
+## Atualização (mesmo dia): três movimentos, cores por reação e erro do "JSON.parse"
+- **Pedidos da Jessica:**
+  - "as micropartículas estão engessadas; quero coisas fluidas, estilo sinapse, tear e enxame, para eu escolher";
+  - "futurista, surreal, que vende pela aparência; mudanças de cores a cada reação";
+  - "o idioma nativo e obrigatório é português (Brasil)";
+  - "é algo que já existe, você não precisa inventar";
+  - "procure alguma skill em skills.sh".
+- **Erro em produção (print da Jessica no Firefox):** "JSON.parse: unexpected character". A tela chamava `/voz/perguntar` sem o `/api` (no nginx: `POST /voz/perguntar 404`).
+  - Corrigido e publicado.
+  - Teste novo confere o caminho da tela contra a rota do servidor.
+  - Erro técnico do navegador (em inglês) não aparece mais na tela.
+  - Incidente registrado no runbook.
+- **Movimentos:**
+  - **Sinapse:** rede de neurônios com impulsos de luz; o cursor vira um neurônio.
+  - **Tear:** fios que tecem a logo.
+  - **Enxame:** grãos com rastro.
+
+  A escolha fica no rodapé do painel. A técnica é a conhecida para partículas na placa de vídeo: correnteza (curl noise), cada grão deslizando entre pontos vizinhos da logo e força de atração diferente para cada grão. Parada, a logo continua nítida.
+- **Cores por reação:**
+
+  | Reação | Cor |
+  |---|---|
+  | Inativo | dourado |
+  | Mouse em cima | holográfico |
+  | Ouvindo | ciano |
+  | Consultando | violeta/magenta |
+  | Respondendo | âmbar/coral |
+
+  A troca é suave, com brilho holográfico, e o fundo segue a cor do momento.
+- **skills.sh (pesquisado):**
+  - `cazala/webgpu-skill` (guia de WebGPU) e `ultraui/webgl-particle-systems` (guia de partículas): ensinam a mesma técnica usada aqui (partículas na placa de vídeo, correnteza, rastros). Não foram instaladas, porque não trazem nada além do que já está no código.
+  - O componente pronto "Voice Orb" (21st.dev, MIT) exige chave da plataforma e não mostra o código; ficou de fora.
+- **Português:**
+  - reconhecimento em `pt-BR`;
+  - só vozes `pt-BR` femininas;
+  - textos da tela em português;
+  - erros técnicos trocados por mensagem em português.
+- **Verificado:**
+  - no Edge com WebGPU (26.000 partículas): prints dos três movimentos parados e com o mouse em cima, e da Sinapse consultando (violeta) e respondendo (coral);
+  - a página de teste agora recusa caminho sem `/api`;
+  - suíte completa sem falhas.
