@@ -1,12 +1,16 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.5 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.6 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
 O botão redondo com a logo, no canto de baixo à direita, abre o **assistente de voz** (atalho **Alt+V**). Você pergunta falando, do seu jeito ("o que eu tenho amanhã?", "como está o caso da Maria?"), e ele responde em voz feminina, com os dados do CRM. Também dá para digitar. Ele **só consulta**: não grava, não muda nada e não manda mensagem a ninguém.
 
-Para economizar, quem entende a pergunta é o próprio CRM, sem IA. A IA da OpenAI só entra quando o CRM não entende, e mesmo assim só para classificar a pergunta. Nenhum dado do banco vai para ela.
+**Quem entende a pergunta é a IA** (desde 29/11, porque o interpretador por palavras-chave errava muito). Ela entende a frase do jeito que foi falada, escolhe as consultas do CRM (só leitura), lê o resultado e responde. Ela não inventa: só fala o que as consultas devolveram. Também lembra a conversa ("e ela tem prazo correndo?").
+
+- **Custo:** GPT Luna sem raciocínio extra, cerca de 2 a 4 mil tokens por pergunta. Mil perguntas custam por volta de R$ 1.
+- **Tempo:** cerca de 3 a 5 segundos por resposta.
+- **Se a IA falhar**, sem chave ou fora do ar, responde o interpretador antigo por palavras-chave. Para desligar a IA: `VOZ_IA=0` no `.env`.
 
 ## O que dá para perguntar
 
@@ -30,17 +34,19 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 
 **Conversa:** ele lembra o último cliente. Depois de "como está o caso da Maria?", basta perguntar "e os prazos dela?".
 
-## A animação: o orbe
+## A animação: o orbe e as partículas desconstruídas
 
 É o **orbe da ElevenLabs** (componente aberto, licença MIT), adaptado ao CRM: curvas de luz que giram e se deformam com a voz, **sem contorno**. Não há círculo nem borda: a luz se desfaz no fundo. O painel também não tem linhas nem caixas com borda. Quanto mais forte a voz, mais rápido as curvas se movem e mais o anel de luz cresce. Atrás dele há um halo na cor do momento.
 
+Em volta do orbe, **partículas desconstruídas** se desprendem dele e se desfazem no espaço. Elas somem antes da beira da tela, sem quadrado nem limite.
+
 | Reação | Cor | O que acontece |
 |---|---|---|
-| Inativo | dourado | a logo da Dra. Letícia aparece no centro; o orbe respira devagar |
-| Mouse em cima | holográfico (violeta e verde-água) | as curvas aceleram |
-| Ouvindo | ciano elétrico | as curvas e o anel seguem o volume real do microfone; a logo sai |
-| Consultando o CRM | violeta e magenta | movimento calmo, "pensando" |
-| Respondendo | âmbar e coral | as curvas pulsam a cada palavra |
+| Inativo | dourado | a logo da Dra. Letícia no centro; o orbe respira devagar e solta uma poeira dourada |
+| Mouse em cima | holográfico (violeta e verde-água) | as curvas aceleram; as partículas fogem do cursor |
+| Ouvindo | ciano elétrico | as curvas seguem o volume do microfone; as partículas são puxadas de fora para dentro |
+| Consultando o CRM | violeta e magenta | as partículas orbitam em espiral |
+| Respondendo | âmbar e coral | as curvas pulsam e as partículas explodem para fora a cada palavra |
 
 **Técnico:**
 - Roda em WebGL2 (Chrome, Edge, Firefox e Safari recentes). Sem WebGL, aparece um orbe em gradiente que respira.
@@ -117,6 +123,7 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.6 | A IA passa a entender toda pergunta e a escolher as consultas (o interpretador por palavras-chave errava muito); ele fica de reserva. Partículas desconstruídas em volta do orbe, uma reação por estado |
 | 29/11/2026 | 1.5 | Ouvir em qualquer navegador: Firefox e outros gravam a fala e o servidor transcreve (Whisper da Groq, rota `POST /api/voz/falar`), com filtro para as frases que o Whisper inventa no silêncio |
 | 29/11/2026 | 1.4 | Sem limites (Jessica: "não quero limites, igual está aí, redondo em círculo"): o orbe perdeu o contorno redondo e se desfaz no fundo; o painel perdeu linhas e caixas com borda |
 | 29/11/2026 | 1.3 | As partículas (Sinapse, Tear, Enxame) saíram: a Jessica achou amador (pontilhado, cortado num quadrado no Firefox). No lugar, o orbe da ElevenLabs (MIT), adaptado para WebGL2, com cor por reação e a logo no centro quando parado |

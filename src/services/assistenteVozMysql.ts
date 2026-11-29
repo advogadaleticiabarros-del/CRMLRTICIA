@@ -120,8 +120,10 @@ async function chatOpenAI(body: { messages: any[]; tools: any[] }) {
   const { sinalIa, lerJsonIa } = await import('./iaHttp');
   let ultimo = 'Erro OpenAI';
   for (const t of tentativasPara('baixo', process.env)) {
-    const req: Record<string, unknown> = { model: t.modelo, messages: body.messages, tools: body.tools, tool_choice: 'auto' };
-    if (t.esforco) req.reasoning_effort = t.esforco;
+    // Com ferramentas, o chat da OpenAI só aceita reasoning_effort 'none' nesses modelos (sem ele,
+    // o padrão também é recusado: "use /v1/responses or set reasoning_effort to 'none'"). É também
+    // o modo mais rápido e barato, e basta para escolher as consultas.
+    const req: Record<string, unknown> = { model: t.modelo, messages: body.messages, tools: body.tools, tool_choice: 'auto', reasoning_effort: 'none' };
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
       body: JSON.stringify(req), signal: sinalIa(25_000),

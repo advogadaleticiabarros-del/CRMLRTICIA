@@ -2970,7 +2970,10 @@ html.voz-aberta { overflow: hidden; }
 }
 .voz-fechar:hover { background: rgba(255,255,255,.1); }
 
-.voz-palco { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; width: 100%; gap: 6px; overflow: hidden; }
+.voz-palco { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; width: 100%; gap: 6px; overflow: hidden; position: relative; }
+/* Partículas desconstruídas: camada do tamanho do palco, atrás do orbe e dos textos */
+.voz-poeira { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.voz-palco > :not(.voz-poeira) { position: relative; z-index: 1; }
 .voz-orbe {
   width: min(46vh, 80vw, 420px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer;
   border-radius: 50%; position: relative; touch-action: manipulation; flex: none;

@@ -58,3 +58,10 @@ test('Firefox e outros: grava a fala e manda ao servidor; reconhecimento nativo 
   assert.ok(rota.includes("router.post('/falar', express.raw("));
   assert.ok(rota.includes('transcreverAudio'));
 });
+
+test('partículas desconstruídas em volta do orbe, uma reação por estado, somem antes da beira', () => {
+  assert.ok(js.includes('function criarPoeira('));
+  assert.ok(js.includes('<canvas class="voz-poeira"'));
+  for (const modo of ["'ouvindo'", "'pensando'", "'falando'"]) assert.ok(js.includes(`modo === ${modo}`), modo);
+  assert.ok(js.includes('dBorda'));
+});

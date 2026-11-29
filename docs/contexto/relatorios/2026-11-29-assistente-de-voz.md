@@ -161,3 +161,26 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
   - no Firefox de teste com microfone simulado: grava, percebe a fala e envia 55 KB de `audio/webm` para `/api/voz/falar`;
   - testes novos (rota, filtro de alucinação, escolha do modo);
   - suíte completa: 1.720 passaram, 0 falhas.
+
+## Atualização 5: IA no entendimento e partículas desconstruídas
+- **Jessica:** "o entendimento está péssimo, e eu gosto de partículas desconstruídas; por que não está conseguindo me ajudar com isso?"
+- **Entendimento:**
+  - a IA (GPT Luna) entende toda pergunta, escolhe as consultas do CRM (só leitura; financeiro só para admin) e responde com os dados, lembrando a conversa;
+  - o interpretador antigo ficou de reserva.
+  - **Achado em produção:** a primeira versão caía sempre na reserva, porque a OpenAI recusa ferramentas com o raciocínio padrão. Com `reasoning_effort: 'none'` funcionou (é também o modo mais rápido e barato).
+- **Verificado em produção** (banco real, sem dados pessoais aqui): seis perguntas soltas, todas entendidas, de 3 a 5 s cada:
+  - "o que tá rolando amanhã";
+  - "tem algo urgente hoje?";
+  - "o processo da Valci teve novidade?";
+  - "e ela tem prazo correndo?" (entendeu "ela");
+  - "quantas audiências até sexta";
+  - "qual cliente tá devendo mais?".
+- **Partículas desconstruídas** em volta do orbe:
+  - parado: poeira dourada;
+  - ouvindo: puxadas para dentro;
+  - consultando: em espiral;
+  - respondendo: explodem para fora;
+  - mouse: fogem do cursor.
+
+  Elas somem antes da beira. Prints no Firefox: parado, ouvindo, respondendo.
+- **Testes:** 8 novos do agente (ferramentas por perfil, recusa do financeiro, memória, limite de rodadas, JSON) e 1 da tela.

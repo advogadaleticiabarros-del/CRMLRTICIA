@@ -6,7 +6,8 @@
 //    a IA só entra como reserva quando ele não entende.
 //  • Animação: o orbe da ElevenLabs UI (MIT), em WebGL2: esfera líquida com curvas que
 //    se movem com a voz e uma cor para cada reação (dourado parado, com a logo da Dra. no
-//    centro; holográfico com o mouse; ciano ouvindo; violeta consultando; âmbar respondendo).
+//    centro; holográfico com o mouse; ciano ouvindo; violeta consultando; âmbar respondendo),
+//    e partículas desconstruídas que se desprendem do orbe e reagem a cada estado.
 // Usa os globais de app.js: api, esc, USER, caseDetail.
 (function () {
   'use strict';
@@ -266,12 +267,115 @@ void main() {
     };
   }
 
+  // ───────────────────────── partículas desconstruídas em volta do orbe ─────────────────────────
+  // A Jessica (29/11/2026): "eu gosto de partículas desconstruídas". O orbe é a estrutura; as
+  // partículas se desprendem dele e se desfazem no espaço, com um comportamento por reação:
+  //  • parado: poeira dourada soltando-se devagar da borda;
+  //  • ouvindo: puxadas de fora para dentro (o orbe "absorve" a voz), no ritmo do microfone;
+  //  • consultando: orbitam em espiral;
+  //  • respondendo: explodem para fora a cada palavra;
+  //  • mouse: fogem do cursor.
+  // Desenhadas numa camada do tamanho do palco, somem antes da beira: nenhum limite aparece.
+  function criarPoeira(canvas) {
+    const g = canvas.getContext('2d');
+    const MAX = REDUZIR ? 450 : 1500;
+    const ps = [];
+    let acumulado = 0, mx = -1e4, my = -1e4, mouseAtivo = 0;
+    const palco = canvas.parentElement;
+    palco.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; mouseAtivo = 1; });
+    palco.addEventListener('pointerleave', () => { mouseAtivo = 0; });
+    // correnteza suave (curl de um potencial analítico): as partículas nunca andam em linha reta
+    const curl = (x, y, t) => {
+      const a1 = 1.7 * x + 0.6 * t, b1 = 1.3 * y - 0.4 * t, a2 = 3.1 * y + 2.3 * x + 0.9 * t;
+      const dx = 1.7 * Math.cos(a1) * Math.cos(b1) + 1.15 * Math.cos(a2);
+      const dy = -1.3 * Math.sin(a1) * Math.sin(b1) + 1.55 * Math.cos(a2);
+      return [dy, -dx];
+    };
+    const rnd = (a, b) => a + Math.random() * (b - a);
+
+    function nascer(modo, cx, cy, R, nivel) {
+      const a = Math.random() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      const p = { x: 0, y: 0, vx: 0, vy: 0, vida: 0, max: rnd(2.5, 5.5), tam: rnd(0.5, 1.9), mix: Math.random(), modo };
+      if (modo === 'ouvindo') {
+        const r = R * rnd(1.9, 2.9), v = rnd(50, 110) * (0.6 + nivel);
+        p.x = cx + c * r; p.y = cy + s * r; p.vx = -c * v + -s * v * 0.25; p.vy = -s * v + c * v * 0.25; p.max = rnd(1.4, 2.6);
+      } else if (modo === 'pensando') {
+        const r = R * rnd(1.05, 1.7), v = rnd(40, 90);
+        p.x = cx + c * r; p.y = cy + s * r; p.vx = -s * v; p.vy = c * v; p.max = rnd(2, 4);
+      } else if (modo === 'falando') {
+        const r = R * rnd(0.8, 1.0), v = rnd(70, 190) * (0.4 + nivel);
+        p.x = cx + c * r; p.y = cy + s * r; p.vx = c * v; p.vy = s * v; p.max = rnd(1.2, 2.8); p.tam = rnd(0.6, 2.4);
+      } else {
+        const r = R * rnd(0.82, 1.04), v = rnd(8, 28);
+        p.x = cx + c * r; p.y = cy + s * r; p.vx = c * v - s * v * 0.6; p.vy = s * v + c * v * 0.6;
+      }
+      ps.push(p);
+    }
+
+    return function quadro(est) {
+      // est: { dt, time, modo, nivel, c1, c2, dpr, centro: [x, y] em px css, raio em px css }
+      const dpr = est.dpr;
+      const r = canvas.getBoundingClientRect();
+      const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, r.width, r.height);
+      const [cx, cy] = est.centro, R = est.raio, dt = est.dt, nivel = est.nivel;
+      // quantas nascem por segundo em cada reação (a voz aumenta)
+      const taxa = { inativo: 45, ouvindo: 90 + nivel * 260, pensando: 110, falando: 60 + nivel * 420 }[est.modo] || 40;
+      acumulado += taxa * dt;
+      while (acumulado >= 1) { acumulado -= 1; if (ps.length < MAX) nascer(est.modo, cx, cy, R, nivel); }
+      const borda = Math.min(r.width, r.height) * 0.12;
+      g.globalCompositeOperation = 'lighter';
+      for (let i = ps.length - 1; i >= 0; i--) {
+        const p = ps[i];
+        p.vida += dt;
+        const dx = p.x - cx, dy = p.y - cy, dist = Math.hypot(dx, dy) || 1;
+        if (p.vida > p.max || (p.modo === 'ouvindo' && dist < R * 0.85)) { ps.splice(i, 1); continue; }
+        const [fx, fy] = curl(p.x / 140, p.y / 140, est.time * 0.6);
+        const forca = p.modo === 'falando' ? 40 : p.modo === 'ouvindo' ? 12 : 28;
+        p.vx += fx * forca * dt; p.vy += fy * forca * dt;
+        if (p.modo === 'pensando') { p.vx += (-dx / dist) * 30 * dt; p.vy += (-dy / dist) * 30 * dt; } // mantém a órbita
+        if (p.modo === 'ouvindo') { p.vx += (-dx / dist) * 60 * (0.5 + nivel) * dt; p.vy += (-dy / dist) * 60 * (0.5 + nivel) * dt; }
+        if (mouseAtivo) {
+          const ex = p.x - mx, ey = p.y - my, d2 = Math.hypot(ex, ey);
+          if (d2 < 90) { const f = (90 - d2) / 90; p.vx += (ex / (d2 || 1)) * f * 420 * dt; p.vy += (ey / (d2 || 1)) * f * 420 * dt; }
+        }
+        const atrito = Math.pow(p.modo === 'falando' ? 0.55 : 0.75, dt);
+        p.vx *= atrito; p.vy *= atrito;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        // brilho: acende rápido, apaga devagar; some perto da beira (sem limite visível)
+        const f = p.vida / p.max;
+        let alfa = Math.min(1, f * 6) * Math.pow(1 - f, 1.4);
+        const dBorda = Math.min(p.x, p.y, r.width - p.x, r.height - p.y);
+        alfa *= Math.max(0, Math.min(1, dBorda / borda));
+        if (alfa <= 0.01) continue;
+        const m = p.mix, cor = [0, 1, 2].map((k) => Math.round(255 * Math.min(1, est.c1[k] + (est.c2[k] - est.c1[k]) * m + (1 - f) * 0.15)));
+        const vel = Math.hypot(p.vx, p.vy);
+        g.globalAlpha = alfa * 0.9;
+        if (vel > 60) { // fragmento rápido: um traço curto na direção do movimento
+          g.strokeStyle = `rgb(${cor[0]},${cor[1]},${cor[2]})`;
+          g.lineWidth = p.tam * 0.9; g.lineCap = 'round';
+          const k = Math.min(0.06, 9 / vel);
+          g.beginPath(); g.moveTo(p.x - p.vx * k, p.y - p.vy * k); g.lineTo(p.x, p.y); g.stroke();
+        } else {
+          g.fillStyle = `rgb(${cor[0]},${cor[1]},${cor[2]})`;
+          g.beginPath(); g.arc(p.x, p.y, p.tam, 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    };
+  }
+
   /** Laço da animação. Só roda com o painel aberto (economia de bateria). */
   function criarAnimacao(canvas) {
     // time e animacao seguem o original: time anda a 0,5×; animacao acelera com a fala.
     const s = { time: 0, animacao: 0.1, velocidade: 0.1, entrada: 0, saida: 0.3, opacidade: 0, hover: 0, c1: [...PALETAS[0][0]], c2: [...PALETAS[0][1]] };
     let alvoHover = 0, raf = 0, ultimo = 0, eng = null, pronto = null;
     const orbe = canvas.parentElement || canvas;
+    const camadaPoeira = raiz && raiz.querySelector('.voz-poeira');
+    const poeira = camadaPoeira ? criarPoeira(camadaPoeira) : null;
     orbe.addEventListener('pointerenter', () => { alvoHover = 1; });
     orbe.addEventListener('pointerleave', () => { alvoHover = 0; });
     function medir() {
@@ -322,6 +426,11 @@ void main() {
       }
       medir();
       if (eng && !eng.quadro(s)) { eng.destruir(); eng = null; canvas.classList.add('voz-sem-webgl'); }
+      if (poeira) {
+        const rp = camadaPoeira.getBoundingClientRect(), ro = canvas.getBoundingClientRect();
+        poeira({ dt: passo, time: s.time, modo: estado, nivel, c1: s.c1, c2: s.c2, dpr: Math.min(window.devicePixelRatio || 1, 2),
+          centro: [ro.left - rp.left + ro.width / 2, ro.top - rp.top + ro.height / 2], raio: ro.width * 0.4 });
+      }
     }
     return {
       async iniciar() {
@@ -629,6 +738,7 @@ void main() {
         <button type="button" class="voz-fechar" aria-label="Fechar o assistente (Esc)">${ICONE_FECHAR}</button>
       </div>
       <div class="voz-palco">
+        <canvas class="voz-poeira" aria-hidden="true"></canvas>
         <button type="button" class="voz-orbe" aria-label="Toque para falar">
           <span class="voz-halo" aria-hidden="true"></span>
           <canvas class="voz-canvas" aria-hidden="true"></canvas>
