@@ -35,7 +35,13 @@ Pedidos que chegaram depois, na mesma tarefa:
 - **Manual novo:** `docs/manual/19-assistente-de-voz.md`. Também atualizados: o mapa em `00-visao-geral`, o decision log e `docs/api/rotas.md`.
 
 ## Verificado
-- `tests/assistenteVoz.test.mjs` (14 testes):
+- **Em produção, com o banco real**, só leitura, sem chamar a OpenAI. Nove perguntas responderam entre 2 e 108 ms: agenda de amanhã, prazos, audiências, números, intimações, a receber, contas, semana e saudação. A rota sem login responde 401 e o script da tela é servido (200).
+- **Os testes em produção acharam quatro erros, corrigidos e publicados no segundo commit:**
+  - "como está minha semana?" caía em "caso";
+  - no domingo, "esta semana" era só o próprio dia;
+  - as intimações falavam o tamanho da lista (30), e não o total (87);
+  - a voz lia o nº do processo dígito por dígito.
+- `tests/assistenteVoz.test.mjs` (17 testes):
   - períodos;
   - frases soltas;
   - nome separado das palavras do pedido;
@@ -49,9 +55,10 @@ Pedidos que chegaram depois, na mesma tarefa:
   - IA só quando o CRM não entende;
   - IA fora do ar;
   - JSON da IA filtrado;
-  - pergunta vazia.
+  - pergunta vazia;
+  - os quatro erros achados em produção.
 - `tests/vozAssistenteFrontend.test.mjs` (4 testes): sintaxe, só a rota de leitura, WGSL e reserva em Canvas, ordem no `index.html`.
-- **Suíte completa:** 1.705 passaram, 0 falhas (34 pulados dependem do banco e rodam no CI). Build e lint sem erros.
+- **Suíte completa:** 1.714 passaram, 0 falhas (34 pulados dependem do banco e rodam no CI). Build e lint sem erros.
 - **No navegador** (página de teste com o CRM simulado, Edge com WebGPU):
   - motor "WebGPU · 26.000 partículas", sem erro de shader;
   - prints da logo em partículas, do mouse em cima, de "consultando", da resposta e do celular (390 px);

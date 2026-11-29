@@ -56,7 +56,9 @@ export function lerPeriodo(t: string, hoje: string): Periodo | null {
     return p(ini, somarDias(ini, 6), 'semana que vem');
   }
   if (/\b(essa|esta|nessa|nesta|da|de) semana\b|\bsemana\b/.test(t)) {
-    const dom = somarDias(hoje, 7 - (diaDaSemana(hoje) || 7)); // até domingo
+    // Até domingo. No sábado e no domingo, "esta semana" é a que começa: vai até o outro domingo.
+    const dds = diaDaSemana(hoje);
+    const dom = somarDias(hoje, (7 - dds) % 7 + (dds === 0 || dds === 6 ? 7 : 0));
     return p(hoje, dom, 'esta semana');
   }
   if (/\b(mes que vem|proximo mes)\b/.test(t)) {
@@ -121,6 +123,7 @@ const SINAIS: Array<[Assunto, RegExp]> = [
   ['prazos', /\b(prazos?|vencimentos? (de )?prazos?|vence|vencem|fatal|fatais)\b/],
   ['numeros', /\b(quant[oa]s|total de|numeros?|estatistic\w*|resumo do escritorio|panorama|como (esta|anda) o escritorio)\b/],
   ['agenda', /\b(agenda|compromissos?|reunio\w*|reuniao|eventos?|o que (eu )?tenho|tenho o que|minha (manha|tarde)|programac\w*)\b/],
+  ['semana', /\b(minha semana|como (esta|fica|anda|vai) (a )?(minha )?semana|resumo da semana|panorama da semana)\b/],
   ['caso', /\b(caso|processo|situac\w*|como (esta|anda|ta)|status|fase|etapa|resumo|ficha|cliente)\b/],
   ['ajuda', /\b(ajuda|o que voce (sabe|faz|pode)|como (te )?(uso|usar)|comandos?)\b/],
   ['saudacao', /^(oi|ola|bom dia|boa tarde|boa noite|e ai|opa|alo)\b/],
@@ -243,7 +246,7 @@ export interface ReposVoz {
   aReceber(de: string, ate: string): Promise<{ aReceber: number; qtd: number; vencidoTotal: number; vencidos: any[]; proximos: any[] }>;
   contasAPagar(de: string, ate: string): Promise<Array<{ descricao: string; valor: number; vencimento: string | null; vencida: boolean }>>;
   numeros(): Promise<{ clientes: number; casos_ativos: number; prazos_pendentes: number; prazos_atrasados: number; intimacoes_a_confirmar: number; audiencias_7_dias: number }>;
-  intimacoes(): Promise<Array<{ data: string | null; processo: string | null; cliente: string | null; resumo: string | null }>>;
+  intimacoes(): Promise<{ total: number; itens: Array<{ data: string | null; processo: string | null; cliente: string | null; resumo: string | null }> }>;
 }
 
 export interface DepsVoz {
@@ -335,7 +338,7 @@ export function criarAssistenteVoz(deps: DepsVoz) {
     const umDia = per.de === per.ate;
     const falados = itens.map((i) => {
       const q = [umDia ? '' : dataFalada(i.data, hoje), horaFalada(i.hora) ? `às ${horaFalada(i.hora)}` : ''].filter(Boolean).join(' ');
-      return `${q ? `${q}, ` : ''}${i.titulo.replace(/^Prazo: /, 'prazo de ')}`;
+      return `${q ? `${q}, ` : ''}${paraFalar(i.titulo.replace(/^Prazo: /, 'prazo de '))}`;
     });
     const inicio = soAudiencias
       ? `${per.rotulo === 'próximos 30 dias' ? 'Nos próximos 30 dias você tem' : `${cap(per.rotulo)} você tem`} ${plural(itens.length, 'audiência', 'audiências')}`
@@ -374,7 +377,7 @@ export function criarAssistenteVoz(deps: DepsVoz) {
       ...lista.map((p) => `${dataCurta(p.data)} · ${p.descricao}${p.cliente ? ` · ${p.cliente}` : ''}`)];
     const avisoAtraso = atrasados.length ? ` Atenção: ${plural(atrasados.length, 'prazo está atrasado', 'prazos estão atrasados')}.` : '';
     if (!lista.length) return resposta({ assunto: 'prazos', fala: `Nenhum prazo ${per.rotulo === 'hoje' || per.rotulo === 'amanhã' ? `vence ${per.rotulo}` : `nos ${per.rotulo}`.replace('nos esta semana', 'nesta semana').replace('nos este mês', 'neste mês')}.${avisoAtraso}`, detalhes: det });
-    const falados = lista.map((p) => `${dataFalada(p.data, hoje)}, ${p.descricao}${p.cliente ? `, de ${nomeCurto(p.cliente)}` : ''}`);
+    const falados = lista.map((p) => `${dataFalada(p.data, hoje)}, ${paraFalar(p.descricao)}${p.cliente ? `, de ${nomeCurto(p.cliente)}` : ''}`);
     return resposta({
       assunto: 'prazos',
       fala: `${cap(per.rotulo)}: ${plural(lista.length, 'prazo', 'prazos')}. ${listaFalada(falados, 4)}.${avisoAtraso}`,
@@ -472,11 +475,11 @@ export function criarAssistenteVoz(deps: DepsVoz) {
   }
 
   async function responderIntimacoes(hoje: string): Promise<RespostaVoz> {
-    const l = await r.intimacoes();
-    if (!l.length) return resposta({ assunto: 'intimacoes', fala: 'Nenhuma intimação esperando confirmação.' });
+    const { total, itens: l } = await r.intimacoes();
+    if (!total) return resposta({ assunto: 'intimacoes', fala: 'Nenhuma intimação esperando confirmação.' });
     return resposta({
       assunto: 'intimacoes',
-      fala: `${plural(l.length, 'intimação espera', 'intimações esperam')} confirmação. ${listaFalada(l.map((i) => `${i.cliente ? nomeCurto(i.cliente) : `processo ${i.processo || ''}`}, ${dataFalada(i.data, hoje)}`), 3)}. Confira em Andamentos nos tribunais.`,
+      fala: `${plural(total, 'intimação espera', 'intimações esperam')} confirmação. ${listaFalada(l.map((i) => `${i.cliente ? nomeCurto(i.cliente) : `processo ${i.processo || ''}`}, ${dataFalada(i.data, hoje)}`), 3)}. Confira em Andamentos nos tribunais.`,
       detalhes: l.map((i) => `${dataCurta(i.data)} · ${i.cliente || '—'} · ${i.processo || ''}${i.resumo ? ` · ${limparTexto(i.resumo, 80)}` : ''}`),
     });
   }
@@ -543,6 +546,18 @@ function cap(s: string): string { return s ? s[0].toUpperCase() + s.slice(1) : s
 function saudacao(): string {
   const h = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }));
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+/**
+ * Texto de título para a voz: sem nº de processo (a voz lê dígito por dígito),
+ * sem nome entre parênteses e sem os traços de separação.
+ */
+export function paraFalar(s: string | null | undefined): string {
+  return String(s || '')
+    .replace(/\b\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}\b/g, '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s+[—–-]\s+/g, ', ')
+    .replace(/(,\s*)+$/g, '').replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').trim();
 }
 
 /** Tira quebras, códigos e excesso para a voz ler. */

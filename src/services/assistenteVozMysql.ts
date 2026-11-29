@@ -87,7 +87,11 @@ function repoPara(user: Usuario): ReposVoz {
            LEFT JOIN cases c ON c.id = lp.case_id
            LEFT JOIN clients cl ON cl.id = COALESCE(dd.client_id, c.client_id, lp.client_id)
           WHERE dd.status = 'a_confirmar' ORDER BY dd.created_at DESC LIMIT 30`) as any;
-      return rows.map((x: any) => ({ data: isoDia(x.created_at), processo: x.process_number || null, cliente: x.cliente || null, resumo: x.resumo || null }));
+      const [[n]] = await db.query("SELECT COUNT(*) AS n FROM detected_deadlines WHERE status = 'a_confirmar'") as any;
+      return {
+        total: Number(n?.n) || 0,
+        itens: rows.map((x: any) => ({ data: isoDia(x.created_at), processo: x.process_number || null, cliente: x.cliente || null, resumo: x.resumo || null })),
+      };
     },
   };
 }

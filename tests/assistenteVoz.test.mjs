@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
-  interpretar, lerPeriodo, criarAssistenteVoz, dataFalada, dinheiroFalado, nomeCurto, lerClassificacao, promptClassificacao,
+  interpretar, lerPeriodo, criarAssistenteVoz, paraFalar, dataFalada, dinheiroFalado, nomeCurto, lerClassificacao, promptClassificacao,
 } from '../dist/services/assistenteVoz.js';
 
 const HOJE = '2026-11-29'; // domingo
@@ -43,6 +43,7 @@ test('interpreta perguntas soltas, do jeito que se fala', () => {
     ['Maria Aparecida', 'caso'],
     ['amanhã', 'agenda'],
     ['blá blá', 'caso'], // sobra um "nome": vai procurar cliente
+    ['como está minha semana?', 'semana'],
   ];
   for (const [frase, esperado] of casos) assert.strictEqual(interpretar(frase, HOJE).assunto, esperado, frase);
 });
@@ -88,7 +89,7 @@ function repoFalso(extra = {}) {
       aReceber: reg('aReceber', { aReceber: 1500, qtd: 2, vencidoTotal: 300, vencidos: [{ cliente: 'X', valor: 300, vencimento: '2026-11-10' }], proximos: [] }),
       contasAPagar: reg('contasAPagar', [{ descricao: 'Aluguel', valor: 1200, vencimento: '2026-11-30', vencida: false }]),
       numeros: reg('numeros', { clientes: 120, casos_ativos: 90, prazos_pendentes: 14, prazos_atrasados: 1, intimacoes_a_confirmar: 3, audiencias_7_dias: 2 }),
-      intimacoes: reg('intimacoes', []),
+      intimacoes: reg('intimacoes', { total: 87, itens: [{ data: '2026-11-25', processo: '1', cliente: 'Adriana de Jesus', resumo: null }] }),
       ...extra,
     },
   };
@@ -181,4 +182,23 @@ test('pergunta vazia', async () => {
   const { repo } = repoFalso();
   const r = await criarAssistenteVoz({ repo, hoje: () => HOJE })('   ', ADMIN);
   assert.match(r.fala, /Não ouvi/);
+});
+
+test('no domingo, "esta semana" é a semana que começa (achado em produção)', () => {
+  const p = lerPeriodo('prazos desta semana', '2026-11-29'); // domingo
+  assert.deepStrictEqual([p.de, p.ate], ['2026-11-29', '2026-12-06']);
+  const q = lerPeriodo('esta semana', '2026-12-02'); // quarta
+  assert.strictEqual(q.ate, '2026-12-06');
+  assert.strictEqual(lerPeriodo('esta semana', '2026-12-05').ate, '2026-12-13'); // sábado
+});
+
+test('intimações: fala o total, não o tamanho da lista (achado em produção)', async () => {
+  const { repo } = repoFalso();
+  const r = await criarAssistenteVoz({ repo, hoje: () => HOJE })('tem intimação para confirmar?', ADMIN);
+  assert.match(r.fala, /^87 intimações esperam confirmação/);
+});
+
+test('a voz não lê nº de processo nem o nome entre parênteses', () => {
+  assert.strictEqual(paraFalar('Recurso inominado — protocolar até 30/11/2026 (Dra. Paula) — 5018345-55.2026.4.02.5001'), 'Recurso inominado, protocolar até 30/11/2026');
+  assert.strictEqual(paraFalar('Audiência BSL'), 'Audiência BSL');
 });

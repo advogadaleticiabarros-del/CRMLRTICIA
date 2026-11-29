@@ -1,6 +1,6 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.0 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.1 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
@@ -23,7 +23,8 @@ Para economizar, quem entende a pergunta é o próprio CRM, sem IA. A IA da Open
 | A receber (só admin) | "quanto tenho a receber este mês?", "quem está devendo?" | este mês |
 | Contas a pagar (só admin) | "quais contas vencem amanhã?" | próximos 7 dias |
 
-**Períodos que ele entende:** hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês, mês que vem, um dia da semana ("sexta"), "dia 15", "dia 3 de dezembro", um mês ("janeiro") e "próximos N dias".
+**Períodos que ele entende** (no sábado e no domingo, "esta semana" é a semana que começa):
+hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês, mês que vem, um dia da semana ("sexta"), "dia 15", "dia 3 de dezembro", um mês ("janeiro") e "próximos N dias".
 
 **Nome com erro de fala:** a busca de clientes é a mesma do assistente do WhatsApp, que tolera erro ("Maira" acha "Maria"). Se houver mais de uma pessoa com o nome, ele lista e pergunta de quem você está falando.
 
@@ -72,7 +73,7 @@ No Chrome e no Edge a animação roda em **WebGPU**, com cerca de 26 mil partíc
   - `links`: atalhos para abrir o caso;
   - `contexto`: o último cliente e caso;
   - `entendeu`: `crm`, `ia` ou `nao`.
-- **Interpretador e respostas:** `src/services/assistenteVoz.ts`, código puro com 14 testes em `tests/assistenteVoz.test.mjs`. As funções:
+- **Interpretador e respostas:** `src/services/assistenteVoz.ts`, código puro com 17 testes em `tests/assistenteVoz.test.mjs`. As funções:
   - `interpretar()`: assunto, período, nome e nº do processo;
   - `lerPeriodo()`: as datas;
   - `criarAssistenteVoz()`: monta a resposta com o banco injetado.
@@ -98,6 +99,7 @@ No Chrome e no Edge a animação roda em **WebGPU**, com cerca de 26 mil partíc
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.1 | Conferido em produção com o banco real. Corrigido: "como está minha semana?" caía em "caso"; no domingo, "esta semana" era só o dia; as intimações falavam o tamanho da lista (30), e não o total (87); a voz lia o nº do processo dígito por dígito |
 
 ---
 ◀ [Pesquisa de Leis](18-pesquisa-de-leis.md) · [Visão geral](00-visao-geral.md) ▶
