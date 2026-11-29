@@ -491,7 +491,7 @@ export function criarAssistenteVoz(deps: DepsVoz) {
     const outros = ag.filter((i) => i.tipo !== 'prazo' && !aud.includes(i));
     return resposta({
       assunto: 'semana',
-      fala: `Até domingo: ${plural(pz.length, 'prazo', 'prazos')}, ${plural(aud.length, 'audiência', 'audiências')} e ${plural(outros.length, 'outro compromisso', 'outros compromissos')}.${pz[0] ? ` O primeiro prazo é ${pz[0].descricao}, ${dataFalada(pz[0].data, hoje)}.` : ''}`,
+      fala: `Até domingo: ${plural(pz.length, 'prazo', 'prazos')}, ${plural(aud.length, 'audiência', 'audiências')} e ${plural(outros.length, 'outro compromisso', 'outros compromissos')}.${pz[0] ? ` O primeiro prazo é ${paraFalar(pz[0].descricao)}, ${dataFalada(pz[0].data, hoje)}.` : ''}`,
       detalhes: ag.sort((a, b) => `${a.data}${a.hora || ''}`.localeCompare(`${b.data}${b.hora || ''}`)).map((i) => `${dataCurta(i.data)}${i.hora ? ` ${i.hora}` : ''} · ${i.titulo}`),
     });
   }
