@@ -30,6 +30,7 @@ Consulte antes de mexer em qualquer integração externa, pra saber o que depend
 | **Gemini** | IA de visão — leitura de documento/imagem | Classificação automática de documento por foto (Dativo) |
 | **OpenAI** | IA usada em extrações específicas (ex.: parte/CPF em e-mail de tribunal) | Scripts de extração que dependem especificamente dela |
 | **Claude Desktop (extensão do CRM)** | Advogados consultam o CRM de dentro do Claude: identificar o caso, prazos da semana, resumo do caso (fase 0, só leitura) | Configurações → Claude (extensão) gera a chave de cada pessoa (`claude_chaves`, migration 195); API `/api/claude/*`; extensão em `extensao-claude/` (ver o README dela) |
+| **Programa CRM Jurídico para Windows** | CRM instalável: janela própria, ícone perto do relógio, inicia com o Windows e faz a ponte do TJES no computador do escritório | Código em `desktop/` (Electron; ver o README dela). Instalador gerado com `npm run instalador`, sem assinatura de código por enquanto |
 | **DataJud API Key** | Autenticação da consulta pública do CNJ | — (chave própria, ver variável `DATAJUD_API_KEY`) |
 | **Resend / SMTP (Gmail)** | Envio de e-mail (briefing, notificações) | Todo e-mail automático do sistema |
 | **GitHub** | Código-fonte + deploy automático (GitHub Actions) | Nenhum push novo chega em produção sem isso |
@@ -98,6 +99,7 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 29/11/2026 | Claude | Programa CRM Jurídico para Windows (`desktop/`), com a ponte do TJES dentro |
 | 28/11/2026 | Claude | Extensão do CRM para o Claude Desktop (fase 0): chaves por pessoa e API `/api/claude/*` |
 | 23/11/2026 | Claude | Chamadas de IA (Gemini, Groq, OpenAI, transcrição) com tempo limite e resposta vazia tratada como falha, passando ao provedor reserva (`src/services/iaHttp.ts`) |
 | 18/11/2026 | Claude | Robô do site do PJe-JT do TRT17 pela ponte do escritório |

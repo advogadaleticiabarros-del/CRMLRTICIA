@@ -1,0 +1,52 @@
+/**
+ * Regras do programa "CRM Jurídico" para Windows, sem depender do Electron
+ * (testadas em tests/programaDesktop.test.mjs).
+ */
+
+export const CRM_PADRAO = 'https://crm.advogadaleticiabarros.com.br';
+
+/** A janela só navega dentro do CRM; o resto abre no navegador normal. */
+export function dentroDoCrm(url, crm = CRM_PADRAO) {
+  try {
+    const u = new URL(url);
+    const base = new URL(crm);
+    return u.protocol === 'https:' && u.host === base.host;
+  } catch {
+    return false;
+  }
+}
+
+/** Só links web comuns vão para o navegador (nunca file:, javascript:, programas). */
+export function podeAbrirFora(url) {
+  try {
+    return ['https:', 'http:', 'mailto:', 'tel:'].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** Permissões que a página do CRM pode pedir ao Windows. */
+export const PERMISSOES_LIBERADAS = new Set(['notifications', 'clipboard-sanitized-write', 'clipboard-read', 'fullscreen']);
+
+export function textoDaPonte(estado) {
+  return ({
+    conectada: 'Ponte do TJES: conectada',
+    sem_contato: 'Ponte do TJES: sem internet ou CRM fora do ar',
+    recusada: 'Ponte do TJES: chave recusada pelo CRM',
+    desligada: 'Ponte do TJES: desligada neste computador',
+  })[estado] || 'Ponte do TJES: iniciando…';
+}
+
+/** Configurações do programa, com valores padrão seguros. */
+export function lerPreferencias(texto) {
+  const padrao = { iniciarComWindows: true, ponteAtiva: true };
+  try {
+    const p = JSON.parse(texto || '{}');
+    return {
+      iniciarComWindows: typeof p.iniciarComWindows === 'boolean' ? p.iniciarComWindows : padrao.iniciarComWindows,
+      ponteAtiva: typeof p.ponteAtiva === 'boolean' ? p.ponteAtiva : padrao.ponteAtiva,
+    };
+  } catch {
+    return padrao;
+  }
+}

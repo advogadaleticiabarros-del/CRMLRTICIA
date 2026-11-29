@@ -1,0 +1,36 @@
+{
+  "name": "crm-juridico-desktop",
+  "productName": "CRM Jurídico",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CRM Jurídico para Windows: janela própria, ícone perto do relógio e a ponte do TJES.",
+  "author": "Orbit Desenvolvimento",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "preparar": "node -e \"require('fs').mkdirSync('ponte',{recursive:true});require('fs').copyFileSync('../scripts/ponte-escritorio/ponte.mjs','ponte/ponte.mjs')\"",
+    "iniciar": "npm run preparar && electron .",
+    "teste-rapido": "npm run preparar && electron . --teste-rapido",
+    "instalador": "npm run preparar && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "br.com.orbit.crmjuridico",
+    "productName": "CRM Jurídico",
+    "directories": { "output": "dist", "buildResources": "icones" },
+    "files": ["main.js", "regras.js", "ponte/**", "recursos/**", "icones/icon.ico", "package.json"],
+    "win": { "target": "nsis", "icon": "icones/icon.ico" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CRM Jurídico",
+      "language": "1046"
+    }
+  }
+}

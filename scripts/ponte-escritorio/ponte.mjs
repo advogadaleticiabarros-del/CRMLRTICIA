@@ -130,39 +130,61 @@ function lerConfig() {
   return { servidor: String(c.servidor).replace(/\/+$/, ''), token: String(c.token) };
 }
 
+/**
+ * Laço da ponte, reaproveitável (28/11/2026): usado por este script (tarefa do
+ * Windows) e pelo programa "CRM Jurídico" para Windows (desktop/). `aoMudar`
+ * recebe 'conectada' | 'sem_contato' | 'recusada'; `parar()` encerra o laço.
+ */
+export function rodarPonte({ servidor, token, log: registrar = log, aoMudar = () => {}, f = fetch }) {
+  const auth = { Authorization: `Bearer ${token}` };
+  let ativo = true;
+  let estado = null;
+  const mudar = (e) => { if (e !== estado) { estado = e; try { aoMudar(e); } catch { /* aviso nunca derruba */ } } };
+  const laco = (async () => {
+    registrar(`ponte iniciada (${servidor})`);
+    let falhasSeguidas = 0;
+    while (ativo) {
+      try {
+        const r = await f(`${servidor}/api/mni-ponte/pedidos?espera=25`, { headers: auth, signal: AbortSignal.timeout(45_000) });
+        if (r.status === 401 || r.status === 403 || r.status === 503) {
+          registrar(`servidor recusou a ponte (HTTP ${r.status}); nova tentativa em 5 min`);
+          mudar('recusada');
+          await dormir(5 * 60_000);
+          continue;
+        }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const pedidos = await r.json();
+        if (falhasSeguidas) registrar('conexão com o CRM restabelecida');
+        falhasSeguidas = 0;
+        mudar('conectada');
+        await Promise.all(pedidos.map(async (p) => {
+          const resp = await atenderPedido(p, f);
+          registrar(`pedido ${String(p.id).slice(0, 6)} → ${'erro' in resp ? `erro: ${resp.erro}` : `HTTP ${resp.status}`}`);
+          await f(`${servidor}/api/mni-ponte/respostas/${encodeURIComponent(p.id)}`, {
+            method: 'POST',
+            headers: { ...auth, 'Content-Type': 'application/json' },
+            body: JSON.stringify(resp),
+            signal: AbortSignal.timeout(60_000),
+          }).catch((e) => registrar(`não consegui devolver a resposta: ${e?.message || e}`));
+        }));
+      } catch (e) {
+        if (!ativo) break;
+        falhasSeguidas++;
+        mudar('sem_contato');
+        if (falhasSeguidas === 1 || falhasSeguidas % 20 === 0) registrar(`sem contato com o CRM (${e?.cause?.code || e?.message || e}); tentando de novo`);
+        await dormir(Math.min(60_000, 5_000 * falhasSeguidas));
+      }
+    }
+    registrar('ponte encerrada');
+  })();
+  return { parar() { ativo = false; }, terminou: laco, estado: () => estado };
+}
+
+export { lerConfig };
+
 async function main() {
   const { servidor, token } = lerConfig();
-  const auth = { Authorization: `Bearer ${token}` };
-  log(`ponte iniciada (${servidor})`);
-  let falhasSeguidas = 0;
-  for (;;) {
-    try {
-      const r = await fetch(`${servidor}/api/mni-ponte/pedidos?espera=25`, { headers: auth, signal: AbortSignal.timeout(45_000) });
-      if (r.status === 401 || r.status === 403 || r.status === 503) {
-        log(`servidor recusou a ponte (HTTP ${r.status}); nova tentativa em 5 min`);
-        await dormir(5 * 60_000);
-        continue;
-      }
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const pedidos = await r.json();
-      if (falhasSeguidas) log('conexão com o CRM restabelecida');
-      falhasSeguidas = 0;
-      await Promise.all(pedidos.map(async (p) => {
-        const resp = await atenderPedido(p);
-        log(`pedido ${String(p.id).slice(0, 6)} → ${'erro' in resp ? `erro: ${resp.erro}` : `HTTP ${resp.status}`}`);
-        await fetch(`${servidor}/api/mni-ponte/respostas/${encodeURIComponent(p.id)}`, {
-          method: 'POST',
-          headers: { ...auth, 'Content-Type': 'application/json' },
-          body: JSON.stringify(resp),
-          signal: AbortSignal.timeout(60_000),
-        }).catch((e) => log(`não consegui devolver a resposta: ${e?.message || e}`));
-      }));
-    } catch (e) {
-      falhasSeguidas++;
-      if (falhasSeguidas === 1 || falhasSeguidas % 20 === 0) log(`sem contato com o CRM (${e?.cause?.code || e?.message || e}); tentando de novo`);
-      await dormir(Math.min(60_000, 5_000 * falhasSeguidas));
-    }
-  }
+  await rodarPonte({ servidor, token }).terminou;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
