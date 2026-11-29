@@ -493,9 +493,12 @@ fn fs(i: VO) -> @location(0) vec4f {
     mudarEstado('pensando');
     let r;
     try {
-      r = await api('/voz/perguntar', { method: 'POST', body: JSON.stringify({ pergunta: texto, contexto }) });
+      r = await api('/api/voz/perguntar', { method: 'POST', body: JSON.stringify({ pergunta: texto, contexto }) });
     } catch (e) {
-      r = { fala: e?.message && !/Sessão/.test(e.message) ? e.message : 'Não consegui consultar o CRM agora.', detalhes: [], links: [], entendeu: 'nao' };
+      // Sempre em português: mensagem técnica do navegador (em inglês) nunca vai para a tela.
+      const msg = String(e?.message || '');
+      const emPortugues = msg && /[ãçéêíóôõú]|^(Não|Muitas|Sessão|Acesso)/.test(msg) && !/JSON|fetch|network|Unexpected|token/i.test(msg);
+      r = { fala: emPortugues ? msg : 'Não consegui consultar o CRM agora. Tente de novo em instantes.', detalhes: [], links: [], entendeu: 'nao' };
     }
     if (r.contexto) contexto = r.contexto;
     mostrarResposta(r);

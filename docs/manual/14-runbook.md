@@ -1068,6 +1068,16 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** `api()` em `public/app.js`. No 401, se o navegador tem salva uma sessão diferente da que a aba usou (outra aba entrou depois), a aba adota a sessão nova e tenta de novo uma vez, sem logout. O logout só apaga a sessão salva se for a mesma que expirou. Testes: `tests/sessaoEntreAbas.test.mjs`.
 - **Como reconhecer de novo:** login aceito (200) no `access.log` do nginx seguido de um 401 de outra chamada no mesmo segundo, vindo do mesmo navegador. Na hora: fechar todas as abas do CRM e entrar numa só.
 
+## Incidente: assistente de voz mostrava "JSON.parse: unexpected character" (29/11/2026)
+
+- **Sintoma:** ao perguntar (falando ou digitando), o painel do assistente de voz mostrava, em inglês, "JSON.parse: unexpected character at line 1 column 1 of the JSON data" (Firefox). No Chrome a frase é outra ("Unexpected token '<'").
+- **Causa raiz:** `public/vozAssistente.js` chamava `api('/voz/perguntar')`. Em `public/app.js`, `API = ''`, e cada chamada precisa levar o `/api`. O servidor devolvia a página 404 em HTML, e a leitura como JSON quebrava. Os testes não pegaram porque a página de teste simulava a resposta e o teste da tela conferia o caminho errado.
+- **Correção:**
+  - a chamada passou para `api('/api/voz/perguntar')`;
+  - novo teste em `tests/vozAssistenteFrontend.test.mjs` confere que o caminho da tela é o mesmo da rota montada em `src/app.ts`;
+  - mensagem técnica do navegador não vai mais para a tela: no lugar dela aparece, em português, "Não consegui consultar o CRM agora".
+- **Como reconhecer de novo:** no `access.log` do nginx aparece `POST /voz/perguntar ... 404`, sem o `/api`. Para qualquer tela nova: a chamada é sempre `api('/api/...')`.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
