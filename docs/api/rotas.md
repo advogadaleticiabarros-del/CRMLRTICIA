@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**553 rotas em 89 grupos.**
+**554 rotas em 89 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -993,6 +993,7 @@
 | Método | Caminho |
 |---|---|
 | POST | `/api/voz/perguntar` |
+| POST | `/api/voz/falar` |
 
 ## `/api/whatsapp-queue` · equipe + WhatsApp · `src/routes/whatsapp-queue.ts`
 

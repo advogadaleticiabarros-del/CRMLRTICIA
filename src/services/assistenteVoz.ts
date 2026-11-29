@@ -592,3 +592,18 @@ export function lerClassificacao(texto: string): Partial<Intencao> | null {
   if (dig.length >= 7) out.numero = dig;
   return out;
 }
+
+/**
+ * Texto que o Whisper devolve quando só ouviu silêncio ou ruído (ele "inventa" frases de
+ * legenda de vídeo). Esses casos viram "não ouvi", e não uma pergunta ao CRM.
+ */
+const ALUCINACOES = [
+  /legendas? (pela|por) (comunidade|amara)/i, /amara\.org/i, /obrigad[oa] por assistir/i, /inscreva-se/i,
+  /^\W*(obrigad[oa]|tchau|\.+|…)\W*$/i, /^\W*$/,
+];
+export function transcricaoValida(texto: string | null | undefined): string | null {
+  const t = String(texto || '').replace(/\s+/g, ' ').trim();
+  if (t.length < 2) return null;
+  if (ALUCINACOES.some((re) => re.test(t))) return null;
+  return t.slice(0, 500);
+}

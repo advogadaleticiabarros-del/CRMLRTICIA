@@ -444,15 +444,19 @@ void main() {
     mic.setAttribute('aria-label', novo === 'ouvindo' ? 'Parar de ouvir' : novo === 'falando' ? 'Interromper a resposta' : 'Falar com o assistente');
   }
 
+  // Como ouvir (29/11/2026): o reconhecimento do próprio navegador só é confiável no Chrome e
+  // no Edge. No Firefox ele abria o microfone e nunca devolvia o texto (a Jessica falava e
+  // nada chegava ao servidor). Nos outros navegadores a tela grava a fala, para sozinha no
+  // silêncio e o servidor transcreve (Whisper da Groq, o mesmo que já transcreve os áudios recebidos pelo CRM).
+  const UA = navigator.userAgent || '';
+  let usarNativo = !!SR && /Chrome|Edg\//.test(UA) && !/Firefox|FxiOS|OPR\//.test(UA);
+  let gravacao = null; // { rec, partes, falou, inicio, ultimaVoz, timer }
+
   async function ouvir() {
-    if (!SR) {
-      mostrarAviso('Este navegador não reconhece voz. Use o Chrome ou o Edge, ou digite a pergunta abaixo.');
-      raiz.querySelector('.voz-input').focus();
-      return;
-    }
     calarVoz();
     ouvindoTexto = '';
     raiz.querySelector('.voz-ouvido').textContent = '';
+    if (!usarNativo) { await gravar(); return; }
     mudarEstado('ouvindo');
     ligarMicrofone();
     reconhecimento = new SR();
@@ -460,6 +464,7 @@ void main() {
     reconhecimento.interimResults = true;
     reconhecimento.continuous = false;
     reconhecimento.maxAlternatives = 1;
+    let falhou = false;
     reconhecimento.onresult = (e) => {
       let final = '', parcial = '';
       for (let i = 0; i < e.results.length; i++) {
@@ -470,21 +475,80 @@ void main() {
       raiz.querySelector('.voz-ouvido').textContent = ouvindoTexto;
     };
     reconhecimento.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') mostrarAviso('O microfone está bloqueado. Libere o microfone para este site no cadeado da barra de endereço.');
-      else if (e.error === 'no-speech') mostrarAviso('Não ouvi nada. Toque de novo e fale.');
-      else if (e.error === 'network') mostrarAviso('O reconhecimento de voz precisa de internet.');
+      if (e.error === 'not-allowed') { mostrarAviso('O microfone está bloqueado. Libere o microfone para este site no cadeado da barra de endereço.'); return; }
+      if (e.error === 'no-speech') { mostrarAviso('Não ouvi nada. Toque de novo e fale.'); return; }
+      // serviço de voz do navegador fora do ar: passa a gravar e transcrever no servidor
+      if (e.error === 'network' || e.error === 'service-not-allowed' || e.error === 'language-not-supported') { falhou = true; usarNativo = false; }
     };
     reconhecimento.onend = () => {
       reconhecimento = null;
       desligarMicrofone();
       if (estado !== 'ouvindo') return;
       if (ouvindoTexto) perguntar(ouvindoTexto);
+      else if (falhou) gravar();
       else mudarEstado('inativo');
     };
-    try { reconhecimento.start(); } catch { mudarEstado('inativo'); }
+    try { reconhecimento.start(); } catch { usarNativo = false; gravar(); }
+  }
+
+  /** Grava a fala e para sozinha depois de ~1,2 s de silêncio (máximo de 15 s). */
+  async function gravar() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      mostrarAviso('Este navegador não grava áudio. Digite a pergunta abaixo.');
+      raiz.querySelector('.voz-input').focus();
+      return;
+    }
+    await ligarMicrofone();
+    if (!audio) { mostrarAviso('O microfone está bloqueado. Libere o microfone para este site no cadeado da barra de endereço.'); mudarEstado('inativo'); return; }
+    const tipo = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
+    let rec;
+    try { rec = new MediaRecorder(audio.stream, tipo ? { mimeType: tipo } : undefined); } catch { mostrarAviso('Não consegui gravar o áudio. Digite a pergunta abaixo.'); return; }
+    const g = { rec, partes: [], falou: false, inicio: performance.now(), ultimaVoz: 0, timer: 0, enviado: false };
+    gravacao = g;
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) g.partes.push(e.data); };
+    rec.onstop = () => enviarGravacao(g);
+    rec.start(250);
+    mudarEstado('ouvindo');
+    raiz.querySelector('.voz-ouvido').textContent = 'Pode falar…';
+    g.timer = setInterval(() => {
+      const agora = performance.now(), v = nivelMicrofone();
+      if (v > 0.12) { if (!g.falou) raiz.querySelector('.voz-ouvido').textContent = 'Ouvindo…'; g.falou = true; g.ultimaVoz = agora; }
+      const silencio = g.falou && agora - g.ultimaVoz > 1200;
+      const semFala = !g.falou && agora - g.inicio > 7000;
+      if (silencio || semFala || agora - g.inicio > 15000) pararGravacao();
+    }, 60);
+  }
+
+  function pararGravacao() {
+    const g = gravacao;
+    if (!g) return;
+    clearInterval(g.timer);
+    gravacao = null;
+    try { if (g.rec.state !== 'inactive') g.rec.stop(); else enviarGravacao(g); } catch { enviarGravacao(g); }
+  }
+
+  async function enviarGravacao(g) {
+    if (g.enviado) return;
+    g.enviado = true;
+    desligarMicrofone();
+    if (estado !== 'ouvindo') return; // painel fechado ou cancelado
+    if (!g.falou || !g.partes.length) { mudarEstado('inativo'); mostrarAviso('Não ouvi nada. Toque de novo e fale.'); return; }
+    const blob = new Blob(g.partes, { type: g.rec.mimeType || g.partes[0].type || 'audio/webm' });
+    raiz.querySelector('.voz-ouvido').textContent = 'Entendendo o que você disse…';
+    mudarEstado('pensando');
+    const q = new URLSearchParams();
+    if (contexto.cliente_id) q.set('cliente_id', String(contexto.cliente_id));
+    if (contexto.caso_id) q.set('caso_id', String(contexto.caso_id));
+    let r;
+    try {
+      r = await api('/api/voz/falar?' + q.toString(), { method: 'POST', headers: { 'Content-Type': blob.type.split(';')[0] || 'audio/webm' }, body: blob });
+    } catch (e) { r = respostaDeErro(e); }
+    raiz.querySelector('.voz-ouvido').textContent = r.pergunta || '';
+    await responder(r);
   }
 
   function pararDeOuvir() {
+    if (gravacao) { pararGravacao(); return; }
     if (reconhecimento) { try { reconhecimento.stop(); } catch { /* já parou */ } }
   }
 
@@ -495,6 +559,13 @@ void main() {
   }
 
   // ───────────────────────── pergunta ao CRM ─────────────────────────
+  /** Sempre em português: mensagem técnica do navegador (em inglês) nunca vai para a tela. */
+  function respostaDeErro(e) {
+    const msg = String(e?.message || '');
+    const emPortugues = msg && /[ãçéêíóôõú]|^(Não|Muitas|Sessão|Acesso)/.test(msg) && !/JSON|fetch|network|Unexpected|token/i.test(msg);
+    return { fala: emPortugues ? msg : 'Não consegui consultar o CRM agora. Tente de novo em instantes.', detalhes: [], links: [], entendeu: 'nao' };
+  }
+
   async function perguntar(texto) {
     texto = String(texto || '').trim();
     if (!texto) return;
@@ -503,12 +574,11 @@ void main() {
     let r;
     try {
       r = await api('/api/voz/perguntar', { method: 'POST', body: JSON.stringify({ pergunta: texto, contexto }) });
-    } catch (e) {
-      // Sempre em português: mensagem técnica do navegador (em inglês) nunca vai para a tela.
-      const msg = String(e?.message || '');
-      const emPortugues = msg && /[ãçéêíóôõú]|^(Não|Muitas|Sessão|Acesso)/.test(msg) && !/JSON|fetch|network|Unexpected|token/i.test(msg);
-      r = { fala: emPortugues ? msg : 'Não consegui consultar o CRM agora. Tente de novo em instantes.', detalhes: [], links: [], entendeu: 'nao' };
-    }
+    } catch (e) { r = respostaDeErro(e); }
+    await responder(r);
+  }
+
+  async function responder(r) {
     if (r.contexto) contexto = r.contexto;
     mostrarResposta(r);
     mudarEstado('falando');
@@ -642,6 +712,7 @@ void main() {
     if (!aberto) return;
     aberto = false;
     if (estado === 'ouvindo') { mudarEstado('inativo'); pararDeOuvir(); }
+    if (gravacao) { clearInterval(gravacao.timer); try { gravacao.rec.stop(); } catch { /* já parou */ } gravacao = null; }
     calarVoz();
     desligarMicrofone();
     mudarEstado('inativo');

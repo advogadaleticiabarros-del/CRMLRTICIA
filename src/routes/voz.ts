@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import express, { Router, Request, Response } from 'express';
 
 /**
  * Assistente de voz (29/11/2026). O navegador manda o texto já reconhecido;
@@ -32,6 +32,39 @@ router.post('/perguntar', async (req: Request, res: Response) => {
     res.json(r);
   } catch (e: any) {
     console.error('[voz] erro ao responder:', e?.message || e);
+    res.status(500).json({ error: 'Não consegui consultar o CRM agora.', fala: 'Não consegui consultar o CRM agora. Tente de novo em instantes.' });
+  }
+});
+
+/**
+ * Fala gravada pela tela (Firefox e navegadores sem reconhecimento confiável): transcreve
+ * com o Whisper da Groq (o mesmo dos áudios do WhatsApp; não usa a OpenAI) e já responde.
+ * O áudio não é guardado.
+ */
+router.post('/falar', express.raw({ type: ['audio/*', 'video/webm'], limit: '6mb' }), async (req: Request, res: Response) => {
+  const user = req.user!;
+  if (!dentroDoLimite(user.id)) { res.status(429).json({ error: 'Muitas perguntas em sequência. Espere alguns segundos.' }); return; }
+  const dados = Buffer.isBuffer(req.body) ? req.body : null;
+  if (!dados || dados.length < 800) { res.json({ fala: 'Não ouvi nada. Toque de novo e fale.', detalhes: [], links: [], entendeu: 'nao', contexto: {} }); return; }
+  const mime = String(req.headers['content-type'] || 'audio/webm').split(';')[0];
+  const ext = /ogg/.test(mime) ? 'ogg' : /mp4|m4a|aac/.test(mime) ? 'm4a' : /wav/.test(mime) ? 'wav' : 'webm';
+  try {
+    const { transcreverAudio } = await import('../services/whatsappTranscricao');
+    const t = await transcreverAudio({ id: 0, file_name: `fala.${ext}`, mime: mime.startsWith('video/') ? 'audio/webm' : mime, data: dados });
+    const { transcricaoValida } = await import('../services/assistenteVoz');
+    const pergunta = t.ok ? transcricaoValida(t.texto) : null;
+    if (!pergunta) {
+      if (!t.ok) console.error('[voz] transcrição falhou:', t.erro);
+      res.json({ fala: t.ok ? 'Não entendi o que você disse. Pode repetir?' : 'Não consegui entender o áudio agora. Tente de novo ou digite a pergunta.', detalhes: [], links: [], entendeu: 'nao', contexto: {} });
+      return;
+    }
+    const { perguntarAoCrm } = await import('../services/assistenteVozMysql');
+    const r = await perguntarAoCrm(pergunta, { id: user.id, role: user.role, name: user.name }, {
+      cliente_id: idOuNulo(req.query.cliente_id), caso_id: idOuNulo(req.query.caso_id),
+    });
+    res.json({ ...r, pergunta });
+  } catch (e: any) {
+    console.error('[voz] erro ao ouvir:', e?.message || e);
     res.status(500).json({ error: 'Não consegui consultar o CRM agora.', fala: 'Não consegui consultar o CRM agora. Tente de novo em instantes.' });
   }
 });

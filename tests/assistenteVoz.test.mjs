@@ -211,3 +211,11 @@ test('"minha semana" no domingo conta a semana que começa, e intimações dizem
   const r = await perguntar('tem intimação para confirmar?', ADMIN);
   assert.match(r.fala, /E mais 84\./);
 });
+
+test('transcrição: descarta o que o Whisper inventa no silêncio', async () => {
+  const { transcricaoValida } = await import('../dist/services/assistenteVoz.js');
+  assert.strictEqual(transcricaoValida('Legendas pela comunidade Amara.org'), null);
+  assert.strictEqual(transcricaoValida('Obrigado.'), null);
+  assert.strictEqual(transcricaoValida('  '), null);
+  assert.strictEqual(transcricaoValida(' O que eu tenho amanhã? '), 'O que eu tenho amanhã?');
+});

@@ -12,10 +12,10 @@ test('vozAssistente.js tem sintaxe válida', () => {
   assert.doesNotThrow(() => new vm.Script(js, { filename: 'vozAssistente.js' }));
 });
 
-test('só chama a rota do assistente de voz (nada de gravar ou enviar)', () => {
+test('só chama as rotas do assistente de voz (nada de gravar no CRM nem enviar a cliente)', () => {
   const rotas = [...js.matchAll(/api\('([^']+)'/g)].map((m) => m[1]);
   // app.js usa API = '' e cada chamada leva o /api (erro de 29/11: '/voz/perguntar' dava 404 e "JSON.parse" na tela).
-  assert.deepStrictEqual([...new Set(rotas)], ['/api/voz/perguntar']);
+  assert.deepStrictEqual([...new Set(rotas)].sort(), ['/api/voz/falar?', '/api/voz/perguntar']); // falar = fala gravada (Firefox)
   assert.ok(!/sendText|whatsapp/i.test(js));
 });
 
@@ -48,4 +48,13 @@ test('a rota chamada pela tela existe no servidor com o mesmo caminho', () => {
 
 test('erro técnico do navegador (em inglês) não aparece na tela', () => {
   assert.match(js, /!\/JSON\|fetch\|network\|Unexpected\|token\/i/);
+});
+
+test('Firefox e outros: grava a fala e manda ao servidor; reconhecimento nativo só no Chrome/Edge', () => {
+  assert.ok(js.includes('let usarNativo = !!SR && /Chrome|Edg') && js.includes('!/Firefox|FxiOS'));
+  assert.ok(js.includes('new MediaRecorder('));
+  assert.ok(js.includes("api('/api/voz/falar?'"));
+  const rota = readFileSync(new URL('../src/routes/voz.ts', import.meta.url), 'utf8');
+  assert.ok(rota.includes("router.post('/falar', express.raw("));
+  assert.ok(rota.includes('transcreverAudio'));
 });

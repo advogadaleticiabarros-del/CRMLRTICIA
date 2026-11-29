@@ -1078,6 +1078,18 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - mensagem técnica do navegador não vai mais para a tela: no lugar dela aparece, em português, "Não consegui consultar o CRM agora".
 - **Como reconhecer de novo:** no `access.log` do nginx aparece `POST /voz/perguntar ... 404`, sem o `/api`. Para qualquer tela nova: a chamada é sempre `api('/api/...')`.
 
+## Incidente: no Firefox o assistente de voz "ouvia" mas não respondia (29/11/2026)
+
+- **Sintoma:** a Jessica falava, o painel mostrava "Ouvindo…" e depois voltava ao início, sem resposta. No `access.log` do nginx não chegava nenhum `POST /api/voz/...`.
+- **Causa raiz:** o Firefox tem `SpeechRecognition`, mas o reconhecimento dele não devolve texto: abre o microfone e termina sem resultado. A tela usava esse reconhecimento sempre que existia.
+- **Correção:**
+  - o reconhecimento do navegador agora só é usado no Chrome e no Edge;
+  - nos outros navegadores, a tela grava a fala (`MediaRecorder`), para no silêncio e envia para `POST /api/voz/falar`, que transcreve com o Whisper da Groq (`transcreverAudio`, o mesmo dos áudios recebidos) e responde;
+  - frases que o Whisper inventa no silêncio ("Legendas pela comunidade Amara.org") viram "não entendi".
+- **Como reconhecer de novo:**
+  - fala sem resposta e nenhum `POST /api/voz/` no nginx: problema na tela ou no reconhecimento do navegador;
+  - `POST /api/voz/falar` com resposta "Não consegui entender o áudio agora": olhar o log do PM2 (`[voz] transcrição falhou`), em geral a `GROQ_API_KEY` ou o limite da Groq.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.

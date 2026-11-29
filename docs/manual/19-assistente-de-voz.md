@@ -1,6 +1,6 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.4 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.5 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
@@ -55,7 +55,10 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 
 ## Voz
 
-- **Ouvir:** reconhecimento de voz do próprio navegador, em português. Funciona no **Chrome e no Edge**; no Firefox e no Safari, digite a pergunta. Na primeira vez, o navegador pede para usar o microfone.
+- **Ouvir:** funciona em **qualquer navegador**. Na primeira vez, o navegador pede para usar o microfone.
+  - **Chrome e Edge:** reconhecimento de voz do próprio navegador, em português, de graça.
+  - **Firefox, Safari e outros:** a tela grava a fala e para sozinha depois de cerca de 1 segundo de silêncio (máximo de 15 s); tocar na animação envia na hora. O servidor transcreve com o **Whisper da Groq**, o mesmo que já transcreve os áudios recebidos pelo CRM, e não usa a OpenAI. O custo é de centavos por mês, e o áudio não é guardado.
+  - Se o reconhecimento do Chrome ou do Edge falhar (sem serviço), a tela passa sozinha a gravar e transcrever.
 - **Falar:** voz do próprio navegador, sem custo. Ele escolhe sozinho uma voz **feminina** e nunca uma masculina, nesta ordem:
   1. vozes neurais ("Natural"), por exemplo Francisca e Thalita no Edge;
   2. a voz do Google, no Chrome;
@@ -78,7 +81,11 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 ## Como funciona (técnico)
 
 - **Tela:** `public/vozAssistente.js` (botão, painel, voz, animação WebGPU/Canvas) e o bloco "Assistente de voz" no fim de `public/styles.css`, com as cores do design system (`--ink`, `--gold`, `--gold-soft`, `--gold-bright`).
-- **Rota:** `POST /api/voz/perguntar` (`src/routes/voz.ts`), com `{ pergunta, contexto }`. Devolve:
+- **Rotas** (`src/routes/voz.ts`):
+  - `POST /api/voz/perguntar`, com `{ pergunta, contexto }`;
+  - `POST /api/voz/falar`, com o áudio gravado no corpo e o contexto na URL; transcreve e responde, devolvendo também `pergunta`.
+
+  As duas devolvem: Devolve:
   - `fala`: o texto falado;
   - `detalhes`: as linhas mostradas na tela;
   - `links`: atalhos para abrir o caso;
@@ -99,7 +106,7 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 
 | Sintoma | Causa | O que fazer |
 |---|---|---|
-| "Este navegador não reconhece voz" | Firefox ou Safari | Usar Chrome ou Edge, ou digitar |
+| Fala e nada acontece no Firefox | (corrigido em 29/11) o reconhecimento do Firefox não devolvia texto | Agora o Firefox grava e o servidor transcreve; se repetir, ver o runbook |
 | "O microfone está bloqueado" | Permissão negada | Cadeado da barra de endereço → Microfone → Permitir |
 | Voz robótica | Navegador sem voz neural | Usar o Edge (Francisca Natural) ou escolher outra em "Voz" |
 | Rodapé mostra "Canvas 2D" | Placa de vídeo ou navegador sem WebGPU | Funciona igual, com menos partículas |
@@ -110,6 +117,7 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.5 | Ouvir em qualquer navegador: Firefox e outros gravam a fala e o servidor transcreve (Whisper da Groq, rota `POST /api/voz/falar`), com filtro para as frases que o Whisper inventa no silêncio |
 | 29/11/2026 | 1.4 | Sem limites (Jessica: "não quero limites, igual está aí, redondo em círculo"): o orbe perdeu o contorno redondo e se desfaz no fundo; o painel perdeu linhas e caixas com borda |
 | 29/11/2026 | 1.3 | As partículas (Sinapse, Tear, Enxame) saíram: a Jessica achou amador (pontilhado, cortado num quadrado no Firefox). No lugar, o orbe da ElevenLabs (MIT), adaptado para WebGL2, com cor por reação e a logo no centro quando parado |
 | 29/11/2026 | 1.2 | Três movimentos à escolha (Sinapse, Tear, Enxame), mais fluidos, e uma cor para cada reação (dourado, holográfico, ciano, violeta, âmbar/coral). Corrigido: a tela chamava `/voz/perguntar` sem o `/api` e mostrava "JSON.parse" em inglês (runbook) |

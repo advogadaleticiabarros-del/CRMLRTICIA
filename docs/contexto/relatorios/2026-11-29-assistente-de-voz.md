@@ -149,3 +149,15 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
   - o orbe perdeu o contorno: a área cresceu, a luz se desfaz do meio para fora e o véu escuro saiu;
   - o painel perdeu linhas e contornos (lista de detalhes, sugestões, campo de digitar, botão de fechar, seletor de voz), que agora só têm um fundo levemente mais claro.
 - **Verificado:** prints no Firefox, parado com a logo, ouvindo e respondendo com o painel completo; sem círculo nem bordas, sem erro no console.
+
+## Atualização 4: ouvir no Firefox
+- **Jessica:** "não está funcionando, estou falando mas ela não está me dando a resposta".
+- **Diagnóstico:** nenhum `POST /api/voz/...` chegou ao servidor depois da correção do `/api`. O reconhecimento de voz do Firefox abre o microfone e não devolve texto.
+- **Feito:**
+  - reconhecimento do navegador só no Chrome e no Edge;
+  - no Firefox e nos outros, a tela grava, para sozinha no silêncio e manda para `POST /api/voz/falar`, que transcreve com o Whisper da Groq (sem OpenAI, centavos por mês; o áudio não é guardado) e responde na mesma chamada;
+  - filtro para as alucinações do Whisper no silêncio.
+- **Verificado:**
+  - no Firefox de teste com microfone simulado: grava, percebe a fala e envia 55 KB de `audio/webm` para `/api/voz/falar`;
+  - testes novos (rota, filtro de alucinação, escolha do modo);
+  - suíte completa: 1.720 passaram, 0 falhas.
