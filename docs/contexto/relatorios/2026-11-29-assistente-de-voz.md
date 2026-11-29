@@ -142,3 +142,10 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
   - prints no **Firefox** (o navegador dela) e no Edge, sem erro no console: parado com a logo, mouse em cima, ouvindo, consultando, respondendo;
   - suíte completa sem falhas.
 - **Não verificado:** o movimento em si visto por pessoa (os prints são quadros parados).
+
+## Atualização 3: sem limites
+- **Jessica:** "não quero limites" / "igual está aí, redondo em círculo".
+- **Feito:**
+  - o orbe perdeu o contorno: a área cresceu, a luz se desfaz do meio para fora e o véu escuro saiu;
+  - o painel perdeu linhas e contornos (lista de detalhes, sugestões, campo de digitar, botão de fechar, seletor de voz), que agora só têm um fundo levemente mais claro.
+- **Verificado:** prints no Firefox, parado com a logo, ouvindo e respondendo com o painel completo; sem círculo nem bordas, sem erro no console.

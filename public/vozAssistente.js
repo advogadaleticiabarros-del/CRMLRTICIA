@@ -133,9 +133,9 @@ float flow(vec3 decomposed, float time) {
 }
 
 void main() {
-  vec2 uv = vUv * 2.0 - 1.0;
+  // Sem limite (pedido da Jessica): o orbe ocupa ~80% da área e se desfaz no fundo, sem borda.
+  vec2 uv = (vUv * 2.0 - 1.0) * 1.25;
   float radius = length(uv);
-  if (radius > 1.0) { outColor = vec4(0.0); return; }
   float theta = atan(uv.y, uv.x);
   if (theta < 0.0) theta += 2.0 * PI;
   vec3 decomposed = vec3(theta / (2.0 * PI), mod(theta / (2.0 * PI) + 0.5, 1.0) + 1.0, abs(theta / PI - 1.0));
@@ -177,12 +177,11 @@ void main() {
   color.rgb = colorRamp(luminance, vec3(0.0), uColor1, uColor2, vec3(1.0));
 
   // Nosso ajuste para o painel escuro: o fundo preto do orbe some e as curvas de luz flutuam
-  // sobre o halo (fica um véu de 25% para o orbe não perder o contorno).
+  // sobre o halo (fica sem contorno: só a luz).
   float brilho = max(color.r, max(color.g, color.b));
-  color.a *= mix(1.0, 0.25 + 0.75 * smoothstep(0.03, 0.5, brilho), uInverted);
-  // borda suave (o original usa a geometria de um círculo)
-  float borda = 1.0 - smoothstep(1.0 - 2.5 / 512.0 * 2.0, 1.0, radius);
-  color.a *= uOpacity * borda;
+  color.a *= mix(1.0, smoothstep(0.03, 0.55, brilho), uInverted);
+  // sem borda: some aos poucos do meio para fora
+  color.a *= uOpacity * (1.0 - smoothstep(0.7, 1.22, radius));
   outColor = vec4(color.rgb * color.a, color.a);
 }`;
 

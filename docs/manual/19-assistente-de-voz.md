@@ -1,6 +1,6 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.3 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.4 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
@@ -32,7 +32,7 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 
 ## A animação: o orbe
 
-É o **orbe da ElevenLabs** (componente aberto, licença MIT), adaptado ao CRM: uma esfera líquida com curvas de luz que giram e se deformam com a voz. Quanto mais forte a voz, mais rápido as curvas se movem e mais o anel de luz cresce. Atrás dele há um halo na cor do momento.
+É o **orbe da ElevenLabs** (componente aberto, licença MIT), adaptado ao CRM: curvas de luz que giram e se deformam com a voz, **sem contorno**. Não há círculo nem borda: a luz se desfaz no fundo. O painel também não tem linhas nem caixas com borda. Quanto mais forte a voz, mais rápido as curvas se movem e mais o anel de luz cresce. Atrás dele há um halo na cor do momento.
 
 | Reação | Cor | O que acontece |
 |---|---|---|
@@ -110,6 +110,7 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.4 | Sem limites (Jessica: "não quero limites, igual está aí, redondo em círculo"): o orbe perdeu o contorno redondo e se desfaz no fundo; o painel perdeu linhas e caixas com borda |
 | 29/11/2026 | 1.3 | As partículas (Sinapse, Tear, Enxame) saíram: a Jessica achou amador (pontilhado, cortado num quadrado no Firefox). No lugar, o orbe da ElevenLabs (MIT), adaptado para WebGL2, com cor por reação e a logo no centro quando parado |
 | 29/11/2026 | 1.2 | Três movimentos à escolha (Sinapse, Tear, Enxame), mais fluidos, e uma cor para cada reação (dourado, holográfico, ciano, violeta, âmbar/coral). Corrigido: a tela chamava `/voz/perguntar` sem o `/api` e mostrava "JSON.parse" em inglês (runbook) |
 | 29/11/2026 | 1.1 | Conferido em produção com o banco real. Corrigido: "como está minha semana?" caía em "caso"; no domingo, "esta semana" era só o dia; as intimações falavam o tamanho da lista (30), e não o total (87); a voz lia o nº do processo dígito por dígito |

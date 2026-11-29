@@ -2965,10 +2965,10 @@ html.voz-aberta { overflow: hidden; }
 .voz-sub { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 15px; color: var(--gold-soft); }
 .voz-fechar {
   width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
-  background: rgba(255,255,255,.04); color: #efe8da; border: 1px solid var(--ink-line);
-  transition: background .15s, border-color .15s;
+  background: rgba(255,255,255,.05); color: #efe8da; border: 0;
+  transition: background .15s;
 }
-.voz-fechar:hover { background: rgba(255,255,255,.08); border-color: rgba(224,192,116,.35); }
+.voz-fechar:hover { background: rgba(255,255,255,.1); }
 
 .voz-palco { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; width: 100%; gap: 6px; overflow: hidden; }
 .voz-orbe {
@@ -2978,10 +2978,10 @@ html.voz-aberta { overflow: hidden; }
 }
 .voz-painel.voz-com-resposta .voz-orbe { width: min(30vh, 62vw, 320px); }
 .voz-orbe:focus-visible { outline: 1px solid rgba(224,192,116,.5); outline-offset: -8px; }
-.voz-canvas { position: relative; z-index: 1; width: 100%; height: 100%; display: block; border-radius: 50%; }
+.voz-canvas { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
 /* Halo de luz na cor da reação, atrás do orbe; cresce com a voz */
 .voz-halo {
-  position: absolute; inset: -14%; z-index: 0; border-radius: 50%; pointer-events: none;
+  position: absolute; inset: -20%; z-index: 0; border-radius: 50%; pointer-events: none;
   background:
     radial-gradient(circle at 50% 50%, rgba(var(--voz-cor), .42) 0%, rgba(var(--voz-cor2, var(--voz-cor)), .18) 38%, transparent 66%);
   filter: blur(18px);
@@ -3024,13 +3024,13 @@ html.voz-aberta { overflow: hidden; }
 .voz-sugestoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .voz-sugestao, .voz-link {
   font: inherit; font-size: 13px; cursor: pointer; color: #efe8da;
-  padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid var(--ink-line);
-  transition: background .15s, border-color .15s, color .15s;
+  padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.06); border: 0;
+  transition: background .15s, color .15s;
 }
-.voz-sugestao:hover, .voz-link:hover { border-color: rgba(224,192,116,.5); color: var(--gold-bright); background: rgba(193,154,78,.08); }
-.voz-detalhes { list-style: none; margin: 0 0 10px; padding: 0; border-top: 1px solid var(--ink-line); }
+.voz-sugestao:hover, .voz-link:hover { color: rgb(var(--voz-cor)); background: rgba(var(--voz-cor), .12); }
+.voz-detalhes { list-style: none; margin: 0 0 10px; padding: 0; }
 .voz-detalhes li {
-  padding: 7px 2px; border-bottom: 1px solid var(--ink-line); font-size: 13.5px; color: rgba(239,232,218,.82);
+  padding: 5px 2px; font-size: 13.5px; color: rgba(239,232,218,.82);
   font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .voz-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -3038,9 +3038,9 @@ html.voz-aberta { overflow: hidden; }
 
 .voz-form {
   width: 100%; max-width: 760px; display: flex; align-items: center; gap: 8px; margin-top: 8px;
-  padding: 6px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid var(--ink-line);
+  padding: 6px; border-radius: 16px; background: rgba(255,255,255,.06); border: 0;
 }
-.voz-form:focus-within { border-color: rgba(224,192,116,.4); }
+.voz-form:focus-within { background: rgba(255,255,255,.09); }
 .voz-mic, .voz-enviar {
   flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; cursor: pointer;
   border: 0; transition: background .15s, transform .15s;
@@ -3072,7 +3072,7 @@ html.voz-aberta { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .voz-painel, .voz-botao { transition: none; } }
 .voz-op-voz {
-  font: inherit; font-size: 12.5px; color: #efe8da; background: rgba(255,255,255,.05); border: 1px solid var(--ink-line);
+  font: inherit; font-size: 12.5px; color: #efe8da; background: rgba(255,255,255,.06); border: 0;
   border-radius: 8px; padding: 4px 26px 4px 8px; width: auto; max-width: 220px; background-position: right 8px center;
 }
 .voz-op-voz option { color: #221d16; }
