@@ -453,7 +453,9 @@ void main() {
   async function ligarMicrofone() {
     if (audio || !navigator.mediaDevices?.getUserMedia) return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // Sem ganho automático: ele aumentava o som da TV nas pausas. Com ele desligado, a voz perto do
+      // microfone fica bem mais forte que o som de longe (29/11: "ela está ouvindo a televisão").
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } });
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const analisador = ctx.createAnalyser(); analisador.fftSize = 512;
       ctx.createMediaStreamSource(stream).connect(analisador);
@@ -601,8 +603,11 @@ void main() {
     try { reconhecimento.start(); } catch { usarNativo = false; gravar(); }
   }
 
-  /** Grava a fala e para sozinha depois de ~1,2 s de silêncio (máximo de 15 s). */
-  async function gravar() {
+  /**
+   * Grava a fala. Automático: mede o barulho de fundo (TV, rua) e só conta como fala o som bem
+   * acima dele; para depois de ~1,1 s de silêncio.
+   */
+  async function gravar(manual = false) {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       mostrarAviso('Este navegador não grava áudio. Digite a pergunta abaixo.');
       raiz.querySelector('.voz-input').focus();
@@ -613,20 +618,39 @@ void main() {
     const tipo = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
     let rec;
     try { rec = new MediaRecorder(audio.stream, tipo ? { mimeType: tipo } : undefined); } catch { mostrarAviso('Não consegui gravar o áudio. Digite a pergunta abaixo.'); return; }
-    const g = { rec, partes: [], falou: false, inicio: performance.now(), ultimaVoz: 0, timer: 0, enviado: false };
+    const g = { rec, partes: [], falou: manual, inicio: performance.now(), ultimaVoz: 0, timer: 0, enviado: false, manual, fundo: null, amostras: [] };
     gravacao = g;
     rec.ondataavailable = (e) => { if (e.data && e.data.size) g.partes.push(e.data); };
     rec.onstop = () => enviarGravacao(g);
     rec.start(250);
     mudarEstado('ouvindo');
-    raiz.querySelector('.voz-ouvido').textContent = 'Pode falar…';
+    raiz.querySelector('.voz-ouvido').textContent = manual ? 'Ouvindo… solte para enviar' : 'Pode falar…';
     g.timer = setInterval(() => {
       const agora = performance.now(), v = nivelMicrofone();
-      if (v > 0.12) { if (!g.falou) raiz.querySelector('.voz-ouvido').textContent = 'Ouvindo…'; g.falou = true; g.ultimaVoz = agora; }
-      const silencio = g.falou && agora - g.ultimaVoz > 1200;
+      if (g.manual) { if (agora - g.inicio > 30000) pararGravacao(); return; }
+      // os primeiros 350 ms medem o fundo; depois ele segue devagar o som que não é fala
+      if (g.fundo === null) { g.amostras.push(v); if (agora - g.inicio < 350) return; const ord = [...g.amostras].sort((a, b) => a - b); g.fundo = ord[Math.floor(ord.length * 0.5)] || 0; }
+      const limiarFala = Math.max(0.1, g.fundo * 2.2 + 0.05), limiarSilencio = Math.max(0.06, g.fundo * 1.4 + 0.02);
+      if (v > limiarFala) { if (!g.falou) raiz.querySelector('.voz-ouvido').textContent = 'Ouvindo…'; g.falou = true; g.ultimaVoz = agora; }
+      else if (v > limiarSilencio && g.falou) g.ultimaVoz = agora - 600; // som no meio: espera um pouco menos
+      else if (!g.falou) g.fundo = g.fundo * 0.97 + v * 0.03;
+      const silencio = g.falou && agora - g.ultimaVoz > 1100;
       const semFala = !g.falou && agora - g.inicio > 7000;
-      if (silencio || semFala || agora - g.inicio > 15000) pararGravacao();
-    }, 60);
+      // 12 s de som sem pausa não é uma pergunta: é TV ou conversa ao fundo. Descarta e orienta.
+      if (agora - g.inicio > 12000) { cancelarGravacao(); mudarEstado('inativo'); mostrarAviso('Tem muito som ao fundo e não consegui separar a sua voz. Fale mais perto do microfone ou baixe o som e toque de novo.'); return; }
+      if (silencio || semFala) pararGravacao();
+    }, 50);
+  }
+
+  /** Joga fora a gravação em andamento (sem enviar). */
+  function cancelarGravacao() {
+    const g = gravacao;
+    if (!g) return;
+    clearInterval(g.timer);
+    g.enviado = true;
+    gravacao = null;
+    try { if (g.rec.state !== 'inactive') g.rec.stop(); } catch { /* já parou */ }
+    desligarMicrofone();
   }
 
   function pararGravacao() {

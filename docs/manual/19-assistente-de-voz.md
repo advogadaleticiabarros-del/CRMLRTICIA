@@ -1,6 +1,6 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.6 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.7 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
@@ -24,7 +24,7 @@ O botão redondo com a logo, no canto de baixo à direita, abre o **assistente d
 | Andamento | "teve andamento no processo do João?", "andamento do processo 5001234…" | última movimentação |
 | Intimações | "tem intimação para confirmar?" | — |
 | Números | "quantos clientes temos?", "panorama do escritório" | hoje |
-| A receber (só admin) | "quanto tenho a receber este mês?", "quem está devendo?" | este mês |
+| A receber (só admin) | "quanto tenho a receber este mês?", "quem está devendo?" | este mês; os números são os mesmos da tela A Receber (a receber, já recebido e vencido no período, total em aberto, atrasados por cliente, dativo disponível) |
 | Contas a pagar (só admin) | "quais contas vencem amanhã?" | próximos 7 dias |
 
 **Períodos que ele entende** (no sábado e no domingo, "esta semana" é a semana que começa):
@@ -65,6 +65,10 @@ Em volta do orbe, **partículas desconstruídas** se desprendem dele e se desfaz
   - **Chrome e Edge:** reconhecimento de voz do próprio navegador, em português, de graça.
   - **Firefox, Safari e outros:** a tela grava a fala e para sozinha depois de cerca de 1 segundo de silêncio (máximo de 15 s); tocar na animação envia na hora. O servidor transcreve com o **Whisper da Groq**, o mesmo que já transcreve os áudios recebidos pelo CRM, e não usa a OpenAI. O custo é de centavos por mês, e o áudio não é guardado.
   - Se o reconhecimento do Chrome ou do Edge falhar (sem serviço), a tela passa sozinha a gravar e transcrever.
+  - **Com TV ou outro som ligado:**
+    - no modo de tocar, o assistente mede o barulho de fundo nos primeiros instantes e só conta como fala o som bem acima dele;
+    - o ganho automático do microfone fica desligado, para não aumentar a TV nas pausas;
+    - se houver 12 segundos de som sem pausa, ele entende que não é uma pergunta, descarta e pede para falar mais perto ou baixar o som.
 - **Falar:** voz do próprio navegador, sem custo. Ele escolhe sozinho uma voz **feminina** e nunca uma masculina, nesta ordem:
   1. vozes neurais ("Natural"), por exemplo Francisca e Thalita no Edge;
   2. a voz do Google, no Chrome;
@@ -123,6 +127,7 @@ Em volta do orbe, **partículas desconstruídas** se desprendem dele e se desfaz
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.7 | Financeiro com a mesma conta da tela A Receber (antes faltavam o recebido, o total em aberto e os atrasados por cliente). TV ao fundo: medição do ruído, ganho automático desligado e descarte de som sem pausa. A consulta escrita como texto pela IA passa a ser executada |
 | 29/11/2026 | 1.6 | A IA passa a entender toda pergunta e a escolher as consultas (o interpretador por palavras-chave errava muito); ele fica de reserva. Partículas desconstruídas em volta do orbe, uma reação por estado |
 | 29/11/2026 | 1.5 | Ouvir em qualquer navegador: Firefox e outros gravam a fala e o servidor transcreve (Whisper da Groq, rota `POST /api/voz/falar`), com filtro para as frases que o Whisper inventa no silêncio |
 | 29/11/2026 | 1.4 | Sem limites (Jessica: "não quero limites, igual está aí, redondo em círculo"): o orbe perdeu o contorno redondo e se desfaz no fundo; o painel perdeu linhas e caixas com borda |

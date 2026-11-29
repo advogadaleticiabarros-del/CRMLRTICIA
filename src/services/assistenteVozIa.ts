@@ -34,7 +34,7 @@ const TODAS: Array<Ferramenta & { soAdmin?: boolean }> = [
   { type: 'function', function: { name: 'andamentos', description: 'Últimas movimentações dos processos de um cliente (ou de um nº de processo).', parameters: { type: 'object', properties: { cliente_id: { type: 'integer' }, numero: { type: 'string' } } } } },
   { type: 'function', function: { name: 'numeros_do_escritorio', description: 'Totais: clientes, casos ativos, prazos pendentes e atrasados, intimações a confirmar, audiências em 7 dias.', parameters: { type: 'object', properties: {} } } },
   { type: 'function', function: { name: 'intimacoes_a_confirmar', description: 'Intimações detectadas que esperam confirmação da equipe.', parameters: { type: 'object', properties: {} } } },
-  { type: 'function', function: { name: 'a_receber', description: 'Financeiro: quanto há a receber no período e o que está em atraso.', parameters: PERIODO }, soAdmin: true },
+  { type: 'function', function: { name: 'a_receber', description: 'Financeiro, os mesmos números da tela A Receber: no período, quanto há a receber, quanto já foi recebido e o vencido; o total em aberto de todos os meses; o total em atraso e os atrasados por cliente (com dias de atraso); o dativo disponível para saque. Para "a receber" sem período, use o mês atual.', parameters: PERIODO }, soAdmin: true },
   { type: 'function', function: { name: 'contas_a_pagar', description: 'Financeiro: contas a pagar do escritório no período (e as vencidas).', parameters: PERIODO }, soAdmin: true },
 ];
 
@@ -56,6 +56,7 @@ export function promptSistema(user: Usuario, hoje: string, ctx: ContextoVoz, nom
     '- Para perguntas sobre um cliente, chame buscar_cliente primeiro. Se vierem várias pessoas parecidas, pergunte de quem se fala, citando os nomes.',
     '- Pergunta ampla ("financeiro", "como está o mês", "o que tem de importante"): consulte tudo o que se aplica e resuma. No financeiro, chame a_receber e contas_a_pagar do mês atual. Não pergunte de volta o que dá para buscar; só pergunte quando não der para saber de qual cliente se fala.',
     '- Use as ferramentas pelo mecanismo de ferramentas; nunca escreva o nome de uma ferramenta ou os argumentos dela no texto.',
+    '- No financeiro, sempre diga também o que está em atraso (total e os maiores devedores), além do que há a receber e do que já entrou no período.',
     '- Converta "amanhã", "semana que vem", "sexta", "este mês" em datas AAAA-MM-DD. "Esta semana" vai de hoje até domingo; no sábado e no domingo, até o domingo seguinte.',
     '- Se a pergunta não for sobre o CRM, responda em uma frase que você consulta agenda, prazos, casos, andamentos, intimações e financeiro.',
     '- Responda em português do Brasil, falado e natural, como uma secretária experiente: de 1 a 4 frases curtas, sem markdown, sem asteriscos, sem listas com símbolos.',

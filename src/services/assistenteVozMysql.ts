@@ -55,9 +55,35 @@ function repoPara(user: Usuario): ReposVoz {
           WHERE REGEXP_REPLACE(lp.process_number, '[^0-9]', '') LIKE ? LIMIT 10`, [`%${digitos}%`]) as any;
       return rows;
     },
+    // Mesma conta da tela A Receber (montarAReceber + filtrarAReceber + kpisAReceber). Antes usava a
+    // conta do WhatsApp, que não trazia o recebido, o total em aberto nem o dativo disponível
+    // (29/11: "não acha os valores corretos a receber, não mostra os atrasados").
     async aReceber(de, ate) {
-      const { repo } = await import('./assistenteWhatsappMysql');
-      return repo.resumoAReceber(de, ate) as any;
+      const { montarAReceber } = await import('./aReceberMontar');
+      const { filtrarAReceber, kpisAReceber, dia } = await import('./aReceberFiltro');
+      const todos = await montarAReceber();
+      const noPeriodo = filtrarAReceber(todos, { de, ate });
+      const kP = kpisAReceber(noPeriodo), kT = kpisAReceber(todos);
+      const hoje = hojeSP();
+      const linha = (r: any) => ({ cliente: r.cliente || '—', descricao: r.descricao || '', valor: Number(r.valor) || 0, seu: Number(r.seu ?? r.valor) || 0, vencimento: dia(r.vencimento) });
+      const vencidos = todos.filter((r: any) => r.vencido && !r.recebido).map(linha)
+        .map((r) => ({ ...r, dias_atraso: r.vencimento ? Math.round((Date.parse(hoje) - Date.parse(r.vencimento)) / 86400000) : null }))
+        .sort((x, y) => y.valor - x.valor);
+      // atrasados somados por cliente: "quem está devendo mais"
+      const porCliente = new Map<string, number>();
+      for (const v of vencidos) porCliente.set(v.cliente, (porCliente.get(v.cliente) || 0) + v.valor);
+      const proximos = noPeriodo.filter((r: any) => !r.recebido && !r.vencido).map(linha).sort((x, y) => String(x.vencimento).localeCompare(String(y.vencimento)));
+      return {
+        // campos usados pelo interpretador antigo (reserva)
+        aReceber: kP.a_receber, qtd: noPeriodo.filter((r: any) => !r.recebido).length, vencidoTotal: kT.vencido, vencidos, proximos,
+        // números da tela A Receber
+        periodo: { de, ate },
+        no_periodo: { a_receber: kP.a_receber, ja_recebido: kP.recebido, programado: kP.programado, vencido: kP.vencido, seu_a_receber: kP.seu_a_receber, da_parceira_a_receber: kP.parceiro_a_receber },
+        total_geral_em_aberto: { a_receber: kT.a_receber, seu: kT.seu_a_receber, da_parceira: kT.parceiro_a_receber },
+        total_em_atraso: kT.vencido,
+        dativo_disponivel_para_saque: kT.disponivel,
+        atrasados_por_cliente: [...porCliente.entries()].map(([cliente, valor]) => ({ cliente, valor: Math.round(valor * 100) / 100 })).sort((x, y) => y.valor - x.valor),
+      } as any;
     },
     async contasAPagar(de, ate) {
       const { repo } = await import('./assistenteWhatsappMysql');

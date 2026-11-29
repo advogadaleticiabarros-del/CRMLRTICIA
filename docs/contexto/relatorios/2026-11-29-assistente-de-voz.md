@@ -193,3 +193,19 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
   - texto técnico nunca é falado;
   - pergunta ampla busca tudo.
 - Runbook atualizado; 3 testes novos com o texto do print.
+
+## Atualização 7: valores da tela A Receber e a TV ao fundo
+- **Jessica:**
+  - "não acha os valores corretos a receber, não mostra os atrasados";
+  - "não está consultando e cai o tempo todo";
+  - "tem que pegar a minha voz em primeiro plano, está ouvindo a televisão".
+- **Achados:**
+  - a conta usada era a do WhatsApp (R$ 1.030 contra R$ 1.430 da tela, sem o recebido, sem o total em aberto e sem os atrasados por cliente);
+  - no nginx, dezenas de gravações curtas com "não entendi": era a TV.
+- **Feito:**
+  - financeiro com a mesma conta da tela, mais os atrasados por cliente;
+  - a IA sempre cita os atrasados;
+  - medição do ruído de fundo, ganho automático desligado e descarte de 12 s de som sem pausa;
+  - **segurar o microfone para falar**.
+- **Verificado no Firefox de teste:**
+  - som contínuo de fundo não foi enviado e apareceu o aviso.

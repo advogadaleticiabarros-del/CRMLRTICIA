@@ -65,3 +65,11 @@ test('partículas desconstruídas em volta do orbe, uma reação por estado, som
   for (const modo of ["'ouvindo'", "'pensando'", "'falando'"]) assert.ok(js.includes(`modo === ${modo}`), modo);
   assert.ok(js.includes('dBorda'));
 });
+
+test('TV ao fundo: mede o ruído e descarta som sem pausa, sem pedir para segurar nada', () => {
+  assert.ok(js.includes('autoGainControl: false'));
+  assert.ok(js.includes('limiarFala'));
+  assert.ok(js.includes('Tem muito som ao fundo'));
+  assert.ok(!/segure o microfone/i.test(js));
+  assert.ok(js.includes('function cancelarGravacao('));
+});

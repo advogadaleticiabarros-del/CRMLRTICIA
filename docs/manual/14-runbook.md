@@ -1105,6 +1105,25 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - Testes em `tests/assistenteVozIa.test.mjs` com o texto exato do print.
 - **Como reconhecer de novo:** resposta com chaves, aspas ou `functions.` na tela. Ver o log `[voz] ia ok ... consultas:`: se vier "nenhuma" para uma pergunta que precisava de dados, o modelo não chamou as ferramentas.
 
+## Incidente: assistente de voz com valores a receber diferentes da tela e ouvindo a TV (29/11/2026)
+
+- **Sintomas** (Jessica):
+  - "não acha os valores corretos a receber, não mostra os atrasados";
+  - "cai o tempo todo";
+  - "ela está ouvindo a televisão".
+- **Causas:**
+  1. O assistente usava a conta de a receber do WhatsApp, e não a da tela. Para novembro, ela dava R$ 1.030, contra R$ 1.430 na tela (faltava o dativo disponível), e não trazia o recebido (R$ 8.039), o total em aberto (R$ 25.273,90) nem os atrasados por cliente.
+  2. A gravação considerava fala qualquer som acima de um nível fixo. Com a TV ligada, gravava a TV, o Whisper transcrevia e vinham respostas "não entendi" em sequência (dezenas de `POST /api/voz/falar` de 112 bytes no nginx).
+- **Correções:**
+  1. `aReceber` em `assistenteVozMysql.ts` usa `montarAReceber` + `filtrarAReceber` + `kpisAReceber`, igual a `GET /api/financial/a-receber`.
+  2. Na tela:
+     - mede o ruído de fundo e usa limiares relativos a ele;
+     - deixa `autoGainControl: false`;
+     - descarta 12 s de som sem pausa (a Jessica não quer segurar o microfone).
+- **Como reconhecer de novo:**
+  - resposta de financeiro diferente da tela: comparar `kpisAReceber` do mês com o que a IA recebeu (log `[voz] ia ok ... consultas: a_receber`);
+  - muitos `POST /api/voz/falar` curtos (cerca de 112 bytes) em sequência: som de fundo.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
