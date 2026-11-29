@@ -1,6 +1,6 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.2 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.3 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
@@ -30,28 +30,28 @@ hoje, amanhã, depois de amanhã, ontem, esta semana, semana que vem, este mês,
 
 **Conversa:** ele lembra o último cliente. Depois de "como está o caso da Maria?", basta perguntar "e os prazos dela?".
 
-## A animação: três movimentos e uma cor para cada reação
+## A animação: o orbe
 
-**Movimento** (escolha no rodapé do painel; fica salvo no navegador):
-- **Sinapse:** uma rede de neurônios ligados por fios, com impulsos de luz correndo de um a outro. Com voz, a rede dispara mais. O cursor vira um neurônio e se liga aos que estão perto.
-- **Tear:** fios de luz que tecem os traços da logo e ondulam como uma trama quando ele ouve ou fala.
-- **Enxame:** um enxame de grãos com rastro de movimento, que circula como uma revoada.
+É o **orbe da ElevenLabs** (componente aberto, licença MIT), adaptado ao CRM: uma esfera líquida com curvas de luz que giram e se deformam com a voz. Quanto mais forte a voz, mais rápido as curvas se movem e mais o anel de luz cresce. Atrás dele há um halo na cor do momento.
 
-Nos três, nada fica parado: cada grão desliza entre pontos vizinhos da logo e é levado por uma correnteza que muda com o tempo.
-
-**Cor de cada reação** (troca suave, com um brilho holográfico que corre pela forma):
-
-| Reação | Forma | Cor |
+| Reação | Cor | O que acontece |
 |---|---|---|
-| Inativo | a logo da Dra. Letícia, respirando | dourado |
-| Mouse em cima | as partículas fogem do cursor e giram em volta dele | holográfico (perolado, ciano e violeta) |
-| Ouvindo | anel que pulsa com o volume do microfone | ciano elétrico |
-| Consultando o CRM | galáxia girando | violeta e magenta |
-| Respondendo | onda circular que acompanha a fala | âmbar e coral |
+| Inativo | dourado | a logo da Dra. Letícia aparece no centro; o orbe respira devagar |
+| Mouse em cima | holográfico (violeta e verde-água) | as curvas aceleram |
+| Ouvindo | ciano elétrico | as curvas e o anel seguem o volume real do microfone; a logo sai |
+| Consultando o CRM | violeta e magenta | movimento calmo, "pensando" |
+| Respondendo | âmbar e coral | as curvas pulsam a cada palavra |
 
-O fundo do painel ganha um leve tom da cor do momento.
-
-**Motor:** no Chrome e no Edge a animação roda em **WebGPU**, com cerca de 26 mil partículas calculadas na placa de vídeo. A rede da Sinapse e os fios do Tear são desenhados numa segunda camada, por cima. Sem WebGPU, a mesma física roda em Canvas 2D, com cerca de 4 mil partículas. O canto de baixo do painel mostra qual está em uso. A animação só roda com o painel aberto, para não gastar bateria. Quem ativou "reduzir movimento" no sistema vê menos partículas, mais lentas.
+**Técnico:**
+- Roda em WebGL2 (Chrome, Edge, Firefox e Safari recentes). Sem WebGL, aparece um orbe em gradiente que respira.
+- É só uma camada com um shader, bem mais leve que as partículas de antes.
+- A animação só roda com o painel aberto.
+- O shader é o do arquivo `orb.tsx` de [github.com/elevenlabs/ui](https://github.com/elevenlabs/ui), levado de React/three.js para WebGL2 puro. Mudanças nossas:
+  - textura de ruído gerada no navegador (o original baixa uma imagem do servidor da ElevenLabs);
+  - fundo transparente para o painel escuro;
+  - cores por reação;
+  - volume real do microfone e da fala.
+- O aviso da licença MIT está no topo do trecho, em `public/vozAssistente.js`.
 
 ## Voz
 
@@ -110,6 +110,7 @@ O fundo do painel ganha um leve tom da cor do momento.
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.3 | As partículas (Sinapse, Tear, Enxame) saíram: a Jessica achou amador (pontilhado, cortado num quadrado no Firefox). No lugar, o orbe da ElevenLabs (MIT), adaptado para WebGL2, com cor por reação e a logo no centro quando parado |
 | 29/11/2026 | 1.2 | Três movimentos à escolha (Sinapse, Tear, Enxame), mais fluidos, e uma cor para cada reação (dourado, holográfico, ciano, violeta, âmbar/coral). Corrigido: a tela chamava `/voz/perguntar` sem o `/api` e mostrava "JSON.parse" em inglês (runbook) |
 | 29/11/2026 | 1.1 | Conferido em produção com o banco real. Corrigido: "como está minha semana?" caía em "caso"; no domingo, "esta semana" era só o dia; as intimações falavam o tamanho da lista (30), e não o total (87); a voz lia o nº do processo dígito por dígito |
 

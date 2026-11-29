@@ -95,6 +95,13 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 - [Runbook](14-runbook.md)
 - [WhatsApp](03-whatsapp.md)
 
+## Código de terceiros no assistente de voz
+
+- **Orbe da ElevenLabs UI** (licença MIT, Copyright (c) 2025 Eleven Labs Inc.): o shader do componente Orb (`apps/www/registry/elevenlabs-ui/ui/orb.tsx` em [github.com/elevenlabs/ui](https://github.com/elevenlabs/ui)), adaptado em `public/vozAssistente.js`.
+  - O aviso da licença fica no código; manter ao mexer.
+  - Não usa conta, chave nem servidor da ElevenLabs: roda todo no navegador.
+
+
 ## Changelog
 
 | Data | Autor | Mudança |

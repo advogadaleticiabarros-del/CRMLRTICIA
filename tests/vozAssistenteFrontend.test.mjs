@@ -19,12 +19,19 @@ test('só chama a rota do assistente de voz (nada de gravar ou enviar)', () => {
   assert.ok(!/sendText|whatsapp/i.test(js));
 });
 
-test('animação: compute e render em WGSL, com reserva em Canvas 2D', () => {
-  assert.match(js, /@compute @workgroup_size\(64\)/);
-  assert.match(js, /fn vs\(/);
-  assert.match(js, /fn fs\(/);
-  assert.match(js, /motorCanvas/);
+test('animação: orbe da ElevenLabs em WebGL2, com a licença MIT e reserva sem WebGL', () => {
+  assert.match(js, /#version 300 es/);
+  assert.match(js, /getContext\('webgl2'/);
+  assert.match(js, /MIT License — Copyright \(c\) 2025 Eleven Labs Inc\./);
+  assert.match(js, /voz-sem-webgl/);
   assert.match(js, /logo-sem-fundo\.png/);
+  assert.ok(!/storage\.googleapis\.com/.test(js), 'a textura de ruído é gerada aqui, sem baixar de fora');
+});
+
+test('uma cor para cada reação (inativo, ouvindo, consultando, respondendo) e holográfico no mouse', () => {
+  const pal = js.slice(js.indexOf('const PALETAS = ['), js.indexOf('const HOVER'));
+  assert.strictEqual((pal.match(/\]\], \/\//g) || []).length, 4);
+  assert.match(js, /const HOVER = /);
 });
 
 test('index.html carrega o assistente depois do app.js', () => {

@@ -123,3 +123,22 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
   - no Edge com WebGPU (26.000 partículas): prints dos três movimentos parados e com o mouse em cima, e da Sinapse consultando (violeta) e respondendo (coral);
   - a página de teste agora recusa caminho sem `/api`;
   - suíte completa sem falhas.
+
+## Atualização 2: orbe da ElevenLabs no lugar das partículas
+- **Jessica:** "não ficou bom, está péssimo". Ela respondeu às perguntas:
+  - referência: **orbe da ElevenLabs**;
+  - problemas: parecia pontilhado, cores feias, lento/travando, sem cara futurista ("travado em uma única linha, parecendo amador; quero movimento, curvas ao falar, arte, estrutura de fato");
+  - print do Firefox: o Enxame cortado num quadrado.
+- **Feito:**
+  - as partículas e a escolha de movimento saíram;
+  - entrou o shader do componente Orb de github.com/elevenlabs/ui (MIT), adaptado para WebGL2 puro, com o aviso da licença no código;
+  - textura de ruído gerada no navegador;
+  - modo escuro com fundo transparente;
+  - halo na cor do momento;
+  - cor por reação (dourado, holográfico, ciano, violeta, âmbar/coral);
+  - logo da Dra. no centro quando parado;
+  - volume real do microfone e da fala movendo as curvas.
+- **Verificado:**
+  - prints no **Firefox** (o navegador dela) e no Edge, sem erro no console: parado com a logo, mouse em cima, ouvindo, consultando, respondendo;
+  - suíte completa sem falhas.
+- **Não verificado:** o movimento em si visto por pessoa (os prints são quadros parados).
