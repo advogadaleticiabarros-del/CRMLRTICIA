@@ -73,7 +73,7 @@ No Chrome e no Edge a animação roda em **WebGPU**, com cerca de 26 mil partíc
   - `links`: atalhos para abrir o caso;
   - `contexto`: o último cliente e caso;
   - `entendeu`: `crm`, `ia` ou `nao`.
-- **Interpretador e respostas:** `src/services/assistenteVoz.ts`, código puro com 17 testes em `tests/assistenteVoz.test.mjs`. As funções:
+- **Interpretador e respostas:** `src/services/assistenteVoz.ts`, código puro com 18 testes em `tests/assistenteVoz.test.mjs`. As funções:
   - `interpretar()`: assunto, período, nome e nº do processo;
   - `lerPeriodo()`: as datas;
   - `criarAssistenteVoz()`: monta a resposta com o banco injetado.

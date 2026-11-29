@@ -479,13 +479,13 @@ export function criarAssistenteVoz(deps: DepsVoz) {
     if (!total) return resposta({ assunto: 'intimacoes', fala: 'Nenhuma intimação esperando confirmação.' });
     return resposta({
       assunto: 'intimacoes',
-      fala: `${plural(total, 'intimação espera', 'intimações esperam')} confirmação. ${listaFalada(l.map((i) => `${i.cliente ? nomeCurto(i.cliente) : `processo ${i.processo || ''}`}, ${dataFalada(i.data, hoje)}`), 3)}. Confira em Andamentos nos tribunais.`,
+      fala: `${plural(total, 'intimação espera', 'intimações esperam')} confirmação. ${listaFalada(l.slice(0, 3).map((i) => `${i.cliente ? nomeCurto(i.cliente) : `processo ${i.processo || ''}`}, ${dataFalada(i.data, hoje)}`), 3)}${total > 3 ? `. E mais ${total - 3}` : ''}. Confira em Andamentos nos tribunais.`,
       detalhes: l.map((i) => `${dataCurta(i.data)} · ${i.cliente || '—'} · ${i.processo || ''}${i.resumo ? ` · ${limparTexto(i.resumo, 80)}` : ''}`),
     });
   }
 
   async function responderSemana(hoje: string): Promise<RespostaVoz> {
-    const fim = somarDias(hoje, 7 - (diaDaSemana(hoje) || 7));
+    const fim = (lerPeriodo('esta semana', hoje) as Periodo).ate; // mesma regra do resto (no domingo, a semana que começa)
     const [ag, pz] = await Promise.all([r.agenda(hoje, fim), r.prazos(hoje, fim)]);
     const aud = ag.filter((i) => /audien|peric/i.test(`${i.tipo} ${i.titulo}`));
     const outros = ag.filter((i) => i.tipo !== 'prazo' && !aud.includes(i));

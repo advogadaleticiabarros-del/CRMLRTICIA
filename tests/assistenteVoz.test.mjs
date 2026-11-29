@@ -89,7 +89,7 @@ function repoFalso(extra = {}) {
       aReceber: reg('aReceber', { aReceber: 1500, qtd: 2, vencidoTotal: 300, vencidos: [{ cliente: 'X', valor: 300, vencimento: '2026-11-10' }], proximos: [] }),
       contasAPagar: reg('contasAPagar', [{ descricao: 'Aluguel', valor: 1200, vencimento: '2026-11-30', vencida: false }]),
       numeros: reg('numeros', { clientes: 120, casos_ativos: 90, prazos_pendentes: 14, prazos_atrasados: 1, intimacoes_a_confirmar: 3, audiencias_7_dias: 2 }),
-      intimacoes: reg('intimacoes', { total: 87, itens: [{ data: '2026-11-25', processo: '1', cliente: 'Adriana de Jesus', resumo: null }] }),
+      intimacoes: reg('intimacoes', { total: 87, itens: [1, 2, 3, 4].map((n) => ({ data: '2026-11-25', processo: String(n), cliente: `Cliente ${n}`, resumo: null })) }),
       ...extra,
     },
   };
@@ -201,4 +201,13 @@ test('intimações: fala o total, não o tamanho da lista (achado em produção)
 test('a voz não lê nº de processo nem o nome entre parênteses', () => {
   assert.strictEqual(paraFalar('Recurso inominado — protocolar até 30/11/2026 (Dra. Paula) — 5018345-55.2026.4.02.5001'), 'Recurso inominado, protocolar até 30/11/2026');
   assert.strictEqual(paraFalar('Audiência BSL'), 'Audiência BSL');
+});
+
+test('"minha semana" no domingo conta a semana que começa, e intimações dizem quantas faltam do total', async () => {
+  const { repo, chamadas } = repoFalso();
+  const perguntar = criarAssistenteVoz({ repo, hoje: () => HOJE });
+  await perguntar('como está minha semana?', ADMIN);
+  assert.ok(chamadas.some((c) => c[0] === 'agenda' && c[1] === HOJE && c[2] === '2026-12-06'));
+  const r = await perguntar('tem intimação para confirmar?', ADMIN);
+  assert.match(r.fala, /E mais 84\./);
 });

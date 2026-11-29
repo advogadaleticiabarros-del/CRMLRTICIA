@@ -41,7 +41,7 @@ Pedidos que chegaram depois, na mesma tarefa:
   - no domingo, "esta semana" era só o próprio dia;
   - as intimações falavam o tamanho da lista (30), e não o total (87);
   - a voz lia o nº do processo dígito por dígito.
-- `tests/assistenteVoz.test.mjs` (17 testes):
+- `tests/assistenteVoz.test.mjs` (18 testes):
   - períodos;
   - frases soltas;
   - nome separado das palavras do pedido;
@@ -56,9 +56,9 @@ Pedidos que chegaram depois, na mesma tarefa:
   - IA fora do ar;
   - JSON da IA filtrado;
   - pergunta vazia;
-  - os quatro erros achados em produção.
+  - os erros achados em produção (incluindo "minha semana" no domingo e o "e mais" das intimações, num terceiro commit).
 - `tests/vozAssistenteFrontend.test.mjs` (4 testes): sintaxe, só a rota de leitura, WGSL e reserva em Canvas, ordem no `index.html`.
-- **Suíte completa:** 1.714 passaram, 0 falhas (34 pulados dependem do banco e rodam no CI). Build e lint sem erros.
+- **Suíte completa:** 1.715 passaram, 0 falhas (34 pulados dependem do banco e rodam no CI). Build e lint sem erros.
 - **No navegador** (página de teste com o CRM simulado, Edge com WebGPU):
   - motor "WebGPU · 26.000 partículas", sem erro de shader;
   - prints da logo em partículas, do mouse em cima, de "consultando", da resposta e do celular (390 px);
