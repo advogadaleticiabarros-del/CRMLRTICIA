@@ -73,3 +73,11 @@ test('TV ao fundo: mede o ruído e descarta som sem pausa, sem pedir para segura
   assert.ok(!/segure o microfone/i.test(js));
   assert.ok(js.includes('function cancelarGravacao('));
 });
+
+test('detector de voz humana (Silero VAD em WebAssembly) com versões fixas e reserva por volume', () => {
+  assert.ok(js.includes("https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/"));
+  assert.ok(js.includes("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/"));
+  assert.ok(js.includes('positiveSpeechThreshold: 0.72'));
+  assert.ok(js.includes("if (vadEstado !== 'falhou' && await ouvirComVad()) return;"));
+  assert.ok(js.includes('function destruirVad('));
+});

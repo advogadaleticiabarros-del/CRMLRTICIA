@@ -1,6 +1,6 @@
 # 19 · Assistente de voz
 
-**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.7 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
+**Área:** Produtividade · **Autor:** Claude (levantado do código-fonte) · **Última atualização:** 29/11/2026 · **Versão:** 1.8 · **Status:** publicado · **Responsável:** Dra. Letícia Barros (dona do produto) · **Revisão:** atualizar sempre que o módulo mudar de comportamento
 
 ## TL;DR
 
@@ -62,6 +62,13 @@ Em volta do orbe, **partículas desconstruídas** se desprendem dele e se desfaz
 ## Voz
 
 - **Ouvir:** funciona em **qualquer navegador**. Na primeira vez, o navegador pede para usar o microfone.
+  - **Detector de voz humana (desde 29/11):**
+    - usa o [ricky0123/vad](https://github.com/ricky0123/vad) (ISC), que roda o modelo **Silero VAD** em **WebAssembly** no navegador;
+    - ele reconhece voz humana, e não só volume: começa a gravar quando você fala e para sozinho quando você termina;
+    - som que não é voz (música, barulho, bipe) não aciona;
+    - voz de longe (TV) precisa passar por uma certeza alta do modelo e por um volume bem acima do fundo, medido no começo; senão é ignorada e ele continua ouvindo;
+    - o trecho de fala vai ao servidor, que transcreve com o Whisper da Groq e responde;
+    - o detector carrega da CDN jsdelivr, com versões fixas, só quando o painel abre; se não carregar, valem os modos abaixo.
   - **Chrome e Edge:** reconhecimento de voz do próprio navegador, em português, de graça.
   - **Firefox, Safari e outros:** a tela grava a fala e para sozinha depois de cerca de 1 segundo de silêncio (máximo de 15 s); tocar na animação envia na hora. O servidor transcreve com o **Whisper da Groq**, o mesmo que já transcreve os áudios recebidos pelo CRM, e não usa a OpenAI. O custo é de centavos por mês, e o áudio não é guardado.
   - Se o reconhecimento do Chrome ou do Edge falhar (sem serviço), a tela passa sozinha a gravar e transcrever.
@@ -127,6 +134,7 @@ Em volta do orbe, **partículas desconstruídas** se desprendem dele e se desfaz
 | Data | Versão | O que mudou |
 |---|---|---|
 | 29/11/2026 | 1.0 | Primeira versão: voz nativa (ouvir e falar), interpretador próprio com IA só de reserva, partículas WebGPU com a logo, voz feminina neural |
+| 29/11/2026 | 1.8 | Detector de voz humana Silero VAD (WebAssembly, via ricky0123/vad) em todos os navegadores: ignora som que não é voz e voz de longe; o "segurar o microfone" foi retirado a pedido |
 | 29/11/2026 | 1.7 | Financeiro com a mesma conta da tela A Receber (antes faltavam o recebido, o total em aberto e os atrasados por cliente). TV ao fundo: medição do ruído, ganho automático desligado e descarte de som sem pausa. A consulta escrita como texto pela IA passa a ser executada |
 | 29/11/2026 | 1.6 | A IA passa a entender toda pergunta e a escolher as consultas (o interpretador por palavras-chave errava muito); ele fica de reserva. Partículas desconstruídas em volta do orbe, uma reação por estado |
 | 29/11/2026 | 1.5 | Ouvir em qualquer navegador: Firefox e outros gravam a fala e o servidor transcreve (Whisper da Groq, rota `POST /api/voz/falar`), com filtro para as frases que o Whisper inventa no silêncio |

@@ -100,6 +100,8 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 - **Orbe da ElevenLabs UI** (licença MIT, Copyright (c) 2025 Eleven Labs Inc.): o shader do componente Orb (`apps/www/registry/elevenlabs-ui/ui/orb.tsx` em [github.com/elevenlabs/ui](https://github.com/elevenlabs/ui)), adaptado em `public/vozAssistente.js`.
   - O aviso da licença fica no código; manter ao mexer.
   - Não usa conta, chave nem servidor da ElevenLabs: roda todo no navegador.
+- **Detector de voz** [ricky0123/vad](https://github.com/ricky0123/vad) (`@ricky0123/vad-web@0.0.31`, ISC), com o modelo **Silero VAD** (MIT) e o **onnxruntime-web@1.22.0** (MIT). É carregado da CDN `cdn.jsdelivr.net`, com versões fixas, quando o painel do assistente abre. Não precisa de conta nem de chave. Se a CDN cair, o assistente usa o detector por volume.
+- **Transcrição da fala:** Whisper da Groq (`GROQ_API_KEY`, a mesma dos áudios recebidos), rota `POST /api/voz/falar`. O áudio não é guardado.
 
 
 ## Changelog

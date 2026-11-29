@@ -564,10 +564,136 @@ void main() {
   let usarNativo = !!SR && /Chrome|Edg\//.test(UA) && !/Firefox|FxiOS|OPR\//.test(UA);
   let gravacao = null; // { rec, partes, falou, inicio, ultimaVoz, timer }
 
+  // ───────────────────────── detector de voz humana (Silero VAD, WebAssembly) ─────────────────────────
+  // Pedido da Jessica (29/11/2026): "ela tem que pegar a minha voz em primeiro plano, está ouvindo a
+  // televisão" e "procure no GitHub algum projeto estilo Jarvis para usarmos". Usa o ricky0123/vad
+  // (licença ISC, https://github.com/ricky0123/vad), que roda o modelo Silero VAD (MIT) em WebAssembly
+  // pelo onnxruntime-web (MIT). Ele reconhece VOZ HUMANA, não só volume: começa quando você fala e
+  // termina quando você para. Para a voz da TV (de longe), exigimos alta certeza do modelo e um volume
+  // bem acima do fundo. Carregado da CDN só quando o painel abre; se falhar, fica o detector por volume.
+  const VAD_CDN = 'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/';
+  const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+  let vadEstado = 'nao_carregado'; // nao_carregado | carregando | pronto | falhou
+  let vadInst = null, vadPromessa = null, vadSessao = null;
+
+  function carregarScript(src) {
+    return new Promise((ok, erro) => {
+      const s = document.createElement('script');
+      s.src = src; s.async = true; s.crossOrigin = 'anonymous';
+      s.onload = () => ok(); s.onerror = () => erro(new Error('script'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function obterVad() {
+    if (vadEstado === 'falhou') return null;
+    if (vadInst) return vadInst;
+    if (!vadPromessa) {
+      vadEstado = 'carregando';
+      vadPromessa = (async () => {
+        if (!window.ort) await carregarScript(ORT_CDN + 'ort.wasm.min.js');
+        if (!window.vad) await carregarScript(VAD_CDN + 'bundle.min.js');
+        const inst = await window.vad.MicVAD.new({
+          model: 'v5',
+          baseAssetPath: VAD_CDN,
+          onnxWASMBasePath: ORT_CDN,
+          startOnLoad: false,
+          // usa o mesmo microfone da animação (sem ganho automático), sem desligar entre perguntas
+          getStream: async () => { await ligarMicrofone(); if (!audio) throw new Error('microfone'); return audio.stream; },
+          pauseStream: async () => {},
+          resumeStream: async (st) => st,
+          positiveSpeechThreshold: 0.72, // exige certeza de que é voz (a TV de longe fica abaixo)
+          negativeSpeechThreshold: 0.5,
+          redemptionMs: 650, // pausa curta no meio da frase não corta
+          preSpeechPadMs: 250,
+          minSpeechMs: 350,
+          onSpeechStart: () => { if (vadSessao) vadSessao.falando(); },
+          onSpeechEnd: (aud) => { if (vadSessao) vadSessao.terminou(aud); },
+          onVADMisfire: () => { if (vadSessao) vadSessao.engano(); },
+        });
+        vadInst = inst; vadEstado = 'pronto';
+        return inst;
+      })().catch((e) => { console.warn('[voz] detector de voz indisponível, usando o volume:', e?.message || e); vadEstado = 'falhou'; vadInst = null; return null; });
+    }
+    return vadPromessa;
+  }
+
+  /** Volume médio (RMS) de um trecho de áudio. */
+  const rmsDe = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * a[i]; return Math.sqrt(s / Math.max(1, a.length)); };
+
+  /** Ouve com o detector de voz. Devolve false se ele não estiver disponível (aí usa outro modo). */
+  async function ouvirComVad() {
+    mudarEstado('ouvindo');
+    raiz.querySelector('.voz-ouvido').textContent = vadEstado === 'pronto' ? 'Pode falar…' : 'Preparando o ouvido…';
+    const inst = await obterVad();
+    if (!inst) { mudarEstado('inativo'); return false; }
+    if (estado !== 'ouvindo') return true; // fechou ou cancelou enquanto carregava
+    // mede o fundo por 300 ms para separar a sua voz do som ambiente
+    await ligarMicrofone();
+    const amostras = [];
+    const t0 = performance.now();
+    while (performance.now() - t0 < 300) { amostras.push(nivelMicrofone()); await new Promise((r) => setTimeout(r, 30)); }
+    const fundo = amostras.sort((a, b) => a - b)[Math.floor(amostras.length / 2)] || 0;
+    raiz.querySelector('.voz-ouvido').textContent = 'Pode falar…';
+    return new Promise((fim) => {
+      let inicioFala = 0, encerrada = false;
+      const sair = async () => { if (encerrada) return; encerrada = true; clearInterval(vigia); vadSessao = null; try { await inst.pause(); } catch { /* já parou */ } fim(true); };
+      const vigia = setInterval(() => {
+        if (estado !== 'ouvindo') { sair(); return; }
+        const agora = performance.now();
+        if (!inicioFala && agora - t0 > 9000) { sair(); mudarEstado('inativo'); mostrarAviso('Não ouvi nada. Toque de novo e fale.'); }
+        // fala sem fim (TV, conversa ao fundo): descarta
+        if (inicioFala && agora - inicioFala > 14000) { sair(); mudarEstado('inativo'); mostrarAviso('Tem muito som ao fundo e não consegui separar a sua voz. Fale mais perto do microfone ou baixe o som.'); }
+      }, 200);
+      vadSessao = {
+        falando() { inicioFala = performance.now(); raiz.querySelector('.voz-ouvido').textContent = 'Ouvindo…'; },
+        engano() { inicioFala = 0; },
+        async terminou(aud) {
+          // voz baixa demais em relação ao fundo = de longe (TV): ignora e continua ouvindo
+          const vol = rmsDe(aud) * 5; // mesma escala do nivelMicrofone
+          if (vol < Math.max(0.08, fundo * 1.8)) { inicioFala = 0; raiz.querySelector('.voz-ouvido').textContent = 'Pode falar…'; return; }
+          await sair();
+          const wav = window.vad.utils.encodeWAV(aud);
+          await enviarAudio(new Blob([wav], { type: 'audio/wav' }));
+        },
+      };
+      inst.start().catch(() => { sair(); });
+    });
+  }
+
+  /** Envia o áudio da fala ao servidor (transcreve e responde na mesma chamada). */
+  async function enviarAudio(blob) {
+    desligarMicrofoneSeOcioso();
+    raiz.querySelector('.voz-ouvido').textContent = 'Entendendo o que você disse…';
+    mudarEstado('pensando');
+    const q = new URLSearchParams();
+    if (contexto.cliente_id) q.set('cliente_id', String(contexto.cliente_id));
+    if (contexto.caso_id) q.set('caso_id', String(contexto.caso_id));
+    let r;
+    try {
+      const h64 = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(historico.slice(-4)))));
+      r = await api('/api/voz/falar?' + q.toString(), { method: 'POST', headers: { 'Content-Type': (blob.type || 'audio/webm').split(';')[0], 'X-Voz-Historico': h64 }, body: blob });
+    } catch (e) { r = respostaDeErro(e); }
+    raiz.querySelector('.voz-ouvido').textContent = r.pergunta || '';
+    await responder(r, r.pergunta);
+  }
+
+  /** O detector mantém o microfone; fora dele, desliga para não ficar com o microfone aberto. */
+  function desligarMicrofoneSeOcioso() { if (!vadInst) desligarMicrofone(); }
+
+  function destruirVad() {
+    const inst = vadInst;
+    vadInst = null; vadPromessa = null; vadSessao = null;
+    if (vadEstado === 'pronto') vadEstado = 'nao_carregado';
+    if (inst) inst.destroy().catch(() => {});
+  }
+
   async function ouvir() {
     calarVoz();
     ouvindoTexto = '';
     raiz.querySelector('.voz-ouvido').textContent = '';
+    // 1º: detector de voz humana (todos os navegadores); se não carregar, os modos antigos
+    if (vadEstado !== 'falhou' && await ouvirComVad()) return;
     if (!usarNativo) { await gravar(); return; }
     mudarEstado('ouvindo');
     ligarMicrofone();
@@ -683,6 +809,7 @@ void main() {
   }
 
   function pararDeOuvir() {
+    if (vadSessao) { mudarEstado('inativo'); return; }
     if (gravacao) { pararGravacao(); return; }
     if (reconhecimento) { try { reconhecimento.stop(); } catch { /* já parou */ } }
   }
@@ -851,6 +978,7 @@ void main() {
     if (estado === 'ouvindo') { mudarEstado('inativo'); pararDeOuvir(); }
     if (gravacao) { clearInterval(gravacao.timer); try { gravacao.rec.stop(); } catch { /* já parou */ } gravacao = null; }
     calarVoz();
+    destruirVad();
     desligarMicrofone();
     mudarEstado('inativo');
     raiz.classList.remove('voz-visivel');

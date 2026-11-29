@@ -209,3 +209,17 @@ Ler `docs/manual/19-assistente-de-voz.md`. Para ensinar pergunta nova, seguir "P
   - **segurar o microfone para falar**.
 - **Verificado no Firefox de teste:**
   - som contínuo de fundo não foi enviado e apareceu o aviso.
+
+## Atualização 8: projetos estilo Jarvis e o detector de voz humana
+- **Jessica:**
+  - "não quero segurar microfone, não foi isso que eu pedi": o segurar foi removido;
+  - "procure no GitHub algum projeto estilo Jarvis para usarmos algumas coisas".
+- **Pesquisa no GitHub:**
+  - os repositórios chamados "Jarvis" são pequenos e sem manutenção (o maior, com 145 estrelas, é um app Python de desktop);
+  - as peças maduras que os bons assistentes usam são: ricky0123/vad (2 mil estrelas, detector de voz no navegador), openWakeWord (3 mil, palavra de ativação), RealtimeSTT (10 mil), pipecat (17 mil) e livekit agents (15 mil), estes dois de servidor.
+  - O projeto Ravena/Jarvis da Jessica (`jarvis-nucleo`) usa o Porcupine da Picovoice, que exige chave e licença comercial e só roda em Node; não serve para o navegador.
+- **Usado:** ricky0123/vad, com o Silero VAD em WebAssembly, em todos os navegadores. Ele reconhece voz humana, ignora som que não é voz e exige certeza alta e volume acima do fundo (TV de longe fica de fora).
+- **Verificado:**
+  - Firefox com som simulado que não é voz: não disparou ("Não ouvi nada");
+  - Edge com a frase falada em português como microfone: detectou a voz, encerrou sozinho e enviou 4,7 s de áudio WAV a `/api/voz/falar`.
+- **Pendente** (decisão dela): palavra de ativação ("Ei, Letícia" ou outra) com o openWakeWord, para ouvir sem tocar. Exige treinar um modelo para a palavra em português.
