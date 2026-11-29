@@ -51,6 +51,7 @@ Ordem de leitura recomendada (segue a jornada real de um caso: do primeiro conta
 16. [Ferramentas e acessos](16-ferramentas-acessos.md)
 17. [Decision Log](17-decision-log.md)
 18. [Pesquisa de Leis](18-pesquisa-de-leis.md)
+19. [Assistente de voz](19-assistente-de-voz.md)
 
 ## Escritório virtual e Métricas da IA (desde 14/10/2026)
 

@@ -46,7 +46,7 @@ export async function minhaSemana(user: { id: number; role: string }) {
   };
 }
 
-async function casosDosClientes(clientIds: number[]) {
+export async function casosDosClientes(clientIds: number[]) {
   if (!clientIds.length) return [];
   const [rows] = await db.query(
     `SELECT c.id, c.title, c.status, c.production_stage, c.legal_area, cl.id AS client_id, cl.name AS cliente,

@@ -97,6 +97,7 @@ import mniRoutes from './routes/mni';
 import mniPonteRoutes from './routes/mniPonte';
 import claudeRoutes from './routes/claude';
 import claudeChavesRoutes from './routes/claudeChaves';
+import vozRoutes from './routes/voz';
 import obsidianPonteRoutes from './routes/obsidianPonte';
 import andamentosRoutes from './routes/andamentos';
 import { googleOAuthCallback } from './routes/google-callback';
@@ -179,6 +180,7 @@ export function createApp() {
   app.use('/api/tv-aparelhos',          authenticate, requireStaff, requireWhatsappAccess, tvAparelhosRoutes);
   app.use('/api/claude',                claudeRoutes); // extensão do Claude Desktop: chave própria (routes/claude.ts)
   app.use('/api/claude-chaves',         authenticate, requireStaff, claudeChavesRoutes);
+  app.use('/api/voz',                   authenticate, requireStaff, requireWhatsappAccess, vozRoutes); // assistente de voz (só leitura)
   app.use('/api/erros',                 authenticate, errosRoutes);
   app.use('/api/cerebro',               authenticate, requireStaff, cerebroRoutes);
   app.use('/api/leis',                  authenticate, requireStaff, leisRoutes);

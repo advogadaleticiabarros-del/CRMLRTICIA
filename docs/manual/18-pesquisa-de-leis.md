@@ -118,4 +118,4 @@ Testes: `tests/leisTexto`, `leisAcervo`, `leisSync`, `leisPesquisa` e `leisFront
 | 21/10/2026 | Claude | Criação do módulo: acervo ctresb/leis, tela com busca, leitor, conferência e fundamentos; Dra. Júlia e Dra. Vera ligadas ao Enzo, à petição inicial, à análise do caso, ao Assistente de IA e ao revisor |
 
 ---
-◀ [Decision Log](17-decision-log.md)
+◀ [Decision Log](17-decision-log.md) · Próximo: [Assistente de voz](19-assistente-de-voz.md) ▶
