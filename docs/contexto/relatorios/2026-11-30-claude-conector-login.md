@@ -48,14 +48,19 @@ A Jessica perguntou como usar WebAssembly e WebGPU para um "ambiente de produç�
 - **A extensão continua:** o conector roda no servidor e não lê arquivos do computador. A extensão segue para enviar PDF, DOCX e prints.
 - **Sem `.html` no `crm_guardar_documento`:** o CRM serve o arquivo com o tipo gravado, e um HTML rodaria no endereço do CRM.
 
+## Publicação
+Publicado em 30/11 a pedido da Jessica ("PUBLIQUE"): `main` avançou para `9238320` e o deploy passou. Conferido em produção:
+- `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource/mcp` devolvem JSON;
+- `/mcp` sem login responde 401 com o cabeçalho `WWW-Authenticate`;
+- `/claude/autorizar` responde 200;
+- o registro recusa o retorno de outro site;
+- as 3 tabelas `claude_oauth_*` existem no banco.
+
 ## Pendente
-- **Jessica:** aprovar a publicação, ou seja, juntar o branch na `main`, o que faz deploy.
 - **Depois do deploy:** teste real com a Dra. Letícia no Claude Desktop e no celular.
 - **Risco anterior a esta tarefa, não corrigido aqui:** `GET /api/documents/:id/file` devolve o arquivo `inline` com o tipo gravado. Um `.html` enviado pela extensão ou pela tela poderia rodar no endereço do CRM. Sugestão: forçar `attachment` ou `Content-Security-Policy: sandbox` para tipos que não sejam PDF ou imagem.
 - `CRM_URL_PUBLICA` é opcional. Sem ela, o CRM usa o domínio do pedido com https.
 
 ## Próxima sessão
-1. Com a aprovação da Jessica: juntar `feat/claude-conector-login` na `main`, acompanhar com `gh run watch` e conferir em produção:
-   - `curl https://crm.advogadaleticiabarros.com.br/.well-known/oauth-authorization-server` (precisa devolver JSON);
-   - adicionar o conector no Claude e conectar.
+1. Piloto: adicionar o conector no Claude da Dra. Letícia, autorizar e testar "o CRM está conectado?" e "o que tenho esta semana?". Conferir a conexão em Configurações → Claude.
 2. Skills: `verification-before-completion`, `security-threat-model`.
