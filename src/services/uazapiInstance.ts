@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { uazapi, uazapiConfigured } from './uazapiClient';
+import { EnvioSemConfirmacaoError } from './acessoClaude';
 import { emitWaUpdate } from './waSocket';
 
 /**
@@ -225,6 +226,7 @@ export async function sendText(phone: string, text: string, sentBy?: string, rep
     emitWaUpdate(digits);
     return true;
   } catch (e: any) {
+    if (e instanceof EnvioSemConfirmacaoError) throw e; // trava do Claude: a rota precisa ver o motivo
     lastError = e?.message || 'Falha ao enviar';
     if (e?.status === 463) avisarRiscoBloqueioWhatsapp('sendText').catch(() => {});
     return false;
@@ -243,6 +245,7 @@ export async function sendPixButton(phone: string, pixKey: string, pixName: stri
       [r?.messageid || null, digits, await findClientByPhone(digits), `💳 Botão PIX — ${pixName} (${pixKey})`, sentBy || null]).catch(() => {});
     return true;
   } catch (e: any) {
+    if (e instanceof EnvioSemConfirmacaoError) throw e; // trava do Claude: a rota precisa ver o motivo
     lastError = e?.message || 'Falha ao enviar botão PIX';
     return false;
   }
@@ -285,6 +288,7 @@ export async function sendMedia(phone: string, mediaId: number, caption: string,
     emitWaUpdate(digits);
     return true;
   } catch (e: any) {
+    if (e instanceof EnvioSemConfirmacaoError) throw e; // trava do Claude: a rota precisa ver o motivo
     lastError = e?.message || 'Falha ao enviar arquivo';
     return false;
   }

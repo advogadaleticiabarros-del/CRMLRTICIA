@@ -19,6 +19,11 @@ async function comandantes(): Promise<string[]> {
   return (lista.length ? lista : parseNumerosComandantes(COMANDANTES_PADRAO)).map((n) => (n.length <= 11 ? '55' + n : n));
 }
 
+/** Número da equipe (Dra. e Jessica, os que comandam o assistente)? Usado pela trava do Claude (acessoClaude.ts). */
+export async function ehNumeroDaEquipe(numero: string): Promise<boolean> {
+  return ehComandante(numero, await comandantes());
+}
+
 /** Usuário dono das gravações (agenda/tarefas/lançamentos): a advogada com Google conectado. */
 async function usuarioDono(): Promise<number> {
   const [[cfg]] = await db.query("SELECT setting_value FROM office_settings WHERE setting_key = 'assistente_usuario_id'").catch(() => [[null]]) as any;

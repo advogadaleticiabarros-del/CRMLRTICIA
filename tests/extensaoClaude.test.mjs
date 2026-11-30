@@ -37,19 +37,71 @@ test('erro do CRM vira a mensagem do CRM; rede fora vira aviso em português', a
   await assert.rejects(() => criarCrm({ url: 'https://x', chave: 'crm_abcdefghijklmnopqrs', fetch: semRede }).get('/eu'), /Não consegui falar com o CRM/);
 });
 
-test('ferramentas: as 4 da fase 0, todas só leitura, batendo com o manifesto', async () => {
+test('caminho /api/ vai direto, com o cabeçalho de confirmação só quando confirmado', async () => {
+  const { f, chamadas } = fetchFalso();
+  const crm = criarCrm({ url: 'https://crm.exemplo', chave: 'crm_abc123456789012345', fetch: f });
+  await crm.api('patch', '/api/cases/12/production-stage', { corpo: { stage: 'aguardando_protocolo' } });
+  assert.equal(chamadas[0].url, 'https://crm.exemplo/api/cases/12/production-stage');
+  assert.equal(chamadas[0].init.method, 'PATCH');
+  assert.equal(chamadas[0].init.body, '{"stage":"aguardando_protocolo"}');
+  assert.equal(chamadas[0].init.headers['X-Claude-Confirmado'], undefined);
+  await crm.api('DELETE', '/api/documents/3', { confirmado: true });
+  assert.equal(chamadas[1].init.headers['X-Claude-Confirmado'], 'sim');
+  assert.equal(chamadas[1].init.body, undefined);
+});
+
+test('CRM pedindo confirmação (428) vira aviso claro para o Claude perguntar', async () => {
+  const { f } = fetchFalso({ status: 428, corpo: { error: 'Excluir pede confirmação.' } });
+  const crm = criarCrm({ url: 'https://x', chave: 'crm_abcdefghijklmnopqrs', fetch: f });
+  await assert.rejects(() => crm.api('DELETE', '/api/cases/1'), /^Error: PRECISA DE CONFIRMAÇÃO: Excluir pede confirmação/);
+});
+
+test('ferramentas batem com o manifesto; as de consulta só leem', async () => {
   const manifesto = JSON.parse(fs.readFileSync('extensao-claude/manifest.json', 'utf8'));
   assert.deepEqual(FERRAMENTAS.map((x) => x.nome).sort(), manifesto.tools.map((x) => x.name).sort());
+  assert.equal(manifesto.version, JSON.parse(fs.readFileSync('extensao-claude/package.json', 'utf8')).version);
   const chamadas = [];
-  const crm = { get: async (c, q) => { chamadas.push(['GET', c, q]); return {}; }, post: async () => { throw new Error('fase 0 não escreve'); } };
-  for (const f of FERRAMENTAS) await f.executar(crm, { caso_id: 7, texto: 't', nome: 'n' });
-  assert.ok(chamadas.every((c) => c[0] === 'GET'));
+  const crm = { get: async (c, q) => { chamadas.push(['GET', c, q]); return {}; }, api: async () => { throw new Error('consulta não grava'); } };
+  for (const f of FERRAMENTAS.filter((x) => x.somenteLeitura)) await f.executar(crm, { caso_id: 7, texto: 't', nome: 'n', grupo: 'cases' });
   assert.ok(chamadas.some((c) => c[1] === '/casos/7'));
+  assert.ok(chamadas.some((c) => c[1] === '/rotas' && c[2].grupo === 'cases'));
+  assert.deepEqual(FERRAMENTAS.filter((x) => !x.somenteLeitura).map((x) => x.nome).sort(), ['crm_chamar', 'crm_enviar_arquivo']);
   assert.equal(manifesto.user_config.chave.sensitive, true, 'a chave fica guardada como segredo no Claude Desktop');
 });
 
-test('instruções: identificar o caso sozinho, não inventar e nunca enviar mensagem a cliente', () => {
+test('crm_chamar: só caminhos da API; confirmado só com true de verdade', async () => {
+  const chamar = FERRAMENTAS.find((x) => x.nome === 'crm_chamar');
+  const feitas = [];
+  const crm = { api: async (m, c, o) => { feitas.push([m, c, o]); return { ok: true }; } };
+  assert.throws(() => chamar.executar(crm, { metodo: 'GET', caminho: 'https://outro.site/x' }), /\/api\//);
+  await chamar.executar(crm, { metodo: 'DELETE', caminho: '/api/cases/1', confirmado: 'true' });
+  assert.equal(feitas[0][2].confirmado, false, 'texto "true" não conta como sim');
+  await chamar.executar(crm, { metodo: 'DELETE', caminho: '/api/cases/1', confirmado: true });
+  assert.equal(feitas[1][2].confirmado, true);
+});
+
+test('crm_enviar_arquivo: lê o arquivo do computador e guarda no cliente, ligado ao caso', async () => {
+  const enviar = FERRAMENTAS.find((x) => x.nome === 'crm_enviar_arquivo');
+  const feitas = [];
+  const crm = { api: async (m, c, o) => { feitas.push([m, c, o]); return { id: 55, name: o.corpo.name, folder: o.corpo.folder }; } };
+  const fsFalso = { stat: async () => ({ size: 3 }), readFile: async () => Buffer.from('abc') };
+  const r = await enviar.executar(crm, { arquivo: 'C:\\pecas\\Inicial Maria.docx', cliente_id: 9, caso_id: 12 }, fsFalso);
+  assert.deepEqual(r, { ok: true, documento_id: 55, nome: 'Inicial Maria.docx', pasta: 'processos' });
+  const corpo = feitas[0][2].corpo;
+  assert.equal(feitas[0][1], '/api/documents');
+  assert.equal(corpo.file_base64, Buffer.from('abc').toString('base64'));
+  assert.equal(corpo.case_id, 12);
+  assert.match(corpo.mime, /wordprocessingml/);
+  const grande = { stat: async () => ({ size: 16 * 1024 * 1024 }), readFile: async () => { throw new Error('não devia ler'); } };
+  await assert.rejects(() => enviar.executar(crm, { arquivo: 'x.pdf', cliente_id: 9 }, grande), /15 MB/);
+  const sumiu = { stat: async () => { throw new Error('ENOENT'); } };
+  await assert.rejects(() => enviar.executar(crm, { arquivo: 'y.pdf', cliente_id: 9 }, sumiu), /Não achei/);
+});
+
+test('instruções: identificar o caso, não inventar, registrar sozinho e pedir o sim antes do que é sensível', () => {
   assert.match(INSTRUCOES, /crm_identificar_caso/);
   assert.match(INSTRUCOES, /nunca invente/i);
-  assert.match(INSTRUCOES, /Nunca envie mensagem a cliente/);
+  assert.match(INSTRUCOES, /aguardando_protocolo/);
+  assert.match(INSTRUCOES, /enviar mensagem a cliente/);
+  assert.match(INSTRUCOES, /Nunca use confirmado = true por conta própria/);
 });

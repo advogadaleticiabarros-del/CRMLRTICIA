@@ -325,6 +325,11 @@ export function createApp() {
   // Error handler global
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+    // Trava do Claude: mensagem a cliente sem confirmação não é erro do sistema.
+    if ((err as any)?.code === 'CLAUDE_CONFIRMAR_ENVIO') {
+      res.status(428).json({ error: err.message, code: 'CLAUDE_CONFIRMAR' });
+      return;
+    }
     console.error('Erro não tratado:', err.message);
     res.status(500).json({ error: 'Erro interno do servidor' });
     // Rastreador de erros (Dr. Bento): grava, agrupa e avisa a equipe.

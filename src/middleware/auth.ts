@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { sessoes } from '../services/sessaoUsuario';
 import { precisaAceitar, rotaLiberadaSemAceite } from '../services/termos';
+import { ehChaveClaude, classificarPedidoClaude, normalizarCaminho, rodarComoClaude, CABECALHO_CONFIRMADO } from '../services/acessoClaude';
 
 export interface AuthPayload {
   id: number;
@@ -18,6 +19,8 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthPayload;
+      /** Pedido feito pela extensão do Claude, com a chave crm_ da pessoa. */
+      viaClaude?: boolean;
     }
   }
 }
@@ -60,6 +63,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
   }
 
   const token = header.slice(7);
+  if (ehChaveClaude(token)) { await autenticarChaveDoClaude(token, req, res, next); return; }
   let payload: AuthPayload & { exp?: number; purpose?: string };
   try {
     payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as AuthPayload & { exp?: number; purpose?: string };
@@ -97,6 +101,50 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     return;
   }
   next();
+}
+
+/**
+ * Chave do Claude (crm_...) na API inteira (30/11/2026). O Claude age com as
+ * permissões da pessoa dona da chave, dentro da trava de acessoClaude.ts:
+ * login e chaves ficam fora; excluir, financeiro e administração exigem o
+ * cabeçalho X-Claude-Confirmado: sim; mensagem a cliente só sai confirmada.
+ * Toda gravação fica no histórico de acessos como "claude ...".
+ */
+async function autenticarChaveDoClaude(chave: string, req: Request, res: Response, next: NextFunction): Promise<void> {
+  let u;
+  try {
+    const { servicoChavesClaude } = await import('../services/chavesClaudeMysql');
+    u = await servicoChavesClaude.autenticar(chave);
+  } catch {
+    res.status(503).json({ error: 'CRM indisponível no momento. Tente de novo em instantes.' });
+    return;
+  }
+  if (!u) { res.status(401).json({ error: 'Chave do Claude inválida ou revogada. Gere outra no CRM: Configurações → Claude.' }); return; }
+
+  const pedido = classificarPedidoClaude(req.method, req.originalUrl);
+  if (pedido.tipo === 'bloqueado') { res.status(403).json({ error: pedido.motivo, code: 'CLAUDE_BLOQUEADO' }); return; }
+  const confirmado = String(req.headers[CABECALHO_CONFIRMADO] || '').toLowerCase() === 'sim';
+  if (pedido.tipo === 'confirmar' && !confirmado) {
+    res.status(428).json({ error: pedido.motivo, code: 'CLAUDE_CONFIRMAR' });
+    return;
+  }
+
+  req.user = { id: u.id, email: u.email, name: u.name, role: u.role };
+  req.viaClaude = true;
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.on('finish', () => {
+      void import('../services/accessLog').then(({ logAccess }) => logAccess({
+        userId: u.id, userName: u.name,
+        action: `claude${confirmado ? '✓' : ''} ${req.method} ${res.statusCode} ${normalizarCaminho(req.originalUrl)}`.slice(0, 60),
+        ip: req.ip ?? null,
+      })).catch(() => { /* histórico é best-effort */ });
+    });
+  }
+  rodarComoClaude({ userId: u.id, confirmado }, (encerrar) => {
+    res.on('finish', encerrar);
+    res.on('close', encerrar);
+    next();
+  });
 }
 
 /** Restringe o acesso a determinados papéis (ex.: 'admin'). */

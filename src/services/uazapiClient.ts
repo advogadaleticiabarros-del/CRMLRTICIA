@@ -8,6 +8,8 @@
  * da conta (criar/listar/apagar instância) — não usado no dia a dia do CRM.
  */
 
+import { pedidoDoClaude, conferirEnvioDoClaude } from './acessoClaude';
+
 const BASE_URL = (process.env.UAZAPI_BASE_URL || '').replace(/\/+$/, '');
 const TOKEN = process.env.UAZAPI_TOKEN || '';
 
@@ -17,6 +19,11 @@ export function uazapiConfigured(): boolean {
 
 async function request<T = any>(method: string, path: string, body?: Record<string, unknown>): Promise<T> {
   if (!uazapiConfigured()) throw new Error('Uazapi não configurada (defina UAZAPI_BASE_URL e UAZAPI_TOKEN)');
+  // Pedido do Claude: mensagem a cliente só sai depois do "sim" da pessoa (acessoClaude.ts).
+  if (path.startsWith('/send/') && pedidoDoClaude()) {
+    const { ehNumeroDaEquipe } = await import('./assistenteWhatsappMysql');
+    conferirEnvioDoClaude({ destinoEhEquipe: await ehNumeroDaEquipe(String(body?.number || '')), canal: 'whatsapp' });
+  }
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     headers: { token: TOKEN, 'Content-Type': 'application/json' },

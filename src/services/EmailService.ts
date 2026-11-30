@@ -1,4 +1,19 @@
 import nodemailer, { Transporter } from 'nodemailer';
+import { pedidoDoClaude, conferirEnvioDoClaude } from './acessoClaude';
+
+/** E-mail de alguém ativo da equipe (não cliente nem parceiro)? */
+async function emailDaEquipe(email: string): Promise<boolean> {
+  try {
+    const { db } = await import('../config/database');
+    const [r] = await db.query(
+      "SELECT 1 FROM users WHERE LOWER(email) = LOWER(?) AND active = 1 AND role NOT IN ('cliente', 'parceiro') LIMIT 1",
+      [email.trim()]
+    ) as any;
+    return r.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Envio de e-mail via SMTP (Gmail, Hostinger, Resend SMTP, etc.).
@@ -96,6 +111,15 @@ async function sendViaResend(input: MailInput): Promise<SendResult> {
 
 export async function sendEmail(input: MailInput): Promise<SendResult> {
   if (!input.to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.to)) return { ok: false, error: 'E-mail inválido' };
+
+  // Pedido do Claude: e-mail para fora da equipe só sai depois do "sim" da pessoa (acessoClaude.ts).
+  if (pedidoDoClaude()) {
+    try {
+      conferirEnvioDoClaude({ destinoEhEquipe: await emailDaEquipe(input.to), canal: 'email' });
+    } catch (e: any) {
+      return { ok: false, error: e.message };
+    }
+  }
 
   // 1) Resend por HTTP (recomendado — funciona na Railway).
   if (process.env.RESEND_API_KEY) return sendViaResend(input);

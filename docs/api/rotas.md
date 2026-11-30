@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**554 rotas em 89 grupos.**
+**555 rotas em 89 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -250,6 +250,7 @@
 | GET | `/api/claude/eu` |
 | GET | `/api/claude/semana` |
 | GET | `/api/claude/identificar` |
+| GET | `/api/claude/rotas` |
 | GET | `/api/claude/casos/:id` |
 
 ## `/api/claude-chaves` · equipe · `src/routes/claudeChaves.ts`

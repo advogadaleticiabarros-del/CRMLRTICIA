@@ -47,6 +47,7 @@ Antes de iniciar qualquer tarefa, analise quais skills instaladas são realmente
 - **Nenhuma mensagem a cliente sem consentimento (desde 19/10/2026, ordem da Jessica):**
   - **Agentes:** só preparam rascunho com contexto (`prepararParaAprovacao`, em `src/services/aprovacaoMensagens.ts`), e a equipe envia, edita ou descarta em Escritório virtual → "Mensagens para aprovar". Nunca chame `sendText` para cliente num agente; o teste `tests/semEnvioSemConsentimento.test.mjs` barra isso no CI.
   - **Rodar agente à mão em produção:** nunca dispare envio a cliente; só mostre o que seria feito e peça confirmação.
+  - **Extensão do Claude (desde 30/11/2026, decisão da Jessica):** o Claude ligado ao CRM pela chave `crm_` envia a cliente **só depois do "sim" da pessoa na conversa**. A trava fica no servidor (`src/services/acessoClaude.ts`, conferida em `uazapiClient` e `EmailService`); não a afrouxe sem nova ordem.
 
 - **Portão de qualidade (desde 16/10/2026):** o push na `main` só publica se o workflow **Testes** passar (tipos, lint, banco do zero, testes com banco, vulnerabilidades, ponta a ponta). Antes do push, rode `npm run lint` e `npm test`. Criou ou mudou rota? Rode `npm run docs:api`. Mudança grande ou arriscada? Teste antes num branch (o CI roda sozinho em qualquer branch, sem publicar). Ver `docs/manual/13-infraestrutura.md`.
 

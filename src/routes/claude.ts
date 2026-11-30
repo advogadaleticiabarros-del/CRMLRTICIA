@@ -41,6 +41,24 @@ router.get('/identificar', async (req: Request, res: Response) => {
   res.json(await identificarCaso(texto, nome));
 });
 
+/**
+ * Mapa da API (docs/api/rotas.md, gerado do código) para o Claude descobrir
+ * a rota de cada ação. Com ?grupo=cases, só aquele grupo.
+ */
+router.get('/rotas', async (req: Request, res: Response) => {
+  const fs = await import('fs/promises');
+  const path = await import('path');
+  let md: string;
+  try {
+    md = await fs.readFile(path.resolve(__dirname, '../../docs/api/rotas.md'), 'utf8');
+  } catch {
+    res.status(503).json({ error: 'O mapa da API não está disponível neste servidor.' });
+    return;
+  }
+  const { filtrarMapaRotas } = await import('../services/claudeConsultas');
+  res.json(filtrarMapaRotas(md, String(req.query.grupo || '')));
+});
+
 router.get('/casos/:id', async (req: Request, res: Response) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) { res.status(400).json({ error: 'Caso inválido' }); return; }

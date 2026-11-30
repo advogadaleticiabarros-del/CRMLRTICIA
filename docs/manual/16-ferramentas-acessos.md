@@ -29,7 +29,7 @@ Consulte antes de mexer em qualquer integração externa, pra saber o que depend
 | **Groq** | IA rápida — resumo de movimentação, qualificação de lead | Resumos automáticos de movimentação no briefing; qualificação automática de lead |
 | **Gemini** | IA de visão — leitura de documento/imagem | Classificação automática de documento por foto (Dativo) |
 | **OpenAI** | IA usada em extrações específicas (ex.: parte/CPF em e-mail de tribunal) | Scripts de extração que dependem especificamente dela |
-| **Claude Desktop (extensão do CRM)** | Advogados consultam o CRM de dentro do Claude: identificar o caso, prazos da semana, resumo do caso (fase 0, só leitura) | Configurações → Claude (extensão) gera a chave de cada pessoa (`claude_chaves`, migration 195); API `/api/claude/*`; extensão em `extensao-claude/` (ver o README dela) |
+| **Claude Desktop e Claude Code (extensão do CRM)** | Desde 30/11/2026 (v0.2) o Claude **lê e grava** no CRM com as permissões da pessoa: identifica o caso, registra pasta para protocolo, protocolo, prazo cumprido, tarefas e envia as peças produzidas. Excluir, financeiro, administração e mensagem a cliente só com o "sim" na conversa; login, segurança e chaves ficam fora | Configurações → Claude (extensão) gera a chave de cada pessoa (`claude_chaves`, migration 195). A chave vale na API inteira (`authenticate` em `src/middleware/auth.ts`); a trava fica em `src/services/acessoClaude.ts`; consultas próprias em `/api/claude/*` (inclui `/rotas`). Gravações ficam em Acessos (`access_logs`, ação "claude ..."). Extensão em `extensao-claude/` (README) |
 | **Programa CRM Jurídico para Windows** | CRM instalável: janela própria, ícone perto do relógio, inicia com o Windows e faz a ponte do TJES no computador do escritório | Código em `desktop/` (Electron; ver o README dela). Instalador gerado com `npm run instalador`, sem assinatura de código por enquanto |
 | **DataJud API Key** | Autenticação da consulta pública do CNJ | — (chave própria, ver variável `DATAJUD_API_KEY`) |
 | **Resend / SMTP (Gmail)** | Envio de e-mail (briefing, notificações) | Todo e-mail automático do sistema |
@@ -109,6 +109,7 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 30/11/2026 | Claude | Extensão do Claude v0.2: ligação completa (lê e grava) com trava de confirmação; também no Claude Code |
 | 29/11/2026 | Claude | Programa CRM Jurídico para Windows (`desktop/`), com a ponte do TJES dentro |
 | 28/11/2026 | Claude | Extensão do CRM para o Claude Desktop (fase 0): chaves por pessoa e API `/api/claude/*` |
 | 23/11/2026 | Claude | Chamadas de IA (Gemini, Groq, OpenAI, transcrição) com tempo limite e resposta vazia tratada como falha, passando ao provedor reserva (`src/services/iaHttp.ts`) |

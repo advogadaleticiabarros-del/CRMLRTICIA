@@ -2059,7 +2059,7 @@ const ROUTES = {
       </div>
       <div class="card" style="padding:20px;margin-bottom:20px">
         <h3 style="color:var(--navy);margin-bottom:2px">🤖 Claude (extensão)</h3>
-        <p class="sub" style="margin:0 0 12px">Liga o Claude Desktop ao CRM: o Claude reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos e as movimentações antes de redigir e responde "o que tenho esta semana". Gere uma chave, instale a extensão no Claude Desktop e cole a chave nas configurações dela. A chave age em seu nome, com as suas permissões; revogue se trocar de computador. <strong>Versão de teste: só leitura.</strong></p>
+        <p class="sub" style="margin:0 0 12px">Liga o Claude (Desktop ou Code) ao CRM: o Claude reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos e as movimentações e <strong>registra no CRM o que você produz</strong> (protocolo, prazo cumprido, tarefas, peças e documentos). Gere uma chave, instale a extensão e cole a chave nas configurações dela. A chave age em seu nome, com as suas permissões; revogue se trocar de computador. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu "sim" na conversa.</p>
         <div id="claude-panel"><div class="spinner"></div></div>
       </div>
       <div class="card" style="padding:20px;margin-bottom:20px">

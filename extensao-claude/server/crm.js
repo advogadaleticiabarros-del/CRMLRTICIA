@@ -1,23 +1,29 @@
 /**
- * Conversa com a API do Claude no CRM (/api/claude/*) usando a chave da pessoa.
+ * Conversa com o CRM usando a chave da pessoa (Authorization: Bearer crm_...).
+ * Desde a versão 0.2 (30/11/2026) a chave vale na API inteira: caminhos que
+ * começam com /api/ vão como estão; os curtos ("/semana") vão para /api/claude.
  * Erros viram mensagens em português que o Claude repassa ao advogado.
  */
-export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 30_000 }) {
+export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 60_000 }) {
   const base = String(url || '').trim().replace(/\/+$/, '');
   const k = String(chave || '').trim();
 
-  async function chamar(caminho, { metodo = 'GET', consulta, corpo } = {}) {
+  async function chamar(caminho, { metodo = 'GET', consulta, corpo, confirmado = false } = {}) {
     if (!base) throw new Error('O endereço do CRM não foi configurado na extensão.');
     if (!k.startsWith('crm_')) throw new Error('A chave do CRM não foi configurada na extensão. Gere uma no CRM em Configurações → Claude e cole nas configurações da extensão.');
-    const qs = consulta
+    const c = String(caminho || '');
+    const destino = c.startsWith('/api/') ? c : `/api/claude${c}`;
+    const qs = consulta && Object.keys(consulta).length
       ? '?' + new URLSearchParams(Object.entries(consulta).filter(([, v]) => v != null && String(v).trim() !== '').map(([a, v]) => [a, String(v)])).toString()
       : '';
+    const headers = { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', 'User-Agent': 'extensao-claude-crm' };
+    if (confirmado) headers['X-Claude-Confirmado'] = 'sim';
     let r;
     try {
-      r = await f(`${base}/api/claude${caminho}${qs}`, {
+      r = await f(`${base}${destino}${qs === '?' ? '' : qs}`, {
         method: metodo,
-        headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', 'User-Agent': 'extensao-claude-crm' },
-        body: corpo ? JSON.stringify(corpo) : undefined,
+        headers,
+        body: corpo != null && metodo !== 'GET' ? JSON.stringify(corpo) : undefined,
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch {
@@ -25,12 +31,18 @@ export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 
     }
     let dados = null;
     try { dados = await r.json(); } catch { /* resposta sem JSON */ }
-    if (!r.ok) throw new Error((dados && dados.error) || `O CRM recusou o pedido (HTTP ${r.status}).`);
+    if (!r.ok) {
+      const msg = (dados && dados.error) || `O CRM recusou o pedido (HTTP ${r.status}).`;
+      if (r.status === 428) throw new Error(`PRECISA DE CONFIRMAÇÃO: ${msg}`);
+      throw new Error(msg);
+    }
     return dados;
   }
 
   return {
     get: (caminho, consulta) => chamar(caminho, { consulta }),
     post: (caminho, corpo) => chamar(caminho, { metodo: 'POST', corpo }),
+    /** Qualquer rota da API, com as permissões da pessoa e a trava do CRM. */
+    api: (metodo, caminho, opcoes = {}) => chamar(caminho, { ...opcoes, metodo: String(metodo || 'GET').toUpperCase() }),
   };
 }

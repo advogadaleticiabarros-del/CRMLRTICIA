@@ -2,9 +2,9 @@
   "manifest_version": "0.2",
   "name": "crm-juridico",
   "display_name": "CRM Jurídico",
-  "version": "0.1.0",
-  "description": "Liga o Claude ao CRM jurídico do escritório: prazos da semana, identificação do caso pelo número do processo ou pelo nome do cliente e resumo do caso.",
-  "long_description": "Com a extensão ligada, o Claude consulta o CRM sozinho enquanto você trabalha: reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos abertos e as últimas movimentações antes de redigir e responde \"o que tenho esta semana\". Versão 0.1: só leitura. Para usar, gere uma chave no CRM (Configurações → Claude) e cole aqui.",
+  "version": "0.2.0",
+  "description": "Liga o Claude ao CRM jurídico do escritório: lê e grava. Identifica o caso, traz prazos e andamento, registra protocolo, prazo cumprido, tarefas e envia as peças produzidas ao CRM.",
+  "long_description": "Com a extensão ligada, o Claude trabalha no CRM enquanto você produz: reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos abertos e as últimas movimentações, e registra sozinho o que você faz (pasta para protocolo, protocolo, prazo cumprido, tarefas, peças e documentos). Ele usa as suas permissões do CRM. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu sim na conversa. Para usar, gere uma chave no CRM (Configurações → Claude) e cole aqui.",
   "author": {
     "name": "Orbit Desenvolvimento"
   },
@@ -24,7 +24,10 @@
     { "name": "crm_quem_sou", "description": "Confere a ligação com o CRM e em nome de quem o Claude age." },
     { "name": "crm_minha_semana", "description": "Prazos e tarefas da pessoa até daqui a 7 dias, e os atrasados." },
     { "name": "crm_identificar_caso", "description": "Acha o caso pelo número do processo, CPF ou nome do cliente." },
-    { "name": "crm_resumo_caso", "description": "Resumo do caso: processos, prazos abertos e últimas movimentações." }
+    { "name": "crm_resumo_caso", "description": "Resumo do caso: processos, prazos abertos e últimas movimentações." },
+    { "name": "crm_rotas", "description": "Mapa da API do CRM, com a trava de cada rota." },
+    { "name": "crm_chamar", "description": "Lê ou grava no CRM pela API, com as permissões da pessoa." },
+    { "name": "crm_enviar_arquivo", "description": "Envia ao CRM um arquivo do computador (peça, PDF, comprovante), ligado ao caso." }
   ],
   "user_config": {
     "chave": {

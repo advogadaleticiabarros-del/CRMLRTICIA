@@ -1,14 +1,32 @@
 /**
- * Ferramentas que o Claude ganha com a extensão (fase 0: só leitura).
+ * Ferramentas que o Claude ganha com a extensão.
+ * Versão 0.2 (30/11/2026): além das consultas, o Claude grava no CRM:
+ * qualquer rota da API (crm_chamar), com o mapa das rotas (crm_rotas), e
+ * envia ao CRM os arquivos que produziu no computador (crm_enviar_arquivo).
  * Cada uma: nome, título, descrição (o Claude lê para decidir quando usar),
- * parâmetros simples e a função que chama o CRM.
+ * parâmetros simples, se só lê, e a função que chama o CRM.
  */
+import { readFile, stat } from 'node:fs/promises';
+
+const PASTAS = ['contratos', 'procuracoes', 'documentos_pessoais', 'processos', 'financeiro', 'audiencias', 'nomeacao', 'certidao_audiencia', 'comprovante_atuacao', 'outros'];
+/** Nome do arquivo, com barra do Windows ou do Linux. */
+const nomeDoArquivo = (c) => String(c).split(/[\\/]/).pop();
+const extensao = (c) => { const m = /\.[^.]+$/.exec(nomeDoArquivo(c)); return m ? m[0].toLowerCase() : ''; };
+const MAX_ARQUIVO = 15 * 1024 * 1024;
+const TIPOS = {
+  '.pdf': 'application/pdf', '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.doc': 'application/msword', '.odt': 'application/vnd.oasis.opendocument.text', '.txt': 'text/plain', '.md': 'text/markdown',
+  '.rtf': 'application/rtf', '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.csv': 'text/csv',
+};
+
 export const FERRAMENTAS = [
   {
     nome: 'crm_quem_sou',
     titulo: 'Quem sou no CRM',
     descricao: 'Confere a ligação com o CRM jurídico e diz em nome de quem o Claude está agindo. Use se a pessoa perguntar se o CRM está conectado.',
     parametros: {},
+    somenteLeitura: true,
     executar: (crm) => crm.get('/eu'),
   },
   {
@@ -16,6 +34,7 @@ export const FERRAMENTAS = [
     titulo: 'Prazos e tarefas da semana',
     descricao: 'Lista os prazos processuais pendentes e as tarefas da pessoa até daqui a 7 dias, incluindo os atrasados, e quantas intimações aguardam confirmação. Use quando perguntarem "o que tenho esta semana", "quais prazos vencem", "o que está atrasado".',
     parametros: {},
+    somenteLeitura: true,
     executar: (crm) => crm.get('/semana'),
   },
   {
@@ -26,6 +45,7 @@ export const FERRAMENTAS = [
       texto: { tipo: 'string', descricao: 'Trecho da conversa ou do documento com o número do processo ou CPF (pode colar o cabeçalho da peça).', opcional: true },
       nome: { tipo: 'string', descricao: 'Nome do cliente, se não houver número de processo.', opcional: true },
     },
+    somenteLeitura: true,
     executar: (crm, a) => crm.get('/identificar', { texto: a.texto, nome: a.nome }),
   },
   {
@@ -35,6 +55,66 @@ export const FERRAMENTAS = [
     parametros: {
       caso_id: { tipo: 'number', descricao: 'Número do caso no CRM (caso_id devolvido por crm_identificar_caso).' },
     },
+    somenteLeitura: true,
     executar: (crm, a) => crm.get(`/casos/${encodeURIComponent(a.caso_id)}`),
+  },
+  {
+    nome: 'crm_rotas',
+    titulo: 'Mapa da API do CRM',
+    descricao: 'Mostra as rotas da API do CRM para achar a que faz o que a pessoa pediu. Sem "grupo": a lista dos grupos (cases, clients, deadlines, tasks, documents, financial...). Com "grupo": as rotas dele e a trava de cada uma ("livre" faz direto; "confirmar" pede o sim da pessoa antes; "bloqueado" o Claude não usa). Use antes de crm_chamar quando não souber a rota.',
+    parametros: {
+      grupo: { tipo: 'string', descricao: 'Grupo da API, ex.: "cases", "deadlines", "tasks", "documents", "clients", "receitas".', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => crm.get('/rotas', { grupo: a.grupo }),
+  },
+  {
+    nome: 'crm_chamar',
+    titulo: 'Fazer no CRM',
+    descricao: 'Lê ou grava no CRM pela API, com as permissões da pessoa: cadastrar cliente e processo, mudar a etapa do caso, protocolar, marcar prazo cumprido, criar e concluir tarefa, lançar movimentação, salvar texto de peça, e tudo o mais que a tela do CRM faz. Para achar a rota, use crm_rotas e, se precisar do formato, leia o registro antes (GET). Se a resposta disser "PRECISA DE CONFIRMAÇÃO", mostre à pessoa exatamente o que vai fazer, espere o sim e chame de novo com confirmado = true. Nunca passe confirmado = true sem o sim da pessoa nesta conversa.',
+    parametros: {
+      metodo: { tipo: 'enum', valores: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], descricao: 'Método HTTP da rota.' },
+      caminho: { tipo: 'string', descricao: 'Caminho começando com /api/, já com os números no lugar de :id. Ex.: /api/cases/12/production-stage.' },
+      consulta: { tipo: 'object', descricao: 'Parâmetros de consulta (?a=b), se houver.', opcional: true },
+      corpo: { tipo: 'object', descricao: 'Corpo JSON do pedido (POST, PUT, PATCH).', opcional: true },
+      confirmado: { tipo: 'boolean', descricao: 'true só depois que a pessoa disse sim nesta conversa a esta ação (excluir, financeiro, administração ou mensagem a cliente).', opcional: true },
+    },
+    somenteLeitura: false,
+    executar: (crm, a) => {
+      const caminho = String(a.caminho || '').trim();
+      if (!caminho.startsWith('/api/')) throw new Error('O caminho precisa começar com /api/ (ex.: /api/cases/12).');
+      return crm.api(a.metodo, caminho, { consulta: a.consulta, corpo: a.corpo, confirmado: a.confirmado === true });
+    },
+  },
+  {
+    nome: 'crm_enviar_arquivo',
+    titulo: 'Enviar arquivo ao CRM',
+    descricao: `Envia ao CRM um arquivo deste computador (a peça que o Claude produziu, um PDF, o print do protocolo, um documento do cliente) e o guarda nos documentos do cliente, ligado ao caso. Até 15 MB. Pastas: ${PASTAS.join(', ')}. Identifique o caso antes (crm_identificar_caso) para ter o client_id e o caso_id.`,
+    parametros: {
+      arquivo: { tipo: 'string', descricao: 'Caminho completo do arquivo neste computador, ex.: C:\\Users\\nome\\Documents\\peca.docx.' },
+      cliente_id: { tipo: 'number', descricao: 'Número do cliente no CRM (client_id).' },
+      caso_id: { tipo: 'number', descricao: 'Número do caso no CRM, para ligar o documento ao processo.', opcional: true },
+      nome: { tipo: 'string', descricao: 'Nome do documento no CRM. Se faltar, usa o nome do arquivo.', opcional: true },
+      pasta: { tipo: 'enum', valores: PASTAS, descricao: 'Pasta do documento no CRM. Peça e petição: "processos".', opcional: true },
+    },
+    somenteLeitura: false,
+    executar: async (crm, a, fs = { readFile, stat }) => {
+      const arq = String(a.arquivo || '').trim();
+      if (!arq) throw new Error('Diga o caminho do arquivo.');
+      let info;
+      try { info = await fs.stat(arq); } catch { throw new Error(`Não achei o arquivo ${arq}.`); }
+      if (info.size > MAX_ARQUIVO) throw new Error('O arquivo passa de 15 MB, o limite do CRM.');
+      const dados = await fs.readFile(arq);
+      const doc = await crm.api('POST', '/api/documents', {
+        corpo: {
+          client_id: a.cliente_id, case_id: a.caso_id ?? null,
+          name: String(a.nome || '').trim() || nomeDoArquivo(arq),
+          folder: PASTAS.includes(a.pasta) ? a.pasta : 'processos',
+          file_base64: Buffer.from(dados).toString('base64'),
+          mime: TIPOS[extensao(arq)] || 'application/octet-stream',
+        },
+      });
+      return { ok: true, documento_id: doc && doc.id, nome: doc && doc.name, pasta: doc && doc.folder };
+    },
   },
 ];
