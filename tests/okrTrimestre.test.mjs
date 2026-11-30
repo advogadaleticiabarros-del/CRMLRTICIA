@@ -70,23 +70,26 @@ test('ehHorarioComercial: segunda a sexta, das 8h às 18h', () => {
   assert.strictEqual(ehHorarioComercial('2026-11-30 07:59:00'), false);
 });
 
-test('primeiraResposta: mede da 1ª mensagem do contato até a nossa resposta, por conversa', () => {
+test('primeiraResposta: mede do início do atendimento até a resposta de uma pessoa da equipe', () => {
   const msgs = [
     // contato A: escreve 9h00, de novo 9h05, respondemos 9h20 → 20 min
     { phone: 'A', from_me: 0, msg_time: '2026-11-30 09:00:00' },
     { phone: 'A', from_me: 0, msg_time: '2026-11-30 09:05:00' },
     { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:20:00' },
-    { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:21:00' },
-    // contato A volta 10h00, respondemos 10h10 → 10 min
-    { phone: 'A', from_me: 0, msg_time: '2026-11-30 10:00:00' },
-    { phone: 'A', from_me: 1, msg_time: '2026-11-30 10:10:00' },
+    // A continua a conversa 9h40 (menos de 4h depois): não é atendimento novo
+    { phone: 'A', from_me: 0, msg_time: '2026-11-30 09:40:00' },
+    { phone: 'A', from_me: 1, msg_time: '2026-11-30 11:00:00' },
+    // A volta 16h00 (mais de 4h sem conversa): atendimento novo, respondido 16h50 → 50 min
+    { phone: 'A', from_me: 0, msg_time: '2026-11-30 16:00:00' },
+    { phone: 'A', from_me: 1, msg_time: '2026-11-30 16:50:00' },
     // contato B: escreve no domingo → fora do horário, não entra
     { phone: 'B', from_me: 0, msg_time: '2026-11-29 10:00:00' },
     { phone: 'B', from_me: 1, msg_time: '2026-11-30 08:30:00' },
     // contato C: escreve 11h e ninguém respondeu
     { phone: 'C', from_me: 0, msg_time: '2026-11-30 11:00:00' },
   ];
-  assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 15, respondidas: 2, sem_resposta: 1 });
+  // 3 atendimentos: 20 min (no prazo), 50 min (fora), sem resposta (fora) → 33,3%
+  assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 35, respondidas: 2, sem_resposta: 1, no_prazo: 1, pct_no_prazo: 33.3 });
 });
 
 test('primeiraResposta: a ordem de chegada da lista não importa', () => {
@@ -94,7 +97,7 @@ test('primeiraResposta: a ordem de chegada da lista não importa', () => {
     { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:30:00' },
     { phone: 'A', from_me: 0, msg_time: '2026-11-30 09:00:00' },
   ];
-  assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 30, respondidas: 1, sem_resposta: 0 });
+  assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 30, respondidas: 1, sem_resposta: 0, no_prazo: 1, pct_no_prazo: 100 });
 });
 
 test('primeiraResposta: mensagem automática ou de agente não conta como resposta da equipe', () => {
@@ -105,7 +108,7 @@ test('primeiraResposta: mensagem automática ou de agente não conta como respos
     { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:03:00', sent_by: 'Assistente do CRM' },
     { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:40:00', sent_by: 'Administrador' },
   ];
-  assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 40, respondidas: 1, sem_resposta: 0 });
+  assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 40, respondidas: 1, sem_resposta: 0, no_prazo: 0, pct_no_prazo: 0 });
 });
 
 test('primeiraResposta: conversas da equipe e de parceiros ficam fora (número com ou sem 55 e 9º dígito)', () => {
@@ -115,7 +118,11 @@ test('primeiraResposta: conversas da equipe e de parceiros ficam fora (número c
     { phone: '5527988887777', from_me: 0, msg_time: '2026-11-30 10:00:00' },
     { phone: '5527988887777', from_me: 1, msg_time: '2026-11-30 10:20:00' },
   ];
-  assert.deepStrictEqual(primeiraResposta(msgs, { ignorarFones: ['27 99999-0000'] }), { mediana_min: 20, respondidas: 1, sem_resposta: 0 });
+  assert.deepStrictEqual(primeiraResposta(msgs, { ignorarFones: ['27 99999-0000'] }), { mediana_min: 20, respondidas: 1, sem_resposta: 0, no_prazo: 1, pct_no_prazo: 100 });
+});
+
+test('primeiraResposta: sem atendimento nenhum, porcentagem fica nula', () => {
+  assert.deepStrictEqual(primeiraResposta([]), { mediana_min: null, respondidas: 0, sem_resposta: 0, no_prazo: 0, pct_no_prazo: null });
 });
 
 test('montarOkr: agrupa por objetivo, usa a meta salva no lugar da padrão e resume', () => {

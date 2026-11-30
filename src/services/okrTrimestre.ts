@@ -41,8 +41,8 @@ export const KRS: DefinicaoKr[] = [
     explicacao: 'Mediana de dias entre o cadastro do caso e o protocolo, nos casos protocolados no trimestre.' },
   { chave: 'pecas_atrasadas', objetivo: 'prazos', titulo: 'Peças atrasadas na produção', unidade: 'qtd', sentido: 'menor', metaPadrao: 0,
     explicacao: 'Casos da esteira de produção, antes do protocolo, que já passaram do prazo interno (SLA). Contagem de agora.' },
-  { chave: 'minutos_primeira_resposta', objetivo: 'cliente', titulo: 'Tempo da 1ª resposta no WhatsApp', unidade: 'min', sentido: 'menor', metaPadrao: 30,
-    explicacao: 'Mediana dos minutos entre a 1ª mensagem do contato e a resposta de uma pessoa da equipe, para mensagens recebidas de segunda a sexta, das 8h às 18h. Ficam fora as conversas da equipe e de parceiros, e as mensagens automáticas e dos agentes não contam como resposta.' },
+  { chave: 'resposta_30min_pct', objetivo: 'cliente', titulo: 'Atendimentos no WhatsApp respondidos em até 30 min', unidade: 'pct', sentido: 'maior', metaPadrao: 90,
+    explicacao: 'Atendimentos abertos de segunda a sexta, das 8h às 18h (1ª mensagem do contato ou depois de 4h sem conversa), que uma pessoa da equipe respondeu em até 30 min. Sem resposta conta como fora do prazo. Ficam fora as conversas da equipe e de parceiros; mensagens automáticas e dos agentes não contam como resposta.' },
   { chave: 'indicacao_pct', objetivo: 'cliente', titulo: 'Novos leads vindos de indicação', unidade: 'pct', sentido: 'maior', metaPadrao: 30,
     explicacao: 'Leads do trimestre com origem "Indicação" ÷ todos os leads do trimestre (sem newsletter).' },
 ];
@@ -145,14 +145,21 @@ function chaveFone(p: string): string | null {
   return d.slice(0, 2) + d.slice(-8);
 }
 
+/** Atendimento novo = mensagem do contato depois de pelo menos 4 horas sem conversa naquele número. */
+export const PAUSA_NOVO_ATENDIMENTO_MIN = 240;
+/** Prazo da 1ª resposta. */
+export const LIMITE_RESPOSTA_MIN = 30;
+
 /**
- * Tempo da 1ª resposta: em cada conversa, a espera começa na 1ª mensagem do
- * contato depois da nossa última resposta e termina na nossa próxima mensagem.
- * Só entram esperas que começaram em horário comercial. Mensagens automáticas,
- * do assistente e dos agentes não contam como resposta; conversas da equipe e
- * de parceiros (`ignorarFones`) ficam fora.
+ * 1ª resposta de cada atendimento: começa na mensagem do contato que abre um
+ * atendimento novo (a 1ª da conversa ou depois de 4h sem mensagem) e termina
+ * na próxima mensagem de uma pessoa da equipe. Mensagens no meio de uma
+ * conversa em andamento não abrem atendimento. Só entram atendimentos abertos
+ * em horário comercial. Mensagens automáticas, do assistente e dos agentes não
+ * contam como resposta; conversas da equipe e de parceiros (`ignorarFones`)
+ * ficam fora. Sem resposta conta como fora do prazo.
  */
-export function primeiraResposta(msgs: MensagemWa[], opcoes: { ignorarFones?: string[] } = {}): { mediana_min: number | null; respondidas: number; sem_resposta: number } {
+export function primeiraResposta(msgs: MensagemWa[], opcoes: { ignorarFones?: string[] } = {}) {
   const ignorar = new Set((opcoes.ignorarFones || []).map(chaveFone).filter(Boolean));
   const porContato = new Map<string, MensagemWa[]>();
   for (const m of msgs) {
@@ -166,18 +173,29 @@ export function primeiraResposta(msgs: MensagemWa[], opcoes: { ignorarFones?: st
   for (const lista of porContato.values()) {
     lista.sort((a, b) => minutosDe(a.msg_time) - minutosDe(b.msg_time));
     let inicio: string | null = null;
+    let ultima: number | null = null;
     for (const m of lista) {
+      const agora = minutosDe(m.msg_time);
       if (!Number(m.from_me)) {
-        if (inicio == null) inicio = m.msg_time;
+        if (inicio == null && (ultima == null || agora - ultima >= PAUSA_NOVO_ATENDIMENTO_MIN)) inicio = m.msg_time;
       } else if (inicio != null) {
-        if (ehHorarioComercial(inicio)) esperas.push(minutosDe(m.msg_time) - minutosDe(inicio));
+        if (ehHorarioComercial(inicio)) esperas.push(agora - minutosDe(inicio));
         inicio = null;
       }
+      ultima = agora;
     }
     if (inicio != null && ehHorarioComercial(inicio)) semResposta++;
   }
   const med = mediana(esperas);
-  return { mediana_min: med == null ? null : Math.round(med), respondidas: esperas.length, sem_resposta: semResposta };
+  const noPrazo = esperas.filter((e) => e <= LIMITE_RESPOSTA_MIN).length;
+  const total = esperas.length + semResposta;
+  return {
+    mediana_min: med == null ? null : Math.round(med),
+    respondidas: esperas.length,
+    sem_resposta: semResposta,
+    no_prazo: noPrazo,
+    pct_no_prazo: total ? Math.round((noPrazo / total) * 1000) / 10 : null,
+  };
 }
 
 export interface ValorKr { atual: number | null; detalhe?: string }

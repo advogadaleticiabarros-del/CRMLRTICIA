@@ -78,7 +78,7 @@ Pedido da Jessica ("vamos fazer", depois da conversa sobre KPIs e OKRs de CRM ju
 | Zero risco de prazo | Prazos vencidos sem baixa | 0 | Prazos (`deadlines`) pendentes com data já passada. Contagem de agora. |
 | | Dias da contratação ao protocolo | até 15 | Mediana de dias entre o cadastro do caso e o 1º evento "etapa_protocolado", nos protocolados do trimestre. Caso cadastrado depois do protocolo fica fora. |
 | | Peças atrasadas na produção | 0 | A mesma conta do painel Produção (`pecasAtrasadasSql`, mais de 10 dias efetivos antes do protocolo). Contagem de agora. |
-| Cliente bem atendido | Tempo da 1ª resposta no WhatsApp | até 30 min | Mediana, por conversa, da 1ª mensagem do contato até a nossa resposta; só esperas iniciadas de segunda a sexta, das 8h às 18h (Brasília). Grupos ficam fora. |
+| Cliente bem atendido | Atendimentos no WhatsApp respondidos em até 30 min | 90% ou mais | Atendimento = 1ª mensagem do contato, ou a que chega depois de 4h sem conversa naquele número, aberto de segunda a sexta, das 8h às 18h (Brasília). Conta como no prazo se uma pessoa da equipe respondeu em até 30 min; sem resposta conta como fora. Ficam fora: grupos, as conversas da equipe (números do assistente) e as de parceiros (etiqueta "Parceiro"). Avisos automáticos, o assistente do CRM e os agentes não contam como resposta (`sent_by`). O detalhe mostra também a mediana em minutos. |
 | | Novos leads vindos de indicação | 30% ou mais | Leads do trimestre com origem "Indicação" ÷ leads do trimestre. |
 
 **Situação:** verde = atingido; amarelo = 70% do caminho ou mais; vermelho = abaixo disso; cinza = sem dados. Para metas "menor é melhor" com meta zero, cada item acima de zero tira 25 pontos (1 = amarelo, 3 = vermelho).
@@ -156,7 +156,7 @@ Se a TV ficou desligada, ela só olha os últimos 10 minutos, para não tocar tu
 | 19/11/2026 | Claude | Tela cheia no primeiro toque e **avisos com som** (protocolado, aprovação, urgente, prazo, conversa esperando, erro de agente, audiência, WhatsApp caiu); recarga diária às 4h |
 | 19/11/2026 | Claude | **TV sem login**: liberada por código de 6 números/QR pelo celular logado (`/tv/liberar`), com lista e botão Desligar |
 | 19/11/2026 | Claude | Painel **2 · Sala dos agentes** (playground animado); os outros passaram a 3, 4 e 5; Voltar do controle não sai mais do painel |
-| 30/11/2026 | Claude | Novo painel **Metas (OKR)**: 3 objetivos e 8 resultados-chave do trimestre, com meta ajustável pelo administrador; "peças atrasadas" passa a vir de uma consulta só (`pecasAtrasadasSql`), usada também pela Produção |
+| 30/11/2026 | Claude | Novo painel **Metas (OKR)**: 3 objetivos e 8 resultados-chave do trimestre (o do WhatsApp é a % de atendimentos respondidos em até 30 min), com meta ajustável pelo administrador; "peças atrasadas" passa a vir de uma consulta só (`pecasAtrasadasSql`), usada também pela Produção |
 
 ---
 ◀ [Fluxograma do sistema](00b-fluxograma.md) · [Visão geral](00-visao-geral.md) · Próximo: [Clientes e cadastro](01-clientes.md) ▶

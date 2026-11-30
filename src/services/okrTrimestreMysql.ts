@@ -43,7 +43,7 @@ export async function calcularValoresOkr(t: Trimestre): Promise<Record<string, V
     return recebidoPorMes.get(m)!;
   };
 
-  const [meses_meta_batida, inadimplencia_pct, leads, prazos_vencidos_sem_baixa, dias_contrato_protocolo, pecas_atrasadas, minutos_primeira_resposta] = await Promise.all([
+  const [meses_meta_batida, inadimplencia_pct, leads, prazos_vencidos_sem_baixa, dias_contrato_protocolo, pecas_atrasadas, resposta_30min_pct] = await Promise.all([
     seguro(async () => {
       const [metas] = await db.query('SELECT month, target_value FROM monthly_goals WHERE month IN (?)', [t.meses]) as any;
       const meses = [];
@@ -101,14 +101,15 @@ export async function calcularValoresOkr(t: Trimestre): Promise<Record<string, V
         "SELECT phone FROM whatsapp_chat_meta WHERE labels LIKE '%Parceiro%'").catch(() => [[]]) as any;
       const ignorarFones = [...parseNumerosComandantes(cfg?.setting_value || COMANDANTES_PADRAO), ...parceiros.map((p: any) => p.phone)];
       const r = primeiraResposta(msgs, { ignorarFones });
-      if (r.mediana_min == null) return { atual: null };
-      return { atual: r.mediana_min, detalhe: `${r.respondidas} conversa(s) medida(s)${r.sem_resposta ? ` · ${r.sem_resposta} sem resposta` : ''}` };
+      if (r.pct_no_prazo == null) return { atual: null };
+      const total = r.respondidas + r.sem_resposta;
+      return { atual: r.pct_no_prazo, detalhe: `${r.no_prazo} de ${total} atendimento(s) · mediana de ${r.mediana_min ?? '—'} min${r.sem_resposta ? ` · ${r.sem_resposta} sem resposta` : ''}` };
     }),
   ]);
 
   const pct = (n: number, d: number) => (d > 0 ? r1((n / d) * 100) : null);
   return {
-    meses_meta_batida, inadimplencia_pct, prazos_vencidos_sem_baixa, dias_contrato_protocolo, pecas_atrasadas, minutos_primeira_resposta,
+    meses_meta_batida, inadimplencia_pct, prazos_vencidos_sem_baixa, dias_contrato_protocolo, pecas_atrasadas, resposta_30min_pct,
     conversao_leads_pct: leads ? { atual: pct(leads.fechados, leads.total), detalhe: `${leads.fechados} de ${leads.total} lead(s)` } : { atual: null },
     indicacao_pct: leads ? { atual: pct(leads.indicacao, leads.total), detalhe: `${leads.indicacao} de ${leads.total} lead(s)` } : { atual: null },
   };
