@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { servicoChavesClaude } from '../services/chavesClaudeMysql';
+import { autenticarCredencialClaude } from '../services/conectorClaudeMysql';
 
 /**
  * API do Claude (extensão do Claude Desktop, 28/11/2026).
@@ -13,7 +13,7 @@ export async function autenticarChaveClaude(req: Request, res: Response, next: N
   const m = /^Bearer\s+(crm_\S+)$/i.exec(String(req.headers.authorization || ''));
   if (!m) { res.status(401).json({ error: 'Chave do Claude ausente. Gere uma no CRM: Configurações → Claude.' }); return; }
   try {
-    const u = await servicoChavesClaude.autenticar(m[1]);
+    const u = await autenticarCredencialClaude(m[1]);
     if (!u) { res.status(401).json({ error: 'Chave do Claude inválida ou revogada. Gere outra no CRM.' }); return; }
     req.user = { id: u.id, email: u.email, name: u.name, role: u.role };
     next();

@@ -118,3 +118,45 @@ export const FERRAMENTAS = [
     },
   },
 ];
+
+/**
+ * Conector por login (30/11/2026): o servidor do CRM roda as ferramentas, e
+ * não o computador da pessoa. Por isso sai crm_enviar_arquivo (lê um arquivo
+ * do disco) e entra crm_guardar_documento, que recebe o texto da peça que o
+ * Claude escreveu na conversa e o guarda na ficha do cliente.
+ */
+// Sem .html: um HTML aberto pelo CRM rodaria no endereço do CRM.
+const TIPOS_TEXTO = { '.md': 'text/markdown', '.txt': 'text/plain' };
+export const MAX_TEXTO = 2_000_000;
+
+export const FERRAMENTAS_CONECTOR = [
+  ...FERRAMENTAS.filter((f) => f.nome !== 'crm_enviar_arquivo'),
+  {
+    nome: 'crm_guardar_documento',
+    titulo: 'Guardar documento no CRM',
+    descricao: `Guarda nos documentos do cliente, ligado ao caso, o texto que você escreveu nesta conversa (a peça, uma minuta, um parecer, um resumo). Nome terminado em .md (padrão) ou .txt. Pastas: ${PASTAS.join(', ')}. Identifique o caso antes (crm_identificar_caso) para ter o client_id e o caso_id. Para arquivos do computador (PDF, DOCX, prints), a pessoa usa a extensão do CRM no Claude Desktop ou envia pelo CRM.`,
+    parametros: {
+      cliente_id: { tipo: 'number', descricao: 'Número do cliente no CRM (client_id).' },
+      caso_id: { tipo: 'number', descricao: 'Número do caso no CRM, para ligar o documento ao processo.', opcional: true },
+      nome: { tipo: 'string', descricao: 'Nome do documento, ex.: "Réplica - Maria x Banco.md".', max: 200 },
+      texto: { tipo: 'string', descricao: 'Conteúdo completo do documento.', max: MAX_TEXTO },
+      pasta: { tipo: 'enum', valores: PASTAS, descricao: 'Pasta do documento no CRM. Peça e petição: "processos".', opcional: true },
+    },
+    somenteLeitura: false,
+    executar: async (crm, a) => {
+      const texto = String(a.texto || '');
+      if (!texto.trim()) throw new Error('O documento está vazio.');
+      let nome = String(a.nome || '').trim().slice(0, 200) || 'Documento do Claude.md';
+      if (!TIPOS_TEXTO[extensao(nome)]) nome += '.md';
+      const doc = await crm.api('POST', '/api/documents', {
+        corpo: {
+          client_id: a.cliente_id, case_id: a.caso_id ?? null, name: nome,
+          folder: PASTAS.includes(a.pasta) ? a.pasta : 'processos',
+          file_base64: Buffer.from(texto, 'utf8').toString('base64'),
+          mime: TIPOS_TEXTO[extensao(nome)],
+        },
+      });
+      return { ok: true, documento_id: doc && doc.id, nome: doc && doc.name, pasta: doc && doc.folder };
+    },
+  },
+];

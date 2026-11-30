@@ -843,6 +843,12 @@ function showApp() {
       const destino = volta === '1' ? '/tv' : volta;
       if (/^\/tv(\/liberar(\?codigo=\d{6})?)?$/.test(destino)) { location.href = destino; return; }
     }
+    // Veio da tela "Autorizar o Claude" (conector por login, 30/11/2026): volta para ela.
+    const voltaClaude = localStorage.getItem('claude_voltar');
+    if (voltaClaude) {
+      localStorage.removeItem('claude_voltar');
+      if (/^\/claude\/autorizar\?[^#]*$/.test(voltaClaude)) { location.href = voltaClaude; return; }
+    }
   } catch { /* sem armazenamento */ }
   $('#login-view').classList.add('hidden');
   $('#app-view').classList.remove('hidden');
@@ -2058,8 +2064,8 @@ const ROUTES = {
         <div id="mni-panel"><div class="spinner"></div></div>
       </div>
       <div class="card" style="padding:20px;margin-bottom:20px">
-        <h3 style="color:var(--navy);margin-bottom:2px">🤖 Claude (extensão)</h3>
-        <p class="sub" style="margin:0 0 12px">Liga o Claude (Desktop ou Code) ao CRM: o Claude reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos e as movimentações e <strong>registra no CRM o que você produz</strong> (protocolo, prazo cumprido, tarefas, peças e documentos). Gere uma chave, instale a extensão e cole a chave nas configurações dela. A chave age em seu nome, com as suas permissões; revogue se trocar de computador. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu "sim" na conversa.</p>
+        <h3 style="color:var(--navy);margin-bottom:2px">🤖 Claude</h3>
+        <p class="sub" style="margin:0 0 12px">Liga o Claude ao CRM: o Claude reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos e as movimentações e <strong>registra no CRM o que você produz</strong> (protocolo, prazo cumprido, tarefas, peças e documentos). Ele age em seu nome, com as suas permissões. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu "sim" na conversa.</p>
         <div id="claude-panel"><div class="spinner"></div></div>
       </div>
       <div class="card" style="padding:20px;margin-bottom:20px">
@@ -5027,9 +5033,24 @@ async function andamentosProcessos(box) {
 async function loadClaudePanel() {
   const box = $('#claude-panel');
   if (!box) return;
-  const chaves = await api('/api/claude-chaves').catch(() => []);
+  const [chaves, conexoes] = await Promise.all([
+    api('/api/claude-chaves').catch(() => []),
+    api('/api/claude-chaves/conexoes').catch(() => []),
+  ]);
   const dt = (v) => (v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca');
+  const enderecoMcp = `${location.origin}/mcp`;
   box.innerHTML = `
+    <h4 style="margin:0 0 4px;color:var(--navy)">Conectar pelo login (recomendado)</h4>
+    <p class="sub" style="margin:0 0 8px">No Claude (Desktop, navegador ou celular): Configurações → Conectores → Adicionar conector personalizado. Cole o endereço abaixo e entre com o seu login do CRM. Não precisa de chave nem de instalar nada.</p>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><input id="claude-mcp-url" readonly value="${esc(enderecoMcp)}" style="flex:1;font-family:monospace" aria-label="Endereço do conector" />
+      <button class="btn-gold btn-sm" id="claude-mcp-copiar" type="button">Copiar</button></div>
+    ${conexoes.length ? conexoes.map((c) => `
+      <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border, #e3e3e3);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+        <div style="flex:1"><strong>${esc(c.nome)}</strong> <span class="sub">conectado pelo login</span>
+          <div class="sub" style="font-size:12px">Desde ${dt(c.criada_em)} · último uso: ${dt(c.ultimo_uso)} · ${c.usos} pedido(s)</div></div>
+        <button class="btn-ghost btn-sm claude-desconectar" data-id="${c.id}" type="button">Revogar</button>
+      </div>`).join('') : '<p class="sub" style="margin:0 0 10px">Nenhum Claude conectado pelo login.</p>'}
+    <h4 style="margin:16px 0 4px;color:var(--navy)">Chave da extensão (para enviar arquivos do computador)</h4>
     ${chaves.length ? chaves.map((c) => `
       <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border, #e3e3e3);border-radius:8px;padding:10px 12px;margin-bottom:8px">
         <div style="flex:1"><strong>${esc(c.nome)}</strong> <span class="sub" style="font-family:monospace">${esc(c.prefixo)}…</span>
@@ -5045,6 +5066,11 @@ async function loadClaudePanel() {
       <div style="display:flex;gap:8px;margin-top:8px"><input id="claude-chave" readonly style="flex:1;font-family:monospace" aria-label="Chave gerada" />
       <button class="btn-gold btn-sm" id="claude-copiar" type="button">Copiar</button></div>
     </div>`;
+  $('#claude-mcp-copiar').onclick = async () => { try { await navigator.clipboard.writeText(enderecoMcp); toast('Endereço copiado'); } catch { $('#claude-mcp-url').select(); } };
+  box.querySelectorAll('.claude-desconectar').forEach((b) => b.onclick = async () => {
+    if (!confirm('Revogar esta conexão? Aquele Claude deixa de acessar o CRM na hora.')) return;
+    try { await api(`/api/claude-chaves/conexoes/${b.dataset.id}`, { method: 'DELETE' }); toast('Conexão revogada'); loadClaudePanel(); } catch (e) { toast(e.message, 'error'); }
+  });
   box.querySelectorAll('.claude-revogar').forEach((b) => b.onclick = async () => {
     if (!confirm('Revogar esta chave? O Claude que usa ela deixa de acessar o CRM na hora.')) return;
     try { await api(`/api/claude-chaves/${b.dataset.id}`, { method: 'DELETE' }); toast('Chave revogada'); loadClaudePanel(); } catch (e) { toast(e.message, 'error'); }

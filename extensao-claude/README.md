@@ -19,6 +19,11 @@ O CRM recusa sem confirmação, e o Claude pergunta antes:
 Ficam fora do alcance do Claude: login, senhas, segurança e as chaves do Claude.
 Tudo o que ele grava fica no histórico de Acessos como "claude ...".
 
+## Sem instalar: conector pelo login (desde 30/11/2026)
+No Claude (Desktop, navegador ou celular): Configurações → Conectores → **Adicionar conector personalizado** → cole `https://crm.advogadaleticiabarros.com.br/mcp` → entre com o login do CRM → **Autorizar**.
+No Claude Code: `claude mcp add --transport http --scope user crm-juridico https://crm.advogadaleticiabarros.com.br/mcp` e depois `/mcp` para entrar.
+As ferramentas são as deste pacote (`FERRAMENTAS_CONECTOR`), rodando no servidor do CRM. A diferença: o conector não lê arquivos do computador. Ele guarda o texto das peças com `crm_guardar_documento`. Para mandar PDF, DOCX ou print do computador, use a extensão abaixo.
+
 ## Como instalar no Claude Desktop
 1. **No CRM:** Configurações → **Claude (extensão)** → dê um nome (ex.: "Claude do notebook") → **Gerar chave** → **Copiar**. A chave aparece uma vez só.
 2. **No Claude Desktop:** abra o arquivo `crm-juridico.mcpb` (dois cliques) e confirme a instalação.

@@ -22,7 +22,7 @@ export type TipoPedido = 'livre' | 'confirmar' | 'bloqueado';
 export interface Classificacao { tipo: TipoPedido; motivo?: string }
 
 /** Grupos que a chave do Claude nunca usa: mexer neles daria ao Claude mais poder do que a pessoa deu. */
-const BLOQUEADOS = ['/api/claude-chaves', '/api/auth', '/api/security'];
+const BLOQUEADOS = ['/api/claude-chaves', '/api/claude-conector', '/api/auth', '/api/security'];
 
 /** Grupos de dinheiro: gravar aqui pede confirmação. */
 const FINANCEIRO = [

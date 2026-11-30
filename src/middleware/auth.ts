@@ -113,13 +113,14 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
 async function autenticarChaveDoClaude(chave: string, req: Request, res: Response, next: NextFunction): Promise<void> {
   let u;
   try {
-    const { servicoChavesClaude } = await import('../services/chavesClaudeMysql');
-    u = await servicoChavesClaude.autenticar(chave);
+    // Chave da extensão (crm_) ou token do conector por login (crm_oa_, 30/11/2026).
+    const { autenticarCredencialClaude } = await import('../services/conectorClaudeMysql');
+    u = await autenticarCredencialClaude(chave);
   } catch {
     res.status(503).json({ error: 'CRM indisponível no momento. Tente de novo em instantes.' });
     return;
   }
-  if (!u) { res.status(401).json({ error: 'Chave do Claude inválida ou revogada. Gere outra no CRM: Configurações → Claude.' }); return; }
+  if (!u) { res.status(401).json({ error: 'Acesso do Claude inválido, vencido ou revogado. Conecte de novo ou gere outra chave no CRM: Configurações → Claude.' }); return; }
 
   const pedido = classificarPedidoClaude(req.method, req.originalUrl);
   if (pedido.tipo === 'bloqueado') { res.status(403).json({ error: pedido.motivo, code: 'CLAUDE_BLOQUEADO' }); return; }

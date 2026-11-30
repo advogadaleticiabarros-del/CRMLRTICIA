@@ -31,3 +31,13 @@ Nesses casos, mostre exatamente o que vai fazer, espere o "sim" nesta conversa e
 Fora do alcance: login, senhas, segurança e as chaves do Claude.
 
 Sigilo: os dados são de clientes do escritório. Não copie CPF, endereço ou telefone para fora da conversa sem necessidade.`;
+
+/**
+ * Manual para o conector por login (servidor do CRM, sem acesso ao computador):
+ * o mesmo texto, trocando o envio de arquivo pelo crm_guardar_documento.
+ */
+export const INSTRUCOES_CONECTOR = INSTRUCOES
+  .replace('em nome da pessoa que usa este computador', 'em nome da pessoa que entrou no CRM ao conectar')
+  .replace('Peça ou documento pronto em arquivo: crm_enviar_arquivo, na pasta "processos", ligado ao caso.',
+    'Peça ou documento que você escreveu: crm_guardar_documento, na pasta "processos", ligado ao caso. Você não lê arquivos do computador da pessoa: o PDF ou o print anexado na conversa você lê, mas não envia; registre o que ele mostra e, se a pessoa quiser o arquivo no CRM, diga para enviar pela ficha do cliente.')
+  .replace(', envie o comprovante com crm_enviar_arquivo e marque', ' e marque');

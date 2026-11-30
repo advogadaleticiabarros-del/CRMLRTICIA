@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Autorizar o Claude</title>
+  <link rel="icon" href="/logo-sem-fundo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --ink: #1b1610; --gold: #c19a4e; --gold-deep: #a67a34; --bg: #f6f4ef; --surface: #fff; --text: #221d16; --soft: #5a5346; --muted: #7c7360; --border: #ece7dc; --red: #c4453b; --red-bg: #fbe9e7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 28rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    header { display: flex; align-items: center; margin-bottom: 1.25rem; }
+    header img { height: 2.6rem; margin-right: .7rem; }
+    header b { font-family: 'Spectral', Georgia, serif; font-size: 1.3rem; display: block; color: var(--ink); }
+    header span { font-size: .8rem; color: var(--muted); }
+    .cartao { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem; margin-bottom: 1rem; }
+    h1 { font-size: 1.15rem; margin: 0 0 .35rem; }
+    p { color: var(--soft); font-size: .95rem; line-height: 1.45; margin: 0 0 .9rem; }
+    ul { margin: 0 0 .9rem; padding-left: 1.1rem; color: var(--soft); font-size: .93rem; line-height: 1.5; }
+    li { margin-bottom: .25rem; }
+    button { display: block; width: 100%; font: inherit; font-weight: 600; font-size: 1rem; border: 0; border-radius: 10px; padding: .85rem; margin-top: .75rem; cursor: pointer; }
+    button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .primario { background: var(--gold); color: #fff; } .primario:hover { background: var(--gold-deep); }
+    .secundario { background: transparent; color: var(--soft); border: 1px solid var(--border); }
+    button:disabled { opacity: .6; cursor: default; }
+    .msg { border-radius: 10px; padding: .75rem .85rem; font-size: .92rem; margin-top: .9rem; background: var(--red-bg); color: #8a2c24; }
+    .aviso { font-size: .82rem; color: var(--muted); margin-top: .9rem; }
+    .quem { font-size: .9rem; color: var(--muted); margin: -.2rem 0 .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="/logo-sem-fundo.png" alt="" /><div><b>Autorizar o Claude</b><span>CRM jurídico</span></div></header>
+
+    <p id="carregando" aria-live="polite">Conferindo o pedido…</p>
+
+    <section class="cartao" id="semLogin" hidden>
+      <h1>Entre no CRM primeiro</h1>
+      <p>Para ligar o Claude ao CRM, entre no CRM neste navegador (como você já faz). Depois de entrar, esta tela volta sozinha.</p>
+      <button class="primario" id="irLogin" type="button">Entrar no CRM</button>
+    </section>
+
+    <section class="cartao" id="pedido" hidden>
+      <h1>O Claude quer acessar o CRM em seu nome</h1>
+      <p class="quem">Você está como <strong id="pessoa"></strong> · pedido de <strong id="cliente"></strong></p>
+      <p>Com a sua autorização, o Claude:</p>
+      <ul>
+        <li>consulta casos, prazos, tarefas e movimentações, com as suas permissões;</li>
+        <li>registra no CRM o que você produz (protocolo, prazo cumprido, tarefas, peças);</li>
+        <li><strong>só depois do seu "sim" na conversa</strong>: exclui, mexe no financeiro, em usuários e configurações, ou envia mensagem a cliente.</li>
+      </ul>
+      <p>Login, senhas e segurança ficam fora do alcance dele. Tudo o que ele grava fica no histórico de Acessos.</p>
+      <button class="primario" id="autorizar" type="button">Autorizar</button>
+      <button class="secundario" id="cancelar" type="button">Cancelar</button>
+      <p class="aviso">Para desligar depois: no Claude, desconecte o conector, ou no CRM, em Configurações → Claude → Revogar. O acesso cai também se você trocar a senha.</p>
+    </section>
+
+    <div class="msg" id="erro" role="alert" hidden></div>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var CAMPOS = ['client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state'];
+      var pedido = {};
+      CAMPOS.forEach(function (k) { if (params.has(k)) pedido[k] = params.get(k); });
+      var token = null;
+      try { token = localStorage.getItem('crm_token'); } catch (e) { /* sem armazenamento */ }
+      var $ = function (id) { return document.getElementById(id); };
+
+      function mostrar(id) { $('carregando').hidden = true; $(id).hidden = false; }
+      function erro(texto) { $('carregando').hidden = true; var e = $('erro'); e.textContent = texto; e.hidden = false; }
+      function pedirLogin() {
+        try { localStorage.setItem('claude_voltar', location.pathname + location.search); } catch (e) { /* sem armazenamento */ }
+        mostrar('semLogin');
+      }
+      $('irLogin').onclick = function () { location.href = '/'; };
+
+      function chamar(caminho, opcoes) {
+        opcoes = opcoes || {};
+        return fetch(caminho, {
+          method: opcoes.method || 'GET',
+          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: opcoes.body ? JSON.stringify(opcoes.body) : undefined,
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (r.status === 401) { var x = new Error('login'); x.login = true; throw x; }
+            if (!r.ok) throw new Error(d.error_description || d.error || 'O CRM recusou o pedido.');
+            return d;
+          });
+        });
+      }
+
+      if (!token) { pedirLogin(); return; }
+
+      chamar('/api/claude-conector/pedido?' + new URLSearchParams(pedido).toString())
+        .then(function (d) {
+          $('pessoa').textContent = d.pessoa;
+          $('cliente').textContent = d.cliente + ' (' + d.retorno + ')';
+          mostrar('pedido');
+          $('autorizar').focus();
+        })
+        .catch(function (e) { if (e.login) pedirLogin(); else erro(e.message); });
+
+      function decidir(acao) {
+        $('autorizar').disabled = true; $('cancelar').disabled = true;
+        chamar('/api/claude-conector/' + acao, { method: 'POST', body: pedido })
+          .then(function (d) { location.href = d.redirecionar; })
+          .catch(function (e) {
+            if (e.login) { pedirLogin(); return; }
+            erro(e.message); $('autorizar').disabled = false; $('cancelar').disabled = false;
+          });
+      }
+      $('autorizar').onclick = function () { decidir('aprovar'); };
+      $('cancelar').onclick = function () { decidir('negar'); };
+    })();
+  </script>
+</body>
+</html>
