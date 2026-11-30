@@ -14,7 +14,7 @@ Consulte pra entender o que cada número do Dashboard significa de verdade (a co
 
 No topo dos Dashboards, acima das abas, o campo "🔎 Pesquisar cliente" acha o cliente por nome, CPF, telefone ou número do processo e abre tudo dele: dativo, parceria ou próprio, processos, financeiro, acordos e repasses, movimentações, prazos, audiências, propostas, contratos e documentos. Detalhes em [01-clientes](01-clientes.md), "Visão completa do cliente".
 
-## Os 9 painéis
+## Os 10 painéis
 
 Abas em `#dashboard` (papel `comercial` só vê Comercial e Agenda):
 
@@ -28,6 +28,7 @@ Abas em `#dashboard` (papel `comercial` só vê Comercial e Agenda):
 | **Financeiro** | Central de dinheiro — previsto × realizado, projeção de caixa, DRE, inadimplência, resultado por área. |
 | **Produção** | Saúde da esteira de redação de peças — atrasados, pendências abertas, produtividade por pessoa. |
 | **Resultados** | "Resultado por processo" — taxa de sucesso, % obtido sobre o valor da causa, honorários recebidos/a receber por caso e provisão do que ainda deve entrar. Exporta CSV. |
+| **Metas (OKR)** | Os 3 objetivos do trimestre e os 8 resultados-chave, cada um com o valor de agora, a meta, a barra de progresso e a situação (verde/amarelo/vermelho). Ver "Metas (OKR)" abaixo. |
 | **Parceria (protocolados)** | Fechamento mensal por parceiro — o que foi protocolado, pra reconciliar repasse. |
 
 ## Cockpit — o que cada número significa
@@ -64,6 +65,27 @@ Fonte: `GET /api/dashboards/resultados` → regra pura `src/services/resultadoPr
 - **Obtido sobre a causa (média)** = soma de `valor_obtido` ÷ soma de `valor_causa`, só nos casos de sucesso que têm os dois valores e em que a cliente é autora.
 - **Honorários recebidos / a receber** = soma das receitas (`financial_records`, tipo receita, pago × pendente) ligadas ao caso, direto (`case_id`) ou pelo acordo do caso (`agreement_id`). Inclui entradas de parceria.
 - **Provisão** (só casos em andamento) = valor da causa × taxa de sucesso × média obtida × honorário do caso. O honorário do caso é 30% se o caso é próprio; em parceria é a parte do escritório (`success_fee_percent` × (100 − `partner_split_percent`)%, ex.: Infinity Law = 15%). Ficam fora: **dativo** (o valor vem do arbitramento) e **defesa** (o ganho é economia). Caso sem valor da causa também fica fora, e o painel avisa quantos são.
+
+## Metas (OKR) — desde 30/11/2026
+
+Pedido da Jessica ("vamos fazer", depois da conversa sobre KPIs e OKRs de CRM jurídico). Aba **Metas (OKR)** em Dashboards. As setas ‹ › trocam o trimestre. Só leitura, exceto o botão **Mudar meta** (só administrador), que vale só para aquele trimestre; deixar em branco volta à meta padrão.
+
+| Objetivo | Resultado-chave | Meta padrão | Como é calculado |
+|---|---|---|---|
+| Crescer com previsibilidade | Meses com a meta de faturamento batida | 3 meses | Recebido (regime de caixa) ≥ meta do mês (`monthly_goals`). O mês atual só conta depois de batido. |
+| | Inadimplência sobre o faturado | até 10% | Vencido das 6 fontes (`getFinanceSummary`) ÷ (vencido + recebido nos meses do trimestre). |
+| | Leads que viraram contrato | 25% ou mais | Leads criados no trimestre com status fechada/convertido ÷ leads do trimestre (sem newsletter). |
+| Zero risco de prazo | Prazos vencidos sem baixa | 0 | Prazos (`deadlines`) pendentes com data já passada. Contagem de agora. |
+| | Dias da contratação ao protocolo | até 15 | Mediana de dias entre o cadastro do caso e o 1º evento "etapa_protocolado", nos protocolados do trimestre. Caso cadastrado depois do protocolo fica fora. |
+| | Peças atrasadas na produção | 0 | A mesma conta do painel Produção (`pecasAtrasadasSql`, mais de 10 dias efetivos antes do protocolo). Contagem de agora. |
+| Cliente bem atendido | Tempo da 1ª resposta no WhatsApp | até 30 min | Mediana, por conversa, da 1ª mensagem do contato até a nossa resposta; só esperas iniciadas de segunda a sexta, das 8h às 18h (Brasília). Grupos ficam fora. |
+| | Novos leads vindos de indicação | 30% ou mais | Leads do trimestre com origem "Indicação" ÷ leads do trimestre. |
+
+**Situação:** verde = atingido; amarelo = 70% do caminho ou mais; vermelho = abaixo disso; cinza = sem dados. Para metas "menor é melhor" com meta zero, cada item acima de zero tira 25 pontos (1 = amarelo, 3 = vermelho).
+
+**Por que "prazos vencidos sem baixa" e não "% de prazos cumpridos":** em 30/11/2026 quase nenhum prazo recebia baixa (8 vencidos continuavam pendentes), então a porcentagem sairia errada. Os 8 receberam baixa em lote a pedido da Jessica, para a medição começar do zero (anotação em `cumprido_evidencia`; cópia em `/root/backups/deadlines-baixa-lote-20261130.tsv` na VPS).
+
+**Código:** regra pura `src/services/okrTrimestre.ts` (testes em `tests/okrTrimestre.test.mjs`), banco `src/services/okrTrimestreMysql.ts`, rota `GET /api/dashboards/okr?trimestre=2026-T4` e `PUT /api/dashboards/okr/meta` (`src/routes/dashboards/okr.ts`), tela `public/okr.js`. Metas ajustadas na tabela `okr_metas` (migration 197).
 
 ## Painel da TV do escritório (desde 19/11/2026)
 
@@ -134,6 +156,7 @@ Se a TV ficou desligada, ela só olha os últimos 10 minutos, para não tocar tu
 | 19/11/2026 | Claude | Tela cheia no primeiro toque e **avisos com som** (protocolado, aprovação, urgente, prazo, conversa esperando, erro de agente, audiência, WhatsApp caiu); recarga diária às 4h |
 | 19/11/2026 | Claude | **TV sem login**: liberada por código de 6 números/QR pelo celular logado (`/tv/liberar`), com lista e botão Desligar |
 | 19/11/2026 | Claude | Painel **2 · Sala dos agentes** (playground animado); os outros passaram a 3, 4 e 5; Voltar do controle não sai mais do painel |
+| 30/11/2026 | Claude | Novo painel **Metas (OKR)**: 3 objetivos e 8 resultados-chave do trimestre, com meta ajustável pelo administrador; "peças atrasadas" passa a vir de uma consulta só (`pecasAtrasadasSql`), usada também pela Produção |
 
 ---
 ◀ [Fluxograma do sistema](00b-fluxograma.md) · [Visão geral](00-visao-geral.md) · Próximo: [Clientes e cadastro](01-clientes.md) ▶

@@ -38,3 +38,18 @@ export const ETAPAS_PRE_PROTOCOLO = ['em_analise', 'separacao_documentos', 'cria
 export function totalAProtocolarSql(alias = 'total'): string {
   return `SELECT COUNT(*) AS ${alias} FROM cases WHERE production_stage IN (${ETAPAS_PRE_PROTOCOLO.map((s) => `'${s}'`).join(',')})`;
 }
+
+/** Meta interna: 10 dias de trabalho efetivo do início da produção até o protocolo. */
+export const SLA_PRODUCAO_DIAS = 10;
+
+/**
+ * Peças atrasadas: caso em etapa antes do protocolo, com mais de
+ * SLA_PRODUCAO_DIAS de trabalho efetivo. Usado pelo Dashboard → Produção e
+ * pelos OKRs (Dashboard → Metas), para os dois números nunca divergirem.
+ */
+export function pecasAtrasadasSql(alias = 'n'): string {
+  return `SELECT COUNT(*) AS ${alias} FROM cases
+           WHERE production_stage IN (${ETAPAS_PRE_PROTOCOLO.map((s) => `'${s}'`).join(',')})
+             AND production_started_at IS NOT NULL
+             AND ${slaDiasEfetivosSql('cases.id', 'production_started_at')} > ${SLA_PRODUCAO_DIAS}`;
+}

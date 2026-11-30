@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../../config/database';
-import { slaDiasEfetivosSql } from '../../services/productionSla';
+import { slaDiasEfetivosSql, pecasAtrasadasSql, SLA_PRODUCAO_DIAS } from '../../services/productionSla';
 
 const router = Router();
 
@@ -15,7 +15,7 @@ const router = Router();
  * A produção de verdade vive em `cases.production_stage`.
  */
 
-const SLA_DIAS = 10; // meta: 10 dias do início da produção até o protocolo
+const SLA_DIAS = SLA_PRODUCAO_DIAS; // meta: 10 dias do início da produção até o protocolo
 
 const ETAPAS: Record<string, string> = {
   em_analise:           'Em análise',
@@ -45,12 +45,7 @@ router.get('/', async (_req: Request, res: Response) => {
 
     // 2. Atrasados: em etapa ativa há mais de SLA_DIAS de trabalho EFETIVO
     // (pendência aberta pausa o relógio — não é atraso do escritório).
-    const [[atr]] = await db.query(`
-      SELECT COUNT(*) AS n FROM cases
-       WHERE production_stage IN (${ATIVAS.map(() => '?').join(',')})
-         AND production_started_at IS NOT NULL
-         AND ${slaDiasEfetivosSql('cases.id', 'production_started_at')} > ?
-    `, [...ATIVAS, SLA_DIAS]) as any;
+    const [[atr]] = await db.query(pecasAtrasadasSql()) as any;
 
     // 3. Pendências abertas (o que falta para a peça andar)
     const [[pend]] = await db.query(`

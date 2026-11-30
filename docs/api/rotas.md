@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**557 rotas em 89 grupos.**
+**559 rotas em 90 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -380,6 +380,13 @@
 | Método | Caminho |
 |---|---|
 | GET | `/api/dashboards/monitoramento` |
+
+## `/api/dashboards/okr` · equipe · `src/routes/dashboards/okr.ts`
+
+| Método | Caminho |
+|---|---|
+| GET | `/api/dashboards/okr` |
+| PUT | `/api/dashboards/okr/meta` |
 
 ## `/api/dashboards/parceria-mensal` · equipe · `src/routes/dashboards/parceriaMensal.ts`
 
