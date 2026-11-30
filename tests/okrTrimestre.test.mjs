@@ -97,6 +97,27 @@ test('primeiraResposta: a ordem de chegada da lista não importa', () => {
   assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 30, respondidas: 1, sem_resposta: 0 });
 });
 
+test('primeiraResposta: mensagem automática ou de agente não conta como resposta da equipe', () => {
+  const msgs = [
+    { phone: 'A', from_me: 0, msg_time: '2026-11-30 09:00:00' },
+    { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:01:00', sent_by: 'Automático — onboarding matinal' },
+    { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:02:00', sent_by: 'Agente Dra. Lívia' },
+    { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:03:00', sent_by: 'Assistente do CRM' },
+    { phone: 'A', from_me: 1, msg_time: '2026-11-30 09:40:00', sent_by: 'Administrador' },
+  ];
+  assert.deepStrictEqual(primeiraResposta(msgs), { mediana_min: 40, respondidas: 1, sem_resposta: 0 });
+});
+
+test('primeiraResposta: conversas da equipe e de parceiros ficam fora (número com ou sem 55 e 9º dígito)', () => {
+  const msgs = [
+    { phone: '5527999990000', from_me: 0, msg_time: '2026-11-30 09:00:00' },
+    { phone: '5527999990000', from_me: 1, msg_time: '2026-11-30 09:00:30' },
+    { phone: '5527988887777', from_me: 0, msg_time: '2026-11-30 10:00:00' },
+    { phone: '5527988887777', from_me: 1, msg_time: '2026-11-30 10:20:00' },
+  ];
+  assert.deepStrictEqual(primeiraResposta(msgs, { ignorarFones: ['27 99999-0000'] }), { mediana_min: 20, respondidas: 1, sem_resposta: 0 });
+});
+
 test('montarOkr: agrupa por objetivo, usa a meta salva no lugar da padrão e resume', () => {
   const t = trimestreDe('2026-11-30');
   const r = montarOkr({

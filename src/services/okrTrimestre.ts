@@ -42,7 +42,7 @@ export const KRS: DefinicaoKr[] = [
   { chave: 'pecas_atrasadas', objetivo: 'prazos', titulo: 'Peças atrasadas na produção', unidade: 'qtd', sentido: 'menor', metaPadrao: 0,
     explicacao: 'Casos da esteira de produção, antes do protocolo, que já passaram do prazo interno (SLA). Contagem de agora.' },
   { chave: 'minutos_primeira_resposta', objetivo: 'cliente', titulo: 'Tempo da 1ª resposta no WhatsApp', unidade: 'min', sentido: 'menor', metaPadrao: 30,
-    explicacao: 'Mediana dos minutos entre a 1ª mensagem do contato e a nossa resposta, só para mensagens recebidas de segunda a sexta, das 8h às 18h.' },
+    explicacao: 'Mediana dos minutos entre a 1ª mensagem do contato e a resposta de uma pessoa da equipe, para mensagens recebidas de segunda a sexta, das 8h às 18h. Ficam fora as conversas da equipe e de parceiros, e as mensagens automáticas e dos agentes não contam como resposta.' },
   { chave: 'indicacao_pct', objetivo: 'cliente', titulo: 'Novos leads vindos de indicação', unidade: 'pct', sentido: 'maior', metaPadrao: 30,
     explicacao: 'Leads do trimestre com origem "Indicação" ÷ todos os leads do trimestre (sem newsletter).' },
 ];
@@ -130,16 +130,34 @@ export function ehHorarioComercial(s: string): boolean {
   return semana >= 1 && semana <= 5 && hora >= 8 && hora < 18;
 }
 
-export interface MensagemWa { phone: string; from_me: number | boolean; msg_time: string }
+export interface MensagemWa { phone: string; from_me: number | boolean; msg_time: string; sent_by?: string | null }
+
+/** Mensagem nossa que não é de pessoa da equipe: avisos automáticos, assistente do CRM e agentes. */
+export function ehEnvioAutomatico(sentBy?: string | null): boolean {
+  return /^(autom[aá]tico|assistente|agente)(\s|$)/i.test(String(sentBy || '').trim());
+}
+
+/** DDD + 8 últimos dígitos (o WhatsApp às vezes entrega o número sem o 55 ou sem o 9º dígito). */
+function chaveFone(p: string): string | null {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('55') && d.length >= 12) d = d.slice(2);
+  if (d.length < 10) return null;
+  return d.slice(0, 2) + d.slice(-8);
+}
 
 /**
  * Tempo da 1ª resposta: em cada conversa, a espera começa na 1ª mensagem do
  * contato depois da nossa última resposta e termina na nossa próxima mensagem.
- * Só entram esperas que começaram em horário comercial.
+ * Só entram esperas que começaram em horário comercial. Mensagens automáticas,
+ * do assistente e dos agentes não contam como resposta; conversas da equipe e
+ * de parceiros (`ignorarFones`) ficam fora.
  */
-export function primeiraResposta(msgs: MensagemWa[]): { mediana_min: number | null; respondidas: number; sem_resposta: number } {
+export function primeiraResposta(msgs: MensagemWa[], opcoes: { ignorarFones?: string[] } = {}): { mediana_min: number | null; respondidas: number; sem_resposta: number } {
+  const ignorar = new Set((opcoes.ignorarFones || []).map(chaveFone).filter(Boolean));
   const porContato = new Map<string, MensagemWa[]>();
   for (const m of msgs) {
+    if (ignorar.has(chaveFone(m.phone))) continue;
+    if (Number(m.from_me) && ehEnvioAutomatico(m.sent_by)) continue;
     if (!porContato.has(m.phone)) porContato.set(m.phone, []);
     porContato.get(m.phone)!.push(m);
   }

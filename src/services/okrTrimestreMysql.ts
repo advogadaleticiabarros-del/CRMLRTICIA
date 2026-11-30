@@ -7,6 +7,7 @@ import { db } from '../config/database';
 import { getFinanceSummary } from './financeSummary';
 import { getReceitasRecebidasNoMes } from './monthlyFinance';
 import { pecasAtrasadasSql } from './productionSla';
+import { COMANDANTES_PADRAO, parseNumerosComandantes } from './assistenteRegras';
 import {
   Trimestre, ValorKr, KRS, montarOkr, contarMesesBatidos, mediana, primeiraResposta,
 } from './okrTrimestre';
@@ -49,7 +50,7 @@ export async function calcularValoresOkr(t: Trimestre): Promise<Record<string, V
       for (const g of metas) meses.push({ mes: g.month, meta: N(g.target_value), recebido: await recebido(g.month) });
       if (!meses.some((m) => m.mes <= mesAtual)) return { atual: null };
       const { batidos, contados } = contarMesesBatidos(meses, mesAtual);
-      return { atual: batidos, detalhe: `${batidos} de ${contados} mês(es) já fechado(s)` };
+      return { atual: batidos, detalhe: `${batidos} de ${contados} mês(es) avaliado(s)` };
     }),
     seguro(async () => {
       const vencido = N((await getFinanceSummary()).inadimplencia);
@@ -90,10 +91,16 @@ export async function calcularValoresOkr(t: Trimestre): Promise<Record<string, V
     }),
     seguro(async () => {
       const [msgs] = await db.query(`
-        SELECT phone, from_me, DATE_FORMAT(msg_time - INTERVAL 3 HOUR, '%Y-%m-%d %H:%i:%s') AS msg_time
+        SELECT phone, from_me, sent_by, DATE_FORMAT(msg_time - INTERVAL 3 HOUR, '%Y-%m-%d %H:%i:%s') AS msg_time
           FROM whatsapp_messages
          WHERE msg_time >= ? AND msg_time < ? AND phone NOT LIKE '%@g.us'`, [de, ate]) as any;
-      const r = primeiraResposta(msgs);
+      // Fora da conta: a equipe (números que comandam o assistente) e os parceiros.
+      const [[cfg]] = await db.query(
+        "SELECT setting_value FROM office_settings WHERE setting_key = 'assistente_whatsapp_numeros'").catch(() => [[null]]) as any;
+      const [parceiros] = await db.query(
+        "SELECT phone FROM whatsapp_chat_meta WHERE labels LIKE '%Parceiro%'").catch(() => [[]]) as any;
+      const ignorarFones = [...parseNumerosComandantes(cfg?.setting_value || COMANDANTES_PADRAO), ...parceiros.map((p: any) => p.phone)];
+      const r = primeiraResposta(msgs, { ignorarFones });
       if (r.mediana_min == null) return { atual: null };
       return { atual: r.mediana_min, detalhe: `${r.respondidas} conversa(s) medida(s)${r.sem_resposta ? ` · ${r.sem_resposta} sem resposta` : ''}` };
     }),
