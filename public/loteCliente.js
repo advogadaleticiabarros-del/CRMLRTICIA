@@ -134,6 +134,27 @@
   }
   window.__loteColar = { blocosDoNo, blocosDoTexto, htmlDosBlocos };
 
+  // Pasta inteira (30/11/2026, Jessica: "importar pasta completa para a mesa do cliente, para usar em
+  // todas as produções"). Escolhe o que sobe: só documentos aceitos, até 15 MB, sem lixo do sistema
+  // (oculto, desktop.ini, Thumbs.db, temporário do Word) e sem cópia repetida (mesmo nome e tamanho).
+  // Repetido de documento que já está no CRM o servidor já tira da lista e do kit.
+  const ACEITOS = /\.(pdf|png|jpe?g|webp|doc|docx)$/i;
+  const SISTEMA = /^(desktop\.ini|thumbs\.db)$/i;
+  function arquivosDaPasta(files) {
+    const enviar = [], ignorados = [], vistos = new Set();
+    for (const f of files) {
+      const partes = String(f.webkitRelativePath || f.name).split('/');
+      if (partes.some((p) => p.startsWith('.')) || SISTEMA.test(f.name) || f.name.startsWith('~$')) continue;
+      if (!ACEITOS.test(f.name)) { ignorados.push({ nome: f.name, motivo: 'formato não aceito' }); continue; }
+      if (f.size > 15 * 1024 * 1024) { ignorados.push({ nome: f.name, motivo: 'maior que 15 MB' }); continue; }
+      const chave = `${f.name.toLowerCase()}|${f.size}`;
+      if (vistos.has(chave)) { ignorados.push({ nome: f.name, motivo: 'repetido na pasta' }); continue; }
+      vistos.add(chave); enviar.push(f);
+    }
+    return { enviar, ignorados };
+  }
+  window.__lotePasta = { arquivosDaPasta };
+
   window.mesaDoCliente = async function mesaDoCliente(clientId, aoMudar) {
     document.querySelector('.lote-cli')?.remove();
     const voltarFoco = document.activeElement;
@@ -296,7 +317,10 @@
         <h4>Comuns a todas as ações</h4>${porTipo(comuns)}
         <h4>De um banco</h4>${porTipo(deAcao)}
         <label class="lote-enviar">Enviar documento do cliente (vale para todas as ações)
-          <input type="file" multiple data-acao="enviar" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"></label>`;
+          <input type="file" multiple data-acao="enviar" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"></label>
+        <label class="lote-enviar">Enviar uma pasta inteira (com as subpastas; vale para todas as ações)
+          <input type="file" webkitdirectory multiple data-acao="pasta"></label>
+        <p class="lote-sub lote-progresso" role="status" aria-live="polite"></p>`;
     }
 
     function render() {
@@ -384,16 +408,34 @@
         pad.disabled = true;
         try { const r2 = await api(`/api/lote/${clientId}/padronizar`, { method: 'POST', body: '{}' }); toast(`${r2.renomeados} documento(s) com o nome padrão. O nome de chegada fica guardado.`); mudou = true; await recarregar(); } catch (err) { toast(err.message, 'error'); pad.disabled = false; }
       };
-      const env = q('[data-acao="enviar"]');
-      if (env) env.onchange = async () => {
-        const arquivos = [...env.files];
-        for (const f of arquivos) {
-          if (f.size > 15 * 1024 * 1024) { toast(`${f.name}: maior que 15 MB`, 'error'); continue; }
-          const base64 = await new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = erro; r.readAsDataURL(f); });
-          try { await api('/api/documents', { method: 'POST', body: JSON.stringify({ client_id: clientId, name: f.name, type: 'anexo', folder: 'processos', status: 'recebido', file_base64: base64, mime: f.type || 'application/octet-stream' }) }); }
+      // Sobe um a um para o cliente (sem ação: vale para todas). Devolve quantos subiram.
+      const progresso = q('.lote-progresso');
+      async function enviarArquivos(arquivos) {
+        let ok = 0;
+        for (const [i, f] of arquivos.entries()) {
+          if (progresso) progresso.textContent = `Enviando ${i + 1} de ${arquivos.length}: ${f.name}`;
+          const base64 = await new Promise((res, erro) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = erro; r.readAsDataURL(f); });
+          try { await api('/api/documents', { method: 'POST', body: JSON.stringify({ client_id: clientId, name: f.name, type: 'anexo', folder: 'processos', status: 'recebido', file_base64: base64, mime: f.type || 'application/octet-stream' }) }); ok++; }
           catch (err) { toast(`${f.name}: ${err.message}`, 'error'); }
         }
-        toast(`${arquivos.length} arquivo(s) enviado(s)`); mudou = true; await recarregar();
+        return ok;
+      }
+      const env = q('[data-acao="enviar"]');
+      if (env) env.onchange = async () => {
+        const arquivos = [...env.files].filter((f) => f.size <= 15 * 1024 * 1024 || (toast(`${f.name}: maior que 15 MB`, 'error'), false));
+        env.disabled = true;
+        const ok = await enviarArquivos(arquivos);
+        toast(`${ok} arquivo(s) enviado(s)`); mudou = true; await recarregar();
+      };
+      const pasta = q('[data-acao="pasta"]');
+      if (pasta) pasta.onchange = async () => {
+        const { enviar, ignorados } = arquivosDaPasta([...pasta.files]);
+        if (!enviar.length) { toast('Nenhum documento aceito nessa pasta (PDF, imagem ou Word, até 15 MB)', 'error'); pasta.value = ''; return; }
+        const aviso = ignorados.length ? `\n\nFicam de fora ${ignorados.length}:\n${ignorados.slice(0, 8).map((x) => `• ${x.nome} (${x.motivo})`).join('\n')}${ignorados.length > 8 ? '\n…' : ''}` : '';
+        if (!(await uiConfirm(`Enviar ${enviar.length} documento(s) desta pasta para o cliente? Valem para todas as ações.${aviso}`))) { pasta.value = ''; return; }
+        pasta.disabled = true;
+        const ok = await enviarArquivos(enviar);
+        toast(`${ok} de ${enviar.length} documento(s) da pasta enviado(s)`); mudou = true; await recarregar();
       };
     }
 
