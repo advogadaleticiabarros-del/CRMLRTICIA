@@ -24,13 +24,46 @@ export function refDoConteudo(prefixo: string, ...conteudo: Array<string | Buffe
   return `${prefixo.slice(0, 18)}:${sha1(conteudo)}`;
 }
 
+// Leituras em curso por memória: o mesmo conteúdo pedido ao mesmo tempo (cópias do mesmo
+// PDF na pasta, transcritas em paralelo) espera a mesma chamada da IA.
+const emCurso = new WeakMap<CacheLeitura, Map<string, Promise<string | null>>>();
+
 /** Lê pela IA só se esse conteúdo nunca foi lido. Leitura que falhou (null/vazia) não fica guardada. */
 export async function lerUmaVez(cache: CacheLeitura, ref: string, fonte: string, ler: () => Promise<string | null>): Promise<string | null> {
-  const guardado = await cache.buscar(ref).catch(() => null);
-  if (guardado) return guardado;
-  const texto = await ler();
-  if (texto && texto.trim()) await cache.guardar(ref, fonte, texto).catch(() => {});
-  return texto;
+  let doCache = emCurso.get(cache);
+  if (!doCache) emCurso.set(cache, (doCache = new Map()));
+  const jaLendo = doCache.get(ref);
+  if (jaLendo) return jaLendo;
+  const p = (async () => {
+    const guardado = await cache.buscar(ref).catch(() => null);
+    if (guardado) return guardado;
+    const texto = await ler();
+    if (texto && texto.trim()) await cache.guardar(ref, fonte, texto).catch(() => {});
+    return texto;
+  })();
+  doCache.set(ref, p);
+  try { return await p; } finally { doCache.delete(ref); }
+}
+
+/**
+ * Roda `fn` em cada item com no máximo `limite` ao mesmo tempo e devolve na ordem dos itens.
+ * Com `reserva`, o erro de um item vira o valor de reserva e os outros continuam.
+ * (30/11/2026: a pasta da cliente tinha ~20 PDFs e a transcrição um por vez levava 17 min.)
+ */
+export async function emParalelo<T, R>(itens: T[], limite: number, fn: (item: T, i: number) => Promise<R>, reserva?: (e: unknown, item: T, i: number) => R): Promise<R[]> {
+  const out = new Array<R>(itens.length);
+  let proximo = 0;
+  const trabalhador = async () => {
+    while (proximo < itens.length) {
+      const i = proximo++;
+      try { out[i] = await fn(itens[i], i); } catch (e) {
+        if (!reserva) throw e;
+        out[i] = reserva(e, itens[i], i);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limite, itens.length)) }, trabalhador));
+  return out;
 }
 
 /**

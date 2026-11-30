@@ -5,7 +5,7 @@ import { registrarAcaoAgente } from './usoIa';
 import { reusDoCaso, type CasoParaJuntar } from './pecaConsolidacao';
 import type { DepsEsteira, CasoEsteira } from './esteiraPeca';
 import type { Fonte, ItemCatalogo, ContratoFicha, FichaDeFatos } from './pecaDossie';
-import { lerUmaVez, refDoConteudo, type CacheLeitura } from './leituraUnica';
+import { lerUmaVez, refDoConteudo, emParalelo, type CacheLeitura } from './leituraUnica';
 import { chaveContrato, type ContratoSalvo, type AcaoParaConferir } from './contratosDoCaso';
 import { indicesDoBacen } from './indicesEconomicosMysql';
 import { mesmoBanco, familiasDaAcao } from './contratosDoCaso';
@@ -22,6 +22,8 @@ import { MIME_XLSX } from './xlsxSimples';
  */
 
 const MAX_ARQUIVOS = 30;
+/** Arquivos transcritos pela IA ao mesmo tempo (limite por minuto do Gemini e da OpenAI). */
+const TRANSCRICOES_JUNTAS = 4;
 const MAX_BYTES = 8 * 1024 * 1024;
 const fim8 = (p: string | null | undefined) => String(p || '').replace(/\D/g, '').slice(-8);
 
@@ -122,16 +124,18 @@ async function fontes(caseIds: number[], principal: CasoEsteira): Promise<Fonte[
     `SELECT id, case_id, name, content, mime, (data IS NOT NULL) AS tem_arquivo FROM documents
       WHERE (case_id IN (?) OR (case_id IS NULL AND ? IS NOT NULL AND client_id = ?)) AND duplicado_de IS NULL AND ${filtroGeradas} ORDER BY id ASC`,
     [caseIds, principal.client_id, principal.client_id, ...PECAS_GERADAS]) as any;
+  // Arquivos sem texto: a IA transcreve até TRANSCRICOES_JUNTAS ao mesmo tempo (antes, um por
+  // vez: 17 min para a pasta da cliente em 30/11/2026). A ordem das fontes não muda.
   let arquivos = 0;
+  const vagas: Array<{ nome: string; texto: string; ler?: () => Promise<string> }> = [];
   for (const d of docs) {
     const nome = d.case_id ? `${d.name} (caso #${d.case_id})` : `${d.name} (documento do cliente)`;
-    if (d.content && String(d.content).trim()) { out.push({ nome, texto: String(d.content) }); continue; }
-    if (!d.tem_arquivo || !/^(application\/pdf|image\/)/i.test(String(d.mime || '')) || arquivos >= MAX_ARQUIVOS) { out.push({ nome, texto: '' }); continue; }
+    if (d.content && String(d.content).trim()) { vagas.push({ nome, texto: String(d.content) }); continue; }
+    if (!d.tem_arquivo || !/^(application\/pdf|image\/)/i.test(String(d.mime || '')) || arquivos >= MAX_ARQUIVOS) { vagas.push({ nome, texto: '' }); continue; }
     arquivos++;
-    const texto = await textoDoArquivo(`doc:${d.id}`, d.name, d.mime, async () => {
+    vagas.push({ nome, texto: '', ler: () => textoDoArquivo(`doc:${d.id}`, d.name, d.mime, async () => {
       const [[r]] = await db.query('SELECT data FROM documents WHERE id = ?', [d.id]) as any; return r?.data ? Buffer.from(r.data) : null;
-    }).catch(() => '');
-    out.push({ nome, texto });
+    }) });
   }
 
   const tel = fim8(principal.phone);
@@ -142,13 +146,14 @@ async function fontes(caseIds: number[], principal: CasoEsteira): Promise<Fonte[
       ORDER BY created_at ASC LIMIT ?`, [principal.client_id, tel, tel, MAX_ARQUIVOS]) as any;
   for (const m of midias) {
     const nome = `WhatsApp: ${m.file_name || `arquivo ${m.id}`}`;
-    if (arquivos >= MAX_ARQUIVOS) { out.push({ nome, texto: '' }); continue; }
+    if (arquivos >= MAX_ARQUIVOS) { vagas.push({ nome, texto: '' }); continue; }
     arquivos++;
-    const texto = await textoDoArquivo(`media:${m.id}`, m.file_name || `arquivo ${m.id}`, m.mime, async () => {
+    vagas.push({ nome, texto: '', ler: () => textoDoArquivo(`media:${m.id}`, m.file_name || `arquivo ${m.id}`, m.mime, async () => {
       const [[r]] = await db.query('SELECT data FROM whatsapp_media WHERE id = ?', [m.id]) as any; return r?.data ? Buffer.from(r.data) : null;
-    }).catch(() => '');
-    out.push({ nome, texto });
+    }) });
   }
+  const textos = await emParalelo(vagas, TRANSCRICOES_JUNTAS, async (v) => (v.ler ? await v.ler() : v.texto), () => '');
+  vagas.forEach((v, i) => out.push({ nome: v.nome, texto: textos[i] }));
 
   if (tel) {
     // Áudios e imagens já chegam transcritos/descritos dentro do body.

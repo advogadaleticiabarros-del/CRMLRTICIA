@@ -1124,6 +1124,15 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - resposta de financeiro diferente da tela: comparar `kpisAReceber` do mês com o que a IA recebeu (log `[voz] ia ok ... consultas: a_receber`);
   - muitos `POST /api/voz/falar` curtos (cerca de 112 bytes) em sequência: som de fundo.
 
+## Incidente: "Gerando... etapa 2 de 9" parada por quase 20 minutos (30/11/2026)
+- **Sintoma:** depois de subir uma pasta inteira no card da cliente (cerca de 28 PDFs novos), "Ler os contratos" e "Gerar a peça" ficaram de 18 a 20 minutos em "Dra. Helena lendo os documentos". Terminaram sozinhas, sem erro.
+- **Causa raiz:** antes da leitura geral, `fontes()` (`src/services/esteiraPecaMysql.ts`) transcreve pela IA cada PDF ou imagem sem texto (até 30), **um por vez**. Pelo `documento_leituras`, foram 17 minutos de transcrições em fila (de 10 s a 4 min 19 s cada) e só 1 minuto da leitura (ficha de fatos). O servidor ficou ocioso, só esperando a IA.
+- **Correção:** `emParalelo` (`src/services/leituraUnica.ts`) transcreve até 4 arquivos ao mesmo tempo (`TRANSCRICOES_JUNTAS`), mantendo a ordem das fontes. `lerUmaVez` junta pedidos do mesmo conteúdo em curso: cópias do mesmo PDF na pasta vão uma vez só para a IA. Testes em `tests/leituraEmParalelo.test.mjs`.
+- **Como reconhecer de novo:**
+  - o servidor está parado (`uptime` baixo) enquanto a barra não anda;
+  - `SELECT ref, fonte, created_at FROM documento_leituras ORDER BY id DESC LIMIT 40` mostra transcrições chegando uma a uma;
+  - a segunda geração dos mesmos documentos é rápida, porque as transcrições ficam guardadas pelo conteúdo.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1140,6 +1149,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 30/11/2026 | Claude | Incidente: geração da peça parada ~20 min na leitura (PDFs transcritos um por vez; agora 4 ao mesmo tempo) |
 | 29/11/2026 | Claude | Incidente: login no computador não ficava (aba antiga apagava a sessão nova) |
 | 28/11/2026 | Claude | Incidente: TJES sem leitura por um dia inteiro (computador do escritório desligado), sem aviso |
 | 26/11/2026 | Claude | Incidente: proposta de quem já é cliente não aparecia na conversa |

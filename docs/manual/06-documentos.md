@@ -399,6 +399,7 @@ API: `DELETE /api/propostas/:id`. Regra em `src/services/excluirProposta.ts` (te
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 30/11/2026 | Claude | Leitura da peça: os PDFs e imagens sem texto são transcritos pela IA 4 de cada vez (antes, um por vez: ~17 min numa pasta de 20 arquivos); cópias do mesmo arquivo vão uma vez só para a IA |
 | 30/11/2026 | Claude | Card do cliente: "Enviar uma pasta inteira" (com subpastas) para os documentos do cliente, que valem para todas as ações; pula lixo do sistema, formato não aceito, mais de 15 MB e cópia repetida, com progresso |
 | 31/10/2026 | Claude | Dano moral padrão de R$ 10.000,00 nas peças de empréstimo consignado e cartão consignado (RMC/RCC): entra na peça, na planilha de cada banco e no valor da causa. Banco com o código na frente ("341 - BANCO ITAU SA") bate com o réu; extratos inteiros na leitura; descontos do histórico de créditos lidos em código |
 | 31/10/2026 | Claude | Redação da peça no GPT-6 Sol (esforço alto); leituras e o resto no GPT-6 Luna. Modelo recusado cai no GPT-5.6 Luna sozinho |
