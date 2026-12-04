@@ -16,6 +16,13 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: deploy barrado por alerta novo de segurança no Socket.IO (04/12/2026)
+
+- **Sintoma:** os pushes de 04/12 (`2f750bb`, `ae1ab04`) não publicaram. O workflow **Testes** falhou no passo `npm audit --omit=dev --audit-level=high`, com todos os testes passando.
+- **Causa:** alertas publicados depois de 30/11: `engine.io` <= 6.6.12 (GHSA-v775-f652-7rv6) e `ws` 8.0.0–8.22.2 (GHSA-37g9-w4hg-h9qr), que vêm pelo `socket.io`. Nenhuma linha do CRM mudou; o portão de qualidade barra qualquer alerta alto novo.
+- **Correção:** `npm audit fix` (sem `--force`): só o `package-lock.json` muda (`engine.io` 6.6.13, `ws` 8.23.1, `socket.io-adapter` 2.5.9).
+- **Como reconhecer e resolver:** deploy pulado com o job `testes` vermelho e o log terminando no `npm audit`. Rode `npm audit --omit=dev --audit-level=high`. Se houver correção sem `--force`, aplique, rode `npm test` e faça commit do lockfile. **Cuidado:** `npm audit fix --omit=dev` tira o TypeScript e as outras ferramentas de desenvolvimento da pasta local, e ~32 testes passam a falhar com "This is not the tsc command you are looking for". Rode `npm install` depois.
+
 ## Incidente: "EOVERQUOTA (-17): Request over quota" como erro solto, e revisão dos agentes de IA (23/11/2026)
 
 **Sintoma:** aviso "🐞 Erro no servidor do CRM — já aconteceu 7 vezes: EOVERQUOTA (-17)", sem local, só a pilha do `megajs`. Todas as 7 ocorrências caíram no horário do backup, de 21/11 a 23/11 às 02h04, ou seja, antes da correção do MEGA lotado (entrada abaixo).
