@@ -22,6 +22,12 @@
 - Ficam sem lado só 158 e 165 (ações penais em que as clientes são vítimas, não autoras nem rés).
 - Conferência no banco: 181 processos, 181 números distintos (sem duplicata), todos com cliente, última movimentação e temperatura; 2 sem classe/órgão (família em segredo) e 1 sem data de ajuizamento (184, execução fiscal antiga).
 
+## Fichas dos clientes (conferência pedida depois)
+- Completados só campos vazios com os dados das partes vindas do tribunal (`process_parties`, nossa parte, um valor só por pessoa): 1 CPF, 1 RG, 4 nascimentos, 3 endereços, 4 nomes de mãe. Backup: `/root/backups/clients-antes-completar-20261204.sql`.
+- Situação dos 119 clientes com processo: 21 sem CPF, 90 sem telefone, 102 sem e-mail, 22 sem endereço, 43 sem nascimento; 86 sem nenhum contato.
+- Telefone e e-mail não existem em outra parte do CRM: nenhuma conversa de WhatsApp ligada a cliente, nada em leads, propostas, atendimentos ou agenda; pelo nome, o WhatsApp casa com segurança só 1 cliente. A fila `ficha_pendencias` parte de um telefone, então não serve para achar telefone.
+- Para completar: documentos da Dra. (procurações, contratos, fichas de atendimento) ou cadastro pela equipe.
+
 ## Verificado
 - Consultas depois de cada gravação (resultados acima). Restam 2 processos sem classe (177 e 178: família em segredo, sem nada público).
 - Testes: `faseETribunalDeterministicos` falhou antes da correção e passou depois; suíte completa e lint antes do push.
