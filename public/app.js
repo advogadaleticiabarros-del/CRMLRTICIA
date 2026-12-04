@@ -3340,6 +3340,7 @@ const ROUTES = {
         <button class="tab" data-tab="intimacoes">Intimações pendentes</button>
         <button class="tab" data-tab="acoes">Ações novas de clientes</button>
         <button class="tab" data-tab="termometro">Termômetro</button>
+        <button class="tab" data-tab="contrarias">Partes contrárias</button>
         <button class="tab" data-tab="processos">Processos monitorados</button>
       </div>
       <div id="and-content" style="margin-top:14px"></div>`;
@@ -3362,7 +3363,7 @@ const ROUTES = {
         if (b.dataset.ir === 'agenda') { location.hash = '#agenda'; return; }
         mostrar(b.dataset.ir);
       });
-      const rot = { caixa: `Caixa de entrada (${r.nao_lidas})`, intimacoes: `Intimações pendentes (${r.intimacoes_pendentes})`, acoes: `Ações novas de clientes (${r.acoes_novas})`, termometro: 'Termômetro', processos: 'Processos monitorados' };
+      const rot = { caixa: `Caixa de entrada (${r.nao_lidas})`, intimacoes: `Intimações pendentes (${r.intimacoes_pendentes})`, acoes: `Ações novas de clientes (${r.acoes_novas})`, termometro: 'Termômetro', contrarias: 'Partes contrárias', processos: 'Processos monitorados' };
       document.querySelectorAll('#and-tabs .tab').forEach((t) => { t.textContent = rot[t.dataset.tab]; });
     };
 
@@ -3375,6 +3376,7 @@ const ROUTES = {
         else if (aba === 'intimacoes') await andamentosIntimacoes(content);
         else if (aba === 'acoes') await andamentosAcoesNovas(content, resumo);
         else if (aba === 'termometro') await andamentosTermometro(content);
+        else if (aba === 'contrarias') await andamentosPartesContrarias(content);
         else await andamentosProcessos(content);
       } catch (e) { content.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
@@ -4794,6 +4796,107 @@ async function andamentosTermometro(box) {
     box.querySelectorAll('[data-decisao]').forEach((x) => { const on = x.dataset.decisao === filtro.decisao; x.setAttribute('aria-pressed', on ? 'true' : 'false'); x.style.boxShadow = on ? 'inset 0 0 0 2px var(--navy)' : ''; });
     desenhar();
   });
+  desenhar();
+}
+
+// Partes contrárias (04/12/2026): contra quem temos mais processos e onde mais ganhamos.
+async function andamentosPartesContrarias(box) {
+  const r = await api('/api/andamentos/partes-contrarias');
+  const AREA = { trabalhista: 'Trabalhista', familia: 'Família', civel: 'Cível', previdenciario: 'Previdenciário', consumidor: 'Consumidor', outro: 'Outro' };
+  const dataBr = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—');
+  const pct = (v) => (v == null ? '—' : `${v}%`);
+  const corTaxa = (v) => (v == null ? 'var(--text-muted)' : v >= 60 ? '#1f6b3a' : v >= 40 ? '#9a5b00' : 'var(--red)');
+  const badgeT = (k, n) => `<span class="badge" style="background:${TEMP_PROC[k][1]};color:${TEMP_PROC[k][2]};text-transform:none">${n}</span>`;
+  const barra = (d) => {
+    const tot = d.quente + d.morno + d.frio || 1;
+    return `<div role="img" aria-label="${d.quente} a favor, ${d.morno} sem decisão, ${d.frio} contra" style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--border-soft);min-width:90px">
+      ${['quente', 'morno', 'frio'].map((k) => d[k] ? `<div style="width:${(d[k] / tot) * 100}%;background:${TEMP_PROC[k][2]}"></div>` : '').join('')}</div>`;
+  };
+  const top = (lista, chave, n = 5) => [...lista].filter((p) => chave(p) > 0).sort((a, b) => chave(b) - chave(a) || b.processos - a.processos).slice(0, n);
+  const decididas = r.partes.filter((p) => p.decisoes.quente + p.decisoes.frio >= 2);
+  const destaque = (titulo, sub, lista, valor) => `<div class="card" style="padding:14px 16px;flex:1;min-width:240px">
+      <h4 style="margin:0 0 2px">${titulo}</h4><p class="sub" style="font-size:12px;margin:0 0 8px">${sub}</p>
+      ${lista.length ? `<ol style="margin:0;padding-left:20px;font-size:13px;line-height:1.7">${lista.map((p) => `<li><a href="#" data-parte="${esc(p.grupo)}">${esc(p.grupo)}</a> · ${valor(p)}</li>`).join('')}</ol>` : '<div class="sub" style="font-size:13px">Ainda sem decisões suficientes.</div>'}</div>`;
+
+  box.innerHTML = `
+    <div class="kpi-grid" style="margin-bottom:14px">
+      <div class="kpi"><div class="label">Partes contrárias</div><div class="value">${r.total_partes}</div><div style="font-size:12px;color:var(--text-muted)">grupos diferentes</div></div>
+      <div class="kpi"><div class="label">Processos</div><div class="value">${r.total_processos - r.sem_parte_contraria}</div><div style="font-size:12px;color:var(--text-muted)">com parte contrária conhecida${r.sem_parte_contraria ? ` · ${r.sem_parte_contraria} sem` : ''}</div></div>
+      <div class="kpi"><div class="label">Taxa de êxito</div><div class="value" style="color:${corTaxa(r.taxa_exito)}">${pct(r.taxa_exito)}</div><div style="font-size:12px;color:var(--text-muted)">das decisões de mérito</div></div>
+      <div class="kpi"><div class="label">Decisões</div><div class="value" style="font-size:20px">${badgeT('quente', `${r.decisoes.quente} a favor`)} ${badgeT('frio', `${r.decisoes.frio} contra`)}</div><div style="font-size:12px;color:var(--text-muted)">${r.decisoes.morno} ainda sem decisão</div></div>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px">
+      ${destaque('Onde mais ganhamos', 'Mais decisões a nosso favor', top(r.partes, (p) => p.decisoes.quente), (p) => `<strong>${p.decisoes.quente}</strong> a favor (êxito ${pct(p.taxa_exito)})`)}
+      ${destaque('Onde mais perdemos', 'Mais decisões contra nós', top(r.partes, (p) => p.decisoes.frio), (p) => `<strong>${p.decisoes.frio}</strong> contra (êxito ${pct(p.taxa_exito)})`)}
+      ${destaque('Melhor taxa de êxito', 'Com pelo menos 2 decisões de mérito', top(decididas, (p) => (p.taxa_exito ?? 0) + 0.001), (p) => `<strong>${pct(p.taxa_exito)}</strong> (${p.decisoes.quente} de ${p.decisoes.quente + p.decisoes.frio})`)}
+      ${destaque('Maior valor em causa', 'Soma do valor da causa', top(r.partes, (p) => p.valor_em_causa), (p) => `<strong>${money(p.valor_em_causa)}</strong>`)}
+    </div>
+    <div class="toolbar">
+      <input type="search" id="pc-q" placeholder="Parte, cliente ou nº do processo" aria-label="Buscar parte, cliente ou número" style="max-width:280px">
+      <select id="pc-area" aria-label="Área"><option value="">Todas as áreas</option>${Object.entries(AREA).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
+      <select id="pc-ord" aria-label="Ordenar por">
+        <option value="processos">Mais processos</option><option value="quente">Mais ganhos</option><option value="frio">Mais perdidos</option>
+        <option value="taxa">Maior taxa de êxito</option><option value="valor">Maior valor em causa</option><option value="ativos">Mais ativos</option>
+      </select>
+      <span class="spacer"></span><span class="sub" id="pc-cont" style="font-size:13px"></span>
+    </div>
+    <div class="card"><div class="table-scroll" id="pc-tab"></div></div>
+    <p class="sub" style="font-size:12px;margin-top:8px">A favor, contra e sem decisão vêm da temperatura de cada processo (última decisão de mérito; ver Termômetro). Taxa de êxito = a favor ÷ (a favor + contra). Empresas do mesmo grupo (por exemplo, Banco BMG e BMG Consignado) contam juntas, e cada processo conta uma vez por grupo. Processos em segredo de justiça aparecem sem o nome da parte.</p>`;
+
+  const filtro = { q: '', area: '', ord: 'processos', aberta: '' };
+  const ORD = { processos: (p) => p.processos, quente: (p) => p.decisoes.quente, frio: (p) => p.decisoes.frio, taxa: (p) => p.taxa_exito ?? -1, valor: (p) => p.valor_em_causa, ativos: (p) => p.ativos };
+  const detalhe = (p) => {
+    const lista = (t, itens, rot = (x) => x) => itens.length ? `<div style="min-width:200px;flex:1"><div class="sub" style="font-size:12px;font-weight:600;margin-bottom:4px">${t}</div>${itens.map((i) => `<div style="font-size:13px">${esc(rot(i.nome))} · <strong>${i.n}</strong></div>`).join('')}</div>` : '';
+    return `<div style="padding:12px 4px">
+      ${p.nomes.length ? `<div style="font-size:13px;margin-bottom:10px"><span class="sub">Empresas/nomes no processo:</span> ${p.nomes.map(esc).join(' · ')}</div>` : ''}
+      <div style="font-size:13px;margin-bottom:10px">Ativos: <strong>${p.ativos}</strong> · encerrados/arquivados: <strong>${p.encerrados}</strong> · parados há mais de 100 dias: <strong>${p.parados}</strong>
+        · clientes: <strong>${p.clientes}</strong> · ajuizados de ${dataBr(p.primeiro_ajuizamento)} a ${dataBr(p.ultimo_ajuizamento)}
+        · só ativos: ${badgeT('quente', p.decisoes_ativos.quente)} ${badgeT('morno', p.decisoes_ativos.morno)} ${badgeT('frio', p.decisoes_ativos.frio)}</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+        ${lista('Por área', p.por_area, (n) => AREA[n] || n)}${lista('Por tipo de ação', p.por_classe)}${lista('Por juízo', p.por_orgao)}
+      </div>
+      <div class="table-scroll"><table><thead><tr><th>Processo</th><th>Cliente</th><th>Decisão</th><th>Tipo</th><th>Juízo</th><th>Ajuizado</th><th>Última movimentação</th><th>Valor</th></tr></thead><tbody>
+        ${p.lista.map((x) => `<tr>
+          <td><a href="#" data-pc-proc="${Number(x.id)}">${esc(x.process_number || '—')}</a>${x.status !== 'ativo' ? `<br><small class="sub">${esc(x.status)}</small>` : ''}</td>
+          <td>${esc(x.client_name || '—')}</td>
+          <td>${badgeT(x.temperatura, x.temperatura)}</td>
+          <td style="font-size:13px">${esc(x.classe || '—')}</td>
+          <td style="font-size:13px">${esc(x.orgao_julgador || '—')}</td>
+          <td style="font-size:13px">${dataBr(x.distribution_date)}</td>
+          <td style="font-size:13px">${dataBr(x.ultimo_movimento_em)}${x.dias_parado != null ? `<br><small class="sub">${x.dias_parado} dias</small>` : ''}</td>
+          <td style="font-size:13px">${x.valor_causa ? money(x.valor_causa) : '—'}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  };
+
+  const desenhar = () => {
+    const q = filtro.q.toLowerCase(); const qd = filtro.q.replace(/\D/g, '');
+    const lista = r.partes.filter((p) => (!filtro.area || p.por_area.some((a) => a.nome === filtro.area))
+      && (!q || p.grupo.toLowerCase().includes(q) || p.nomes.some((n) => n.toLowerCase().includes(q))
+        || p.lista.some((x) => String(x.client_name || '').toLowerCase().includes(q) || (qd.length >= 4 && String(x.process_number || '').replace(/\D/g, '').includes(qd)))))
+      .sort((a, b) => ORD[filtro.ord](b) - ORD[filtro.ord](a) || b.processos - a.processos);
+    $('#pc-cont').textContent = `${lista.length} de ${r.total_partes} partes`;
+    $('#pc-tab').innerHTML = lista.length ? `<table><thead><tr><th>Parte contrária</th><th>Processos</th><th>A favor</th><th>Sem decisão</th><th>Contra</th><th>Resultado</th><th>Êxito</th><th>Valor em causa</th><th>Clientes</th><th>Áreas</th></tr></thead><tbody>
+      ${lista.map((p) => `<tr>
+        <td><button type="button" class="btn-sm" data-pc-abrir="${esc(p.grupo)}" aria-expanded="${filtro.aberta === p.grupo}">${filtro.aberta === p.grupo ? '▾' : '▸'} ${esc(p.grupo)}</button></td>
+        <td><strong>${p.processos}</strong><br><small class="sub">${p.ativos} ativos</small></td>
+        <td>${badgeT('quente', p.decisoes.quente)}</td><td>${badgeT('morno', p.decisoes.morno)}</td><td>${badgeT('frio', p.decisoes.frio)}</td>
+        <td>${barra(p.decisoes)}</td>
+        <td style="font-weight:700;color:${corTaxa(p.taxa_exito)}">${pct(p.taxa_exito)}</td>
+        <td style="font-size:13px">${p.valor_em_causa ? money(p.valor_em_causa) : '—'}</td>
+        <td>${p.clientes}</td>
+        <td style="font-size:12px">${p.por_area.map((a) => `${esc(AREA[a.nome] || a.nome)} ${a.n}`).join(' · ') || '—'}</td></tr>
+        ${filtro.aberta === p.grupo ? `<tr><td colspan="10" style="background:var(--surface-2, #fafafa)">${detalhe(p)}</td></tr>` : ''}`).join('')}
+      </tbody></table>` : '<div class="empty">Nenhuma parte com esse filtro.</div>';
+    $('#pc-tab').querySelectorAll('[data-pc-abrir]').forEach((b) => b.onclick = () => { filtro.aberta = filtro.aberta === b.dataset.pcAbrir ? '' : b.dataset.pcAbrir; desenhar(); });
+    $('#pc-tab').querySelectorAll('[data-pc-proc]').forEach((l) => l.onclick = (e) => { e.preventDefault(); processDetail(l.dataset.pcProc, () => {}); });
+  };
+  box.querySelectorAll('[data-parte]').forEach((a) => a.onclick = (e) => {
+    e.preventDefault(); filtro.aberta = a.dataset.parte; filtro.q = ''; $('#pc-q').value = ''; desenhar();
+    $('#pc-tab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#pc-q').oninput = (e) => { filtro.q = e.target.value.trim(); desenhar(); };
+  $('#pc-area').onchange = (e) => { filtro.area = e.target.value; desenhar(); };
+  $('#pc-ord').onchange = (e) => { filtro.ord = e.target.value; desenhar(); };
   desenhar();
 }
 

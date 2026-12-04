@@ -174,6 +174,21 @@ Com o login do PJe salvo, a rodada do MNI grava **todas** as partes do processo 
 - processo **sem cliente** é ligado à ficha da parte representada: pelo CPF/CNPJ; senão pelo nome idêntico (sem CPF diferente); se houver mais de uma ficha possível, não liga; se não houver nenhuma, **cadastra** a ficha com os dados do tribunal e a observação "Cadastrado automaticamente... Confira telefone e e-mail";
 - as **partes contrárias** entram também no bloco "Partes do processo" do caso (`case_partes`, papel contrária), sem repetir quem já está lá e nunca a própria cliente. Sem saber o lado da cliente, nada é copiado.
 
+Em 04/12/2026 as partes de 68 processos que não tinham nenhuma vieram da consulta nacional do CNJ pela OAB da Dra. (`fonte = consulta_oab`), com o lado da cliente pelo nome da ficha.
+
+## Partes contrárias: contra quem e onde mais ganhamos (desde 04/12/2026)
+
+**Andamentos → Partes contrárias.** Junta as partes contrárias de `process_parties` (`nossa_parte = 0`, polo ativo ou passivo) por **grupo econômico**: Banco BMG e BMG Consignado viram "BMG", Itaú Unibanco e Itaú Consignado viram "Itaú", INSS, União e Estado do ES têm grupo próprio, e o resto aparece pelo nome. Cada processo conta **uma vez por grupo**.
+
+- **Topo:** número de partes, processos com parte contrária, taxa de êxito geral e decisões a favor/contra/sem decisão.
+- **Destaques:** onde mais ganhamos, onde mais perdemos, melhor taxa de êxito (pelo menos 2 decisões de mérito) e maior valor em causa. Clicar abre a parte na tabela.
+- **Tabela:** processos (e ativos), a favor, sem decisão, contra, barra do resultado, taxa de êxito, valor em causa, clientes e áreas. Busca por parte, cliente ou número; filtro por área; ordenar por processos, ganhos, perdidos, taxa, valor ou ativos.
+- **Ao abrir a parte:** nomes das empresas do grupo, ativos, encerrados, parados há mais de 100 dias, clientes, período de ajuizamento, decisões só dos ativos, divisão por área, tipo de ação e juízo, e a lista dos processos (cliente, decisão, tipo, juízo, ajuizamento, última movimentação, valor), que abre a janela do processo.
+
+A favor/contra vêm da **temperatura** de cada processo (ver "Classificação e temperatura"): quente = a favor, frio = contra, morno = sem decisão. **Taxa de êxito** = a favor ÷ (a favor + contra); sem nenhuma decisão de mérito fica "—". Processo em **segredo de justiça** entra no grupo "Em segredo de justiça", sem o nome da parte.
+
+API: `GET /api/andamentos/partes-contrarias` (equipe). Regras puras em `src/services/partesContrarias.ts` (`grupoDaParte`, `resumoPartesContrarias`; testes em `tests/partesContrarias.test.mjs`). Para juntar outra empresa a um grupo, acrescente o padrão na lista `GRUPOS` do serviço.
+
 ## Prescrição do caso (desde 30/09/2026)
 
 Na ficha do caso, **Prescrição → informar**: data do fato gerador, botão *Sugerir data-limite pela área* e a data-limite. A sugestão é só ponto de partida (o sistema nunca decide prescrição):
@@ -226,6 +241,7 @@ Em *Prazos & Tarefas*, o botão **Aguardando terceiro** marca a tarefa como trav
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 04/12/2026 | Claude | Aba Andamentos → Partes contrárias: ranking por grupo econômico, decisões a favor/contra, taxa de êxito, valor em causa, áreas, tipos, juízos e lista dos processos. CRM completado com os 160 processos da OAB da Dra. (consulta nacional do CNJ): 5 cadastrados, classe/assuntos/órgão em 154, partes em 68 |
 | 28/11/2026 | Claude | Dra. Paula: petição juntada pela Dra. no TJES (pelo MNI) no dia do movimento passa a ser prova de cumprimento |
 | 18/11/2026 | Claude | Classificação (justiça, instância, classe, assuntos, área se vazia) e temperatura pelas decisões (quente/morno/frio); partes do tribunal em `process_parties`, cliente vinculado ou cadastrado pela OAB e partes contrárias no caso |
 | 18/11/2026 | Claude | Agente de prazos (Dra. Paula): 3 rodadas ao dia definem o prazo das intimações (data pela regra; a IA só interpreta), marcam cumprido só com prova e avisam a Dra. e a Jessica no WhatsApp |

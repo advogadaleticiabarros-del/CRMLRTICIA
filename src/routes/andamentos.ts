@@ -24,6 +24,12 @@ router.get('/termometro', async (_req: Request, res: Response) => {
   res.json(await termometroDoBanco());
 });
 
+// Partes contrárias: contra quem temos mais processos e onde mais ganhamos (04/12/2026).
+router.get('/partes-contrarias', async (_req: Request, res: Response) => {
+  const { partesContrariasDoBanco } = await import('../services/partesContrarias');
+  res.json(await partesContrariasDoBanco());
+});
+
 router.post('/lidas',async (req: Request, res: Response) => {
   const ids = req.body?.todas ? 'todas' : (Array.isArray(req.body?.ids) ? req.body.ids : []);
   res.json({ marcadas: await marcarLidas(req.user!.id, ids) });

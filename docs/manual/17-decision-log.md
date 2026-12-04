@@ -16,6 +16,15 @@ Nunca editar uma entrada antiga pra "consertar" — se uma decisão mudou, adici
 
 ## Registro
 
+### 04/12/2026 — Partes contrárias agrupadas por regra fixa de grupo econômico, calculadas na hora (sem tabela nova)
+**Decisão:** a aba Andamentos → Partes contrárias lê `process_parties` e `legal_processes` a cada abertura e junta as empresas por uma lista fixa de padrões (`GRUPOS` em `partesContrarias.ts`). Não há campo nem tabela nova.
+**Por quê:**
+- Todos os dados pedidos pela Jessica (tipo, data do protocolo, última movimentação, temperatura, partes) já tinham campo; faltava preencher (feito em 04/12 pela consulta da OAB) e mostrar.
+- Calcular na hora evita um placar que fica velho quando a temperatura muda (a rotina `processos:classificar` roda 2x/dia). São ~200 processos, leitura leve.
+- Regra fixa, não IA (economia: resolver no código e no banco antes da IA): os grandes litigantes são poucos e conhecidos (bancos de consignado, INSS, entes públicos). Empresa nova aparece pelo nome até alguém acrescentar o padrão.
+- "Ganhar/perder" usa a temperatura que já existe, para a aba e o Termômetro nunca discordarem.
+**Alternativas descartadas:** guardar o grupo em coluna nova de `process_parties` (mais uma coisa para manter em dia); pedir à IA para agrupar nomes.
+
 ### 25/11/2026 — Cofre e CRM em dia por um programa no computador do escritório, não por sincronização de arquivos na nuvem
 **Decisão:** a "ponte do Obsidian" (`scripts/ponte-obsidian/ponte.mjs`, tarefa do Windows) vigia o cofre e conversa com o CRM por HTTPS com uma chave própria (`OBSIDIAN_PONTE_TOKEN`). Substitui a decisão de 23/09/2026 (escolher a pasta no navegador a cada vez), que continua como reserva nos botões.
 **Por quê:**
