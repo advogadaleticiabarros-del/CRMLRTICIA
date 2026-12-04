@@ -16,6 +16,13 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: tribunal errado pelo número CNJ em 10 estados (corrigido em 04/12/2026)
+
+- **Sintoma:** processo `…8.13…` (TJMG) gravado como `api_publica_tjmt` e `…8.16…` (TJPR) como `api_publica_tjpe`; o DataJud era consultado no tribunal errado e nunca achava o processo.
+- **Causa:** `TJ_BY_CODE` em `src/services/datajud.ts` estava em ordem alfabética da UF, mas o código TR da Res. CNJ 65/2008 não é alfabético. Errados: 03/04 (AP/AM), 11/13 (MT/MG), 16/17/18 (PR/PE/PI), 21/22/23 (RS/RO/RR). O teste antigo afirmava o erro (`8.18` = TJPR; o certo é TJPI). Vale também para os TREs (justiça 6).
+- **Correção:** tabela oficial no código e teste com os 27 códigos, conferidos no DJEN (`tests/faseETribunalDeterministicos.test.mjs`). Dados: só 2 processos afetados (ids 16 e 48), corrigidos à mão.
+- **Como reconhecer:** compare o `court_alias` com `aliasFromProcessNumber(número)` de todos os processos; diferença = dado antigo a corrigir.
+
 ## Incidente: deploy barrado por alerta novo de segurança no Socket.IO (04/12/2026)
 
 - **Sintoma:** os pushes de 04/12 (`2f750bb`, `ae1ab04`) não publicaram. O workflow **Testes** falhou no passo `npm audit --omit=dev --audit-level=high`, com todos os testes passando.

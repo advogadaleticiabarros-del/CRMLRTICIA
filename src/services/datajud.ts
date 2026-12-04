@@ -64,10 +64,12 @@ export const TRIBUNAIS_NACIONAIS = [
   'trt22','trt23','trt24',
 ];
 
+// Código TR da Justiça Estadual e Eleitoral pela Res. CNJ 65/2008 — NÃO é a
+// ordem alfabética da UF (até 04/12/2026 era, e 8.13/TJMG virava TJMT, 8.16/TJPR virava TJPE).
 const TJ_BY_CODE: Record<number, string> = {
-  1:'ac',2:'al',3:'am',4:'ap',5:'ba',6:'ce',7:'dft',8:'es',9:'go',10:'ma',
-  11:'mg',12:'ms',13:'mt',14:'pa',15:'pb',16:'pe',17:'pi',18:'pr',19:'rj',
-  20:'rn',21:'ro',22:'rr',23:'rs',24:'sc',25:'se',26:'sp',27:'to',
+  1:'ac',2:'al',3:'ap',4:'am',5:'ba',6:'ce',7:'dft',8:'es',9:'go',10:'ma',
+  11:'mt',12:'ms',13:'mg',14:'pa',15:'pb',16:'pr',17:'pe',18:'pi',19:'rj',
+  20:'rn',21:'rs',22:'ro',23:'rr',24:'sc',25:'se',26:'sp',27:'to',
 };
 const TRT_BY_UF: Record<string, string> = {
   AC:'14',AL:'19',AM:'11',AP:'8',BA:'5',CE:'7',DF:'10',ES:'17',GO:'18',MA:'16',

@@ -56,11 +56,28 @@ test('melhorFase escolhe o estágio mais avançado entre todas as movimentaçõe
 
 test('tribunal pelo número CNJ: justiça estadual, federal e trabalhista', () => {
   assert.equal(tribunalSlugFromNumber('0001234-56.2024.8.08.0001'), 'tjes');
-  assert.equal(tribunalSlugFromNumber('0001234-56.2024.8.18.0001'), 'tjpr');
   assert.equal(tribunalSlugFromNumber('0001234-56.2024.8.07.0001'), 'tjdft');
   assert.equal(tribunalSlugFromNumber('0001234-56.2024.4.02.5001'), 'trf2');
   assert.equal(tribunalSlugFromNumber('0001234-56.2024.5.17.0001'), 'trt17');
   assert.equal(tribunalSlugFromNumber('00012345620248080001'), 'tjes'); // só dígitos
+});
+
+// Código TR da Justiça Estadual (Res. CNJ 65/2008): NÃO é ordem alfabética da UF.
+// Bug real até 04/12/2026: 8.13 (TJMG) virava TJMT e 8.16 (TJPR) virava TJPE.
+// Conferido no DJEN: 8.13 = TJMG, 8.16 = TJPR, 8.21 = TJRS, 8.11 = TJMT, 8.12 = TJMS.
+test('código do TJ pela tabela oficial do CNJ, não pela ordem alfabética', () => {
+  const esperado = {
+    '01': 'tjac', '02': 'tjal', '03': 'tjap', '04': 'tjam', '05': 'tjba', '06': 'tjce', '07': 'tjdft', '08': 'tjes',
+    '09': 'tjgo', '10': 'tjma', '11': 'tjmt', '12': 'tjms', '13': 'tjmg', '14': 'tjpa', '15': 'tjpb', '16': 'tjpr',
+    '17': 'tjpe', '18': 'tjpi', '19': 'tjrj', '20': 'tjrn', '21': 'tjrs', '22': 'tjro', '23': 'tjrr', '24': 'tjsc',
+    '25': 'tjse', '26': 'tjsp', '27': 'tjto',
+  };
+  for (const [tr, slug] of Object.entries(esperado)) {
+    assert.equal(tribunalSlugFromNumber(`0001234-56.2024.8.${tr}.0001`), slug, `8.${tr}`);
+  }
+  assert.equal(aliasFromProcessNumber('1658249-30.2026.8.13.0000'), 'api_publica_tjmg');
+  assert.equal(aliasFromProcessNumber('0022017-84.2025.8.16.0017'), 'api_publica_tjpr');
+  assert.equal(tribunalSlugFromNumber('0600001-11.2024.6.16.0001'), 'trepr', 'TRE segue a mesma tabela');
 });
 
 test('número curto/indecifrável ou código de tribunal desconhecido → null (nunca "tj" solto)', () => {
