@@ -17,6 +17,11 @@
 - **Pelo DJEN:** classe e órgão julgador em 19 processos (só vazios); partes contrárias em 2 (48: Ministério Público de MG; 78: INSS).
 - Temperatura recalculada: 38 quentes, 113 mornos, 30 frios; 16 áreas preenchidas.
 
+## Complemento (conferência final)
+- Lado da Dra. gravado em mais 3 processos (16 e 108: autora; 96: ré), pela OAB dela nas intimações do DJEN (no 16: 20 intimações no polo ativo contra 2 no passivo). Backup: `/root/backups/polo-3-processos-20261204.sql`.
+- Ficam sem lado só 158 e 165 (ações penais em que as clientes são vítimas, não autoras nem rés).
+- Conferência no banco: 181 processos, 181 números distintos (sem duplicata), todos com cliente, última movimentação e temperatura; 2 sem classe/órgão (família em segredo) e 1 sem data de ajuizamento (184, execução fiscal antiga).
+
 ## Verificado
 - Consultas depois de cada gravação (resultados acima). Restam 2 processos sem classe (177 e 178: família em segredo, sem nada público).
 - Testes: `faseETribunalDeterministicos` falhou antes da correção e passou depois; suíte completa e lint antes do push.
