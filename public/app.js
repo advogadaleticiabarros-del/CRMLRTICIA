@@ -7,32 +7,55 @@ let USER = JSON.parse(localStorage.getItem('crm_user') || 'null');
 
 // ── HTTP helper ──
 async function api(path, opts = {}) {
+  // Armazenamento do navegador pode falhar (disco do computador cheio, modo
+  // privado): a sessão desta aba vive em TOKEN, o salvo é só uma cópia.
+  const lerSalvo = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const gravarSalvo = (k, v) => { try { localStorage.setItem(k, v); } catch { /* segue com a sessão em memória */ } };
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   const tinhaToken = !!TOKEN; // 401 só é "sessão expirou" se havia sessão pra expirar
   const tokenUsado = TOKEN;
   if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
   const res = await fetch(API + path, { ...opts, headers });
-  // Outra aba já entrou com uma sessão mais nova (29/11/2026): uma aba antiga
-  // aberta no computador recebia 401 no sino e o logout dela apagava a sessão
-  // nova do navegador. Agora ela adota a sessão nova e tenta de novo, uma vez.
   if (res.status === 401 && tinhaToken && !opts._sessaoNova) {
-    const salvo = localStorage.getItem('crm_token');
+    // Entrou de novo nesta aba enquanto a chamada esperava: tenta com o token novo.
+    if (TOKEN && TOKEN !== tokenUsado) return api(path, { ...opts, _sessaoNova: true });
+    // Outra aba já entrou com uma sessão mais nova (29/11/2026): uma aba antiga
+    // aberta no computador recebia 401 no sino e o logout dela apagava a sessão
+    // nova do navegador. Agora ela adota a sessão nova e tenta de novo, uma vez.
+    const salvo = lerSalvo('crm_token');
     if (salvo && salvo !== tokenUsado) {
       TOKEN = salvo;
-      try { USER = JSON.parse(localStorage.getItem('crm_user') || 'null') || USER; } catch { /* mantém */ }
+      try { USER = JSON.parse(lerSalvo('crm_user') || 'null') || USER; } catch { /* mantém */ }
       return api(path, { ...opts, _sessaoNova: true });
     }
   }
   // Renovação deslizante da sessão: o servidor manda um token novo perto de expirar
   const renewed = res.headers.get('X-Renew-Token');
-  if (renewed) { TOKEN = renewed; localStorage.setItem('crm_token', renewed); }
+  if (renewed) { TOKEN = renewed; gravarSalvo('crm_token', renewed); }
   // Sem token (ex.: tela de login) um 401 é credencial errada, não sessão
   // expirada — deixa a mensagem real do servidor (ex.: "E-mail ou senha
   // inválidos") passar em vez de mascarar tudo como "Sessão expirada".
   if (res.status === 401 && tinhaToken) {
+    // "Fica piscando o login" (09/12/2026): um 401 numa chamada de fundo (sino,
+    // alertas) fazia logout logo depois de entrar, e a tela virava loop. Antes
+    // de sair, confere no servidor se a sessão desta aba caiu mesmo.
+    const atual = TOKEN;
+    let viva = false;
+    if (atual && !path.startsWith('/api/auth/me')) {
+      try {
+        const r = await fetch(API + '/api/auth/me', { headers: { Authorization: `Bearer ${atual}` } });
+        viva = r.status !== 401;
+      } catch { viva = true; } // sem internet não é sessão vencida
+    }
+    if (viva) {
+      const err = new Error('Não foi possível carregar esta parte agora. Tente de novo.');
+      err.status = 401;
+      throw err;
+    }
     // Só apaga a sessão salva se ela for a mesma que expirou (não a de outra aba).
-    if (localStorage.getItem('crm_token') === tokenUsado || !localStorage.getItem('crm_token')) logout();
-    else { TOKEN = localStorage.getItem('crm_token'); location.reload(); }
+    const salvo = lerSalvo('crm_token');
+    if (!salvo || salvo === tokenUsado || salvo === atual) logout();
+    else { TOKEN = salvo; location.reload(); }
     throw new Error('Sessão expirada');
   }
   const data = res.status === 204 ? null : await res.json();
@@ -324,8 +347,19 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ── Auth ──
+// Guarda a sessão no navegador. Se o armazenamento falhar (disco cheio, modo
+// privado), a pessoa continua logada nesta aba com a sessão em memória (09/12/2026).
+function guardarSessao() {
+  try {
+    localStorage.setItem('crm_token', TOKEN);
+    localStorage.setItem('crm_user', JSON.stringify(USER));
+  } catch { /* segue logada só nesta aba */ }
+}
+let entrando = false;
 async function login(e) {
   e.preventDefault();
+  if (entrando) return; // Enter repetido ou duplo clique: um login por vez
+  entrando = true;
   $('#login-error').textContent = '';
   try {
     const data = await api('/api/auth/login', {
@@ -334,13 +368,12 @@ async function login(e) {
     });
     if (data.requires_2fa) { pedirCodigo2FA(data.tmp); return; }
     TOKEN = data.token; USER = data.user;
-    localStorage.setItem('crm_token', TOKEN);
-    localStorage.setItem('crm_user', JSON.stringify(USER));
+    guardarSessao();
     if (navForRole().includes('dashboard')) history.replaceState(null, '', '#dashboard');
     showApp();
   } catch (err) {
     $('#login-error').textContent = err.message;
-  }
+  } finally { entrando = false; }
 }
 
 // 2ª etapa do login: código do aplicativo autenticador (2FA)
@@ -357,8 +390,7 @@ function pedirCodigo2FA(tmp) {
     try {
       const data = await api('/api/auth/login/2fa', { method: 'POST', body: JSON.stringify({ tmp, code: form.querySelector('[name=code]').value }) });
       TOKEN = data.token; USER = data.user;
-      localStorage.setItem('crm_token', TOKEN);
-      localStorage.setItem('crm_user', JSON.stringify(USER));
+      guardarSessao();
       closeModal(); showApp();
     } catch (err) { form.querySelector('#tfa-err').textContent = err.message; }
   };
@@ -366,7 +398,7 @@ function pedirCodigo2FA(tmp) {
 }
 function logout() {
   TOKEN = null; USER = null;
-  localStorage.removeItem('crm_token'); localStorage.removeItem('crm_user');
+  try { localStorage.removeItem('crm_token'); localStorage.removeItem('crm_user'); } catch { /* armazenamento indisponível */ }
   if (idleTimer) clearTimeout(idleTimer);
   if (bellTimer) clearInterval(bellTimer);
   closeModal();
@@ -10126,7 +10158,7 @@ function changePasswordForm() {
     try {
       const r = await api('/api/auth/password', { method: 'PATCH', body: JSON.stringify(Object.fromEntries(new FormData(form))) });
       // A troca encerra as outras sessões; este aparelho recebe um token novo.
-      if (r && r.token) { TOKEN = r.token; localStorage.setItem('crm_token', r.token); }
+      if (r && r.token) { TOKEN = r.token; guardarSessao(); }
       closeModal(); toast('Senha alterada. Os outros aparelhos foram desconectados.');
     } catch (err) { toast(err.message, 'error'); }
   };
@@ -12215,8 +12247,7 @@ async function passkeyLogin() {
     const response = await window.SimpleWebAuthnBrowser.startAuthentication({ optionsJSON: options });
     const data = await api('/api/auth/passkey/login/verify', { method: 'POST', body: JSON.stringify({ loginToken, response }) });
     TOKEN = data.token; USER = data.user;
-    localStorage.setItem('crm_token', TOKEN);
-    localStorage.setItem('crm_user', JSON.stringify(USER));
+    guardarSessao();
     if (navForRole().includes('dashboard')) history.replaceState(null, '', '#dashboard');
     showApp();
     toast(`Entrou com Face ID como ${USER?.name || USER?.email || ''}`);
@@ -12274,7 +12305,7 @@ if (forgotBtn) forgotBtn.onclick = async () => {
   if (!card) return;
   // Garante a tela de redefinição mesmo com sessão salva neste navegador
   TOKEN = null; USER = null;
-  localStorage.removeItem('crm_token'); localStorage.removeItem('crm_user');
+  try { localStorage.removeItem('crm_token'); localStorage.removeItem('crm_user'); } catch { /* armazenamento indisponível */ }
   card.innerHTML = `
     <h2>Criar nova senha</h2>
     <p class="login-hint">Escolha a sua nova senha de acesso (mínimo de 10 caracteres, misturando maiúsculas, minúsculas, números e símbolos)</p>

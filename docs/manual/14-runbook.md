@@ -1154,6 +1154,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** falha interna do tribunal (`must not be null`, `NullPointer`, `Internal Server Error`, `erro interno`, `timeout`) não é recusa de login: registra o erro e tenta de novo na próxima rodada. Recusas de verdade (`loginFailed`, senha, bloqueada, não cadastrado, inválido) continuam desligando. Teste em `tests/mniTribunais.test.mjs`. Credencial religada no banco depois do deploy.
 - **Como reconhecer de novo:** sistema desligado em Ligação com os tribunais com mensagem que não fala de senha nem usuário. Conferir `SELECT sistema, ativo, ultimo_erro, ultimo_erro_em FROM mni_credenciais`; se for falha interna, religar (`UPDATE mni_credenciais SET ativo = 1 WHERE sistema = ...`) e acompanhar a próxima rodada (7h10, 11h10, 15h10, 19h10). Recurso (Turma Recursal e 2º grau) do TJES só chega com o login do **PJe 2º grau** (`tjes_pje2g`) salvo, que é outra senha.
 
+## Incidente: tela de login "piscando", entrava e voltava sozinha (09/12/2026)
+
+- **Sintoma:** no navegador do computador do escritório, a pessoa entrava e a tela voltava ao login várias vezes por segundo. No registro do nginx: `POST /api/auth/login 200`, as telas carregando (`/api/tarefas`, `/api/dashboards/cockpit`), depois `GET /api/notifications 401` e `POST /api/push/subscribe 401`, e de novo `passkey/login/options` e `login`.
+- **Causa raiz:** em `api()` (`public/app.js`), um único 401 em qualquer chamada, mesmo de fundo (sino, alertas do navegador), fazia logout na hora, sem conferir com o servidor. Nesse dia o disco C: do computador estava 100% cheio, e o navegador não conseguia guardar a sessão (`localStorage`). As chamadas de fundo saíam com um token que não era o da sessão viva e derrubavam o login. Com um token novo, as mesmas rotas respondiam 200 no servidor.
+- **Correção:** antes de sair por causa de um 401, a tela confere `GET /api/auth/me` com o token atual. Se a sessão estiver viva, só aquela parte falha e a pessoa continua logada. Se a aba entrou de novo durante a chamada, ela tenta com o token novo. Ler ou gravar a sessão no navegador não quebra mais o login (`guardarSessao()`, com try/catch; a sessão fica em memória na aba). Enter repetido no login manda um pedido só. Testes em `tests/sessaoEntreAbas.test.mjs`.
+- **Como reconhecer de novo:** procurar no `access.log` o IP da pessoa com `POST /api/auth/login 200` repetido em poucos segundos, seguido de 401 em rota de fundo. Conferir o espaço livre do disco do computador (no PowerShell, `Get-PSDrive C`) e fechar abas antigas do CRM. Se o 401 vier do `/api/auth/me`, a sessão caiu de verdade (senha trocada, acesso desativado ou "sair de todos").
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1170,6 +1177,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 09/12/2026 | Claude | Incidente: tela de login piscando (401 de fundo fazia logout; disco do computador cheio) |
 | 09/12/2026 | Claude | Incidente: TJES desligado sozinho por falha interna do PJe confundida com senha recusada |
 | 30/11/2026 | Claude | Incidente: geração da peça parada ~20 min na leitura (PDFs transcritos um por vez; agora 4 ao mesmo tempo) |
 | 29/11/2026 | Claude | Incidente: login no computador não ficava (aba antiga apagava a sessão nova) |
