@@ -16,6 +16,12 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: CRM com tela vazia no navegador e no programa para Windows (Cache Storage corrompida, 09/12/2026)
+- **Sintoma:** neste computador o CRM não abria nem no Chrome nem no programa instalado. Aparecia o título "CRM Jurídico — Advocacia Letícia Barros" e a tela ficava vazia (escura no programa). No servidor não chegava nenhum pedido do navegador, só os da ponte. Num Chrome limpo (perfil novo) abria normal.
+- **Causa raiz:** o service worker (`public/sw.js`) guardava uma cópia do site na Cache Storage. Com a cópia corrompida, o Chromium derrubava a página a cada abertura. No log do programa (`--enable-logging=stderr`) aparece `Terminating render process for bad Mojo message ... blink.mojom.CacheStorageCache` e `Renderer process crashed`. Causa de fundo provável: **disco C: quase cheio** (3,9 GB livres de 474 GB) e duas cópias do programa usando o mesmo perfil durante os testes (`Unable to move the cache: Acesso negado`).
+- **Correção:** `sw.js` v4 **não usa mais a Cache Storage**: sem `fetch` próprio, os pedidos vão direto à rede, e ao ativar ele apaga toda cópia antiga. O Web Push e o clique na notificação continuam. Teste `tests/swSemCacheStorage.test.mjs`. Neste computador, a pasta `%APPDATA%\CRM Jurídico\Service Worker` do programa foi movida para um backup no `%TEMP%`; o login continuou.
+- **Como reconhecer e resolver:** título certo e página vazia, sem pedidos no `access.log` do nginx. Rode o programa com `--enable-logging=stderr` e procure `CacheStorageCache`/`bad Mojo message`. No programa, feche-o e apague `%APPDATA%\CRM Jurídico\Service Worker`. No Chrome, abra o CRM → cadeado → Configurações do site → **Excluir dados** (isso desloga). Depois libere espaço no disco.
+
 ## Incidente: tribunal errado pelo número CNJ em 10 estados (corrigido em 04/12/2026)
 
 - **Sintoma:** processo `…8.13…` (TJMG) gravado como `api_publica_tjmt` e `…8.16…` (TJPR) como `api_publica_tjpe`; o DataJud era consultado no tribunal errado e nunca achava o processo.
@@ -1177,6 +1183,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 09/12/2026 | Claude | Incidente: CRM com tela vazia no navegador e no programa (Cache Storage do service worker corrompida; sw.js sem cópia do site) |
 | 09/12/2026 | Claude | Incidente: tela de login piscando (401 de fundo fazia logout; disco do computador cheio) |
 | 09/12/2026 | Claude | Incidente: TJES desligado sozinho por falha interna do PJe confundida com senha recusada |
 | 30/11/2026 | Claude | Incidente: geração da peça parada ~20 min na leitura (PDFs transcritos um por vez; agora 4 ao mesmo tempo) |

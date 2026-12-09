@@ -1,34 +1,19 @@
 /* Service worker do CRM — instalação (PWA), Web Push (app fechado) e clique em notificação.
-   Estratégia: network-first com fallback ao cache (não serve dado velho quando online). */
-const CACHE = 'crm-cache-v3';
-const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/logo.png', '/manifest.json'];
+   v4 (09/12/2026): NÃO usa mais a Cache Storage. A cópia do site que ele guardava fez o
+   Chromium derrubar a página (mensagem inválida em blink.mojom.CacheStorageCache): o CRM
+   ficava com a tela vazia no navegador e no programa para Windows. Agora os pedidos vão
+   direto à rede e, ao ativar, ele apaga qualquer cópia antiga. Ver o runbook. */
 
-self.addEventListener('install', (e) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .catch(() => {})
       .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(
-    fetch(req)
-      .then((res) => {
-        // só cacheia a casca estática; respostas de API não vão para o cache
-        if (!req.url.includes('/api/')) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((m) => m || caches.match('/index.html')))
   );
 });
 
