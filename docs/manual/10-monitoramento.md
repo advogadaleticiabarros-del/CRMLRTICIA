@@ -53,6 +53,9 @@ Pedido da Dra.: "melhorar o monitoramento, sem custo". O DataJud e o DJEN chegam
 | Justiça Federal ES — eproc | Login ok |
 | TJES — PJe 2º grau e Turmas Recursais | Endereço ok; falta a senha certa (a do 1º grau foi recusada) |
 | TRT17 (1º e 2º grau) | MNI recusado (HTTP 403 "administrative rules", de qualquer rede; exige credenciamento). **Desde 18/11/2026 entra pelo site do PJe-JT com o login da Dra.** (robô, ver abaixo) |
+| **TRF2 — eproc 2º grau (apelação)** (desde 09/12/2026) | Mesmo serviço oficial do eproc da JFES (`eproc-ws.trf2.jus.br`), direto do servidor. Atende todo número da 4.02 (a apelação mantém o número do 1º grau). Falta a Dra. salvar o login |
+| **TRT9 (PR), TRT4 (RS) e TST** (desde 09/12/2026) | Mesmo robô do site do PJe-JT do TRT17, pela ponte do escritório, com o **mesmo login nacional** (CPF, senha e chave do autenticador). TRT9/TRT4 nos dois graus; o TST atende qualquer número trabalhista (o recurso de revista mantém o número do TRT). Falta a Dra. salvar o login em cada um |
+| TJPR (Projudi), TJMG (câmara criminal) | Sem ligação oficial aberta; seguem pelo DJEN (publicações pela OAB) |
 | TRE-ES, TSE 1º grau, SEEU | Ainda não ligados (TRE-ES responde; TSE recusou daqui; SEEU sem endereço achado) |
 
 ### Ponte do escritório para o TJES (desde 18/11/2026)
@@ -240,6 +243,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 09/12/2026 | Claude | Novos sistemas: eproc do TRF2 (apelação), TRT9, TRT4 e TST pelo robô do PJe-JT (mesmo login nacional); ponte do escritório liberada para esses sites; termômetro mostra esses tribunais como ligáveis |
 | 09/12/2026 | Claude | Falha interna do tribunal no login (ex.: "Stack must not be null") não desliga mais o sistema; só senha recusada de verdade desliga |
 | 28/11/2026 | Claude | Rotina `mni:vigia-ponte`: avisa quando o TJES não pôde ser lido porque o computador do escritório estava desligado e roda a recuperação quando ele volta; uma rodada do MNI por vez |
 | 28/11/2026 | Claude | MNI: guarda quem juntou cada documento (`juntado_por`) e reconhece a Dra. pelo CPF de quem juntou (o TJES não manda assinatura) |

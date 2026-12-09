@@ -25,7 +25,6 @@ import { Http, Navegador, criarNavegador } from './navegador';
 import { codigoTotp } from './totp';
 
 export const BASE_TRT17 = 'https://pje.trt17.jus.br';
-const API = `${BASE_TRT17}/pje-comum-api/api`;
 const TAMANHO_PAGINA = 100;
 const MAX_PAGINAS = 20;
 
@@ -85,8 +84,16 @@ const linhas = (r: any): any[] => (Array.isArray(r) ? r : Array.isArray(r?.resul
 
 const pedeCodigo = (html: string) => /kc-otp-login-form|name="(otp|totp)"/i.test(html);
 
-export function criarClientePjeJt(opts: { grau: 'primeirograu' | 'segundograu'; http: Http; agora?: () => number }): ClientePjeJt {
+export function criarClientePjeJt(opts: {
+  grau: 'primeirograu' | 'segundograu' | 'tst'; http: Http; agora?: () => number;
+  /** Site do tribunal (desde 09/12/2026 também TRT9, TRT4 e TST; mesmo login nacional). */
+  base?: string; tribunal?: string;
+}): ClientePjeJt {
   const agora = opts.agora ?? (() => Date.now());
+  const BASE = opts.base ?? BASE_TRT17;
+  const HOST = new URL(BASE).hostname;
+  const API = `${BASE}/pje-comum-api/api`;
+  const TRIB = opts.tribunal ?? 'TRT17';
   let nav: Navegador | null = null;
   let usuario: number | null = null;
   let logado: string | null = null; // CPF da sessão aberta
@@ -97,9 +104,9 @@ export function criarClientePjeJt(opts: { grau: 'primeirograu' | 'segundograu'; 
     if (logado === cred.cpf && nav && usuario) return;
     nav = criarNavegador(opts.http);
     acervo = null;
-    const inicio = await nav.ir(`${BASE_TRT17}/${opts.grau}/authenticateSSO.seam`);
+    const inicio = await nav.ir(`${BASE}/${opts.grau}/authenticateSSO.seam`);
     const form = lerFormulario(inicio.corpo);
-    if (!form) throw new ErroRespostaMni(`O site do TRT17 não mostrou a tela de login esperada (HTTP ${inicio.status}). O site pode ter mudado.`);
+    if (!form) throw new ErroRespostaMni(`O site do ${TRIB} não mostrou a tela de login esperada (HTTP ${inicio.status}). O site pode ter mudado.`);
     const campos = { ...form.campos, username: cred.cpf, password: cred.senha };
     const depoisDaSenha = await nav.ir(form.acao, {
       metodo: 'POST',
@@ -109,10 +116,10 @@ export function criarClientePjeJt(opts: { grau: 'primeirograu' | 'segundograu'; 
     let fim = depoisDaSenha;
     if (pedeCodigo(fim.corpo)) {
       if (!cred.totp) {
-        throw new ErroLoginMni('o login do TRT17 pediu o código do autenticador (2 fatores). Cadastre também a "chave do autenticador" nesta tela para o CRM gerar o código; o CRM parou de tentar.');
+        throw new ErroLoginMni(`o login do ${TRIB} pediu o código do autenticador (2 fatores). Cadastre também a "chave do autenticador" nesta tela para o CRM gerar o código; o CRM parou de tentar.`);
       }
       const formOtp = lerFormulario(fim.corpo, 'kc-otp-login-form');
-      if (!formOtp) throw new ErroRespostaMni('O TRT17 pediu o código, mas a tela do código não veio no formato esperado. O site pode ter mudado.');
+      if (!formOtp) throw new ErroRespostaMni(`O ${TRIB} pediu o código, mas a tela do código não veio no formato esperado. O site pode ter mudado.`);
       fim = await nav.ir(formOtp.acao, {
         metodo: 'POST',
         corpo: new URLSearchParams({ ...formOtp.campos, otp: codigoTotp(cred.totp, agora()) }).toString(),
@@ -120,40 +127,40 @@ export function criarClientePjeJt(opts: { grau: 'primeirograu' | 'segundograu'; 
       });
       if (pedeCodigo(fim.corpo)) {
         const erro = textoDoErro(fim.corpo);
-        throw new ErroLoginMni(`o TRT17 recusou o código do autenticador${erro ? ` (${erro})` : ''}. Confira a chave cadastrada; o CRM parou de tentar.`);
+        throw new ErroLoginMni(`o ${TRIB} recusou o código do autenticador${erro ? ` (${erro})` : ''}. Confira a chave cadastrada; o CRM parou de tentar.`);
       }
     }
-    if (new URL(fim.url).hostname !== new URL(BASE_TRT17).hostname) {
+    if (new URL(fim.url).hostname !== HOST) {
       const erro = textoDoErro(fim.corpo);
-      if (erro || lerFormulario(fim.corpo)) throw new ErroLoginMni(erro ? `o TRT17 respondeu: ${erro}` : 'usuário ou senha não aceitos pelo TRT17');
-      throw new ErroLoginMni('o login do TRT17 pediu uma ação no site (por exemplo, trocar a senha ou aceitar um termo). Entre uma vez pelo navegador e tente de novo.');
+      if (erro || lerFormulario(fim.corpo)) throw new ErroLoginMni(erro ? `o ${TRIB} respondeu: ${erro}` : `usuário ou senha não aceitos pelo ${TRIB}`);
+      throw new ErroLoginMni(`o login do ${TRIB} pediu uma ação no site (por exemplo, trocar a senha ou aceitar um termo). Entre uma vez pelo navegador e tente de novo.`);
     }
-    let token = nav.cookie('pje.trt17.jus.br', 'access_token');
+    let token = nav.cookie(HOST, 'access_token');
     if (!token) {
       // O site novo (pjekz) às vezes só entrega a chave ao ser aberto.
-      await nav.ir(`${BASE_TRT17}/pjekz/`).catch(() => null);
-      token = nav.cookie('pje.trt17.jus.br', 'access_token');
+      await nav.ir(`${BASE}/pjekz/`).catch(() => null);
+      token = nav.cookie(HOST, 'access_token');
     }
     nav.nomesDosCookies().forEach((n) => formato.add(`cookie:${n}`));
     usuario = token ? idDoUsuario(token) : null;
-    if (!usuario) throw new ErroRespostaMni('O login foi aceito, mas o site do TRT17 não entregou a chave de acesso esperada. O site pode ter mudado.');
+    if (!usuario) throw new ErroRespostaMni(`O login foi aceito, mas o site do ${TRIB} não entregou a chave de acesso esperada. O site pode ter mudado.`);
     logado = cred.cpf;
   }
 
   async function api(caminho: string): Promise<any> {
-    if (!nav) throw new ErroRespostaMni('Sem sessão no TRT17.');
-    const xsrf = nav.cookie('pje.trt17.jus.br', 'Xsrf-Token') || nav.cookie('pje.trt17.jus.br', 'XSRF-TOKEN') || '';
+    if (!nav) throw new ErroRespostaMni(`Sem sessão no ${TRIB}.`);
+    const xsrf = nav.cookie(HOST, 'Xsrf-Token') || nav.cookie(HOST, 'XSRF-TOKEN') || '';
     const r = await nav.ir(`${API}${caminho}`, { cabecalhos: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf }, maxRedirecionamentos: 2 });
     const rota = caminho.split('?')[0].replace(/\d+/g, ':n');
-    if (r.status === 401 || r.status === 403) { logado = null; throw new ErroRespostaMni(`O TRT17 recusou a consulta (HTTP ${r.status}).`); }
-    if (r.status !== 200) throw new ErroRespostaMni(`O TRT17 respondeu HTTP ${r.status}.`);
+    if (r.status === 401 || r.status === 403) { logado = null; throw new ErroRespostaMni(`O ${TRIB} recusou a consulta (HTTP ${r.status}).`); }
+    if (r.status !== 200) throw new ErroRespostaMni(`O ${TRIB} respondeu HTTP ${r.status}.`);
     try {
       const j = JSON.parse(r.corpo);
       const amostra = linhas(j)[0] ?? j;
       formato.add(`${rota}:${Array.isArray(j) ? 'lista' : 'objeto'}:${amostra && typeof amostra === 'object' ? Object.keys(amostra).slice(0, 25).join(',') : typeof amostra}`);
       return j;
     } catch {
-      throw new ErroRespostaMni('O TRT17 devolveu uma resposta que não é JSON. O site pode ter mudado.');
+      throw new ErroRespostaMni(`O ${TRIB} devolveu uma resposta que não é JSON. O site pode ter mudado.`);
     }
   }
 
@@ -222,7 +229,7 @@ export function criarClientePjeJt(opts: { grau: 'primeirograu' | 'segundograu'; 
       await entrar(cred);
       const numero = soDigitos(numeroProcesso);
       const id = await idDoProcesso(numero);
-      if (!id) throw new ErroRespostaMni('Processo não está no painel da Dra. neste grau do TRT17.');
+      if (!id) throw new ErroRespostaMni(`Processo não está no painel da Dra. neste grau do ${TRIB}.`);
       const q = 'somenteDocumentosAssinados=false&buscarMovimentos=true&buscarDocumentos=false';
       const itens = linhas(await api(`/processos/id/${id}/timeline?${q}`));
       const movimentos: MovimentoMni[] = itens

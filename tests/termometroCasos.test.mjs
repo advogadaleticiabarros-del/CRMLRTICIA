@@ -17,7 +17,11 @@ test('sistema pelo número: TJES 1º e 2º grau, eproc, TRT17 e de fora', () => 
   assert.equal(sistemaDoProcesso(JFES).id, 'eproc_jfes');
   assert.equal(sistemaDoProcesso(TRT17).id, 'trt17_pje1g'); // pelo site, desde 18/11/2026
   assert.equal(sistemaDoProcesso(TRT17).ligavel, true);
-  assert.equal(sistemaDoProcesso(TRT9).nome, 'TRT da 9ª Região');
+  // 09/12/2026: TRT9, TRT4 e TRF2 (apelação) também ligáveis.
+  assert.deepEqual(sistemaDoProcesso(TRT9), { id: 'trt9_pje1g', nome: 'TRT9 (PR) — PJe-JT 1º grau (site)', ligavel: true });
+  assert.equal(sistemaDoProcesso('0000001-11.2026.5.04.0541').id, 'trt4_pje1g');
+  assert.equal(sistemaDoProcesso('5000001-11.2026.4.02.0000').id, 'eproc_trf2');
+  assert.equal(sistemaDoProcesso('0000001-11.2026.5.03.0001').ligavel, false, 'TRT3 continua sem ligação');
   assert.equal(sistemaDoProcesso(TJMG).nome, 'Tribunal de Justiça (fora do ES, código 13)');
   assert.equal(sistemaDoProcesso('123').id, 'sem_numero');
 });

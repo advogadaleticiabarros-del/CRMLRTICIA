@@ -112,7 +112,10 @@ test('cliente MNI funciona pela ponte (login recusado continua sendo login recus
 
 test('TJES e TRT17 passam pelo escritório; eproc continua direto da VPS', () => {
   const via = Object.fromEntries(sis.SISTEMAS_MNI.map((s) => [s.id, !!s.viaEscritorio]));
-  assert.deepEqual(via, { tjes_pje1g: true, tjes_pje2g: true, trt17_pje1g: true, trt17_pje2g: true, eproc_jfes: false });
+  assert.deepEqual(via, {
+    tjes_pje1g: true, tjes_pje2g: true, trt17_pje1g: true, trt17_pje2g: true, eproc_jfes: false,
+    eproc_trf2: false, trt9_pje1g: true, trt9_pje2g: true, trt4_pje1g: true, trt4_pje2g: true, tst_pje: true,
+  });
 });
 
 // ── Programa do computador do escritório ───────────────────────────────────
@@ -177,6 +180,12 @@ test('escritório só abre o site do TRT17 e o login nacional; POST só no envio
   assert.equal(ok('http://pje.trt17.jus.br/primeirograu/x'), false);
   assert.equal(ok('https://pje.trt17.jus.br.evil.com/primeirograu/x'), false);
   assert.equal(ok('https://pje.trt3.jus.br/primeirograu/x'), false);
+  // 09/12/2026: TRT9, TRT4 e TST (processos da Dra.), só leitura como o TRT17.
+  assert.equal(ok('https://pje.trt9.jus.br/primeirograu/authenticateSSO.seam'), true);
+  assert.equal(ok('https://pje.trt4.jus.br/segundograu/authenticateSSO.seam'), true);
+  assert.equal(ok('https://pje.tst.jus.br/tst/authenticateSSO.seam'), true);
+  assert.equal(ok('https://pje.tst.jus.br/pje-comum-api/api/paineladvogado/1/processos'), true);
+  assert.equal(ok('https://pje.trt9.jus.br/pje-comum-api/api/processos/id/1/documentos', 'POST'), false);
   assert.equal(ok('https://sso.cloud.pje.jus.br/auth/realms/outro/x'), false);
   assert.equal(ok('https://pje.trt17.jus.br/primeirograu/../outra/x'), false);
 });

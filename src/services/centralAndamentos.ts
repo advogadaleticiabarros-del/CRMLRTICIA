@@ -42,6 +42,9 @@ export function nomeDaFonte(source: string | null): string {
   if (s === 'mni_tjes_pje1g') return 'PJe TJES';
   if (s === 'mni_tjes_pje2g') return 'PJe TJES 2º grau';
   if (s === 'mni_eproc_jfes') return 'eproc JFES';
+  if (s === 'mni_eproc_trf2') return 'eproc TRF2';
+  const jt = s.match(/^mni_(trt\d+|tst)_pje(1g|2g)?$/);
+  if (jt) return `PJe ${jt[1].toUpperCase()}${jt[2] === '2g' ? ' 2º grau' : ''}`;
   if (s.startsWith('mni_')) return 'Tribunal (MNI)';
   if (s.startsWith('djen')) return 'DJEN';
   if (s === 'email_monitoramento') return 'E-mail';

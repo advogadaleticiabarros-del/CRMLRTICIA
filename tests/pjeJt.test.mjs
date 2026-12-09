@@ -30,12 +30,13 @@ function formLogin(extra = '') {
 function siteFalso(opts = {}) {
   const log = [];
   const grau = opts.grau || 'primeirograu';
+  const site = opts.pje || PJE;
   const http = async (p) => {
     log.push(p);
     const u = new URL(p.url);
     const ck = p.cabecalhos.Cookie || p.cabecalhos.cookie || '';
     const json = (obj, status = 200) => ({ status, corpo: JSON.stringify(obj), cabecalhos: { 'content-type': 'application/json' } });
-    if (u.host === 'pje.trt17.jus.br' && u.pathname === `/${grau}/authenticateSSO.seam` && !u.searchParams.get('code')) {
+    if (u.host === new URL(site).host && u.pathname === `/${grau}/authenticateSSO.seam` && !u.searchParams.get('code')) {
       return { status: 302, corpo: '', cabecalhos: { location: `${KC}/protocol/openid-connect/auth?client_id=pje-trt17-1g&state=s1` } };
     }
     if (u.host === 'sso.cloud.pje.jus.br' && u.pathname.endsWith('/openid-connect/auth')) {
@@ -47,7 +48,7 @@ function siteFalso(opts = {}) {
       if (f.get('otp') !== codigoTotp(CHAVE_TOTP, AGORA)) {
         return { status: 200, corpo: '<span id="input-error">Código inválido.</span><form id="kc-otp-login-form" action="x"><input name="otp"></form>', cabecalhos: {} };
       }
-      return { status: 302, corpo: '', cabecalhos: { location: `${PJE}/${grau}/authenticateSSO.seam?state=s1&code=c1` } };
+      return { status: 302, corpo: '', cabecalhos: { location: `${site}/${grau}/authenticateSSO.seam?state=s1&code=c1` } };
     }
     if (u.host === 'sso.cloud.pje.jus.br' && u.pathname.endsWith('/login-actions/authenticate')) {
       assert.equal(p.metodo, 'POST');
@@ -61,7 +62,7 @@ function siteFalso(opts = {}) {
       if (f.get('username') !== CRED.cpf || f.get('password') !== CRED.senha) {
         return { status: 200, corpo: formLogin('<span id="input-error" class="kc-feedback-text">Usuário ou senha inválidos.</span>'), cabecalhos: {} };
       }
-      return { status: 302, corpo: '', cabecalhos: { location: `${PJE}/${grau}/authenticateSSO.seam?state=s1&code=c1` } };
+      return { status: 302, corpo: '', cabecalhos: { location: `${site}/${grau}/authenticateSSO.seam?state=s1&code=c1` } };
     }
     if (u.pathname === `/${grau}/authenticateSSO.seam` && u.searchParams.get('code') === 'c1') {
       const cookies = [`JSESSIONID=j1; Path=/${grau}; HttpOnly`];
@@ -185,6 +186,20 @@ test('2º grau usa o endereço do 2º grau', async () => {
   const cli = criarClientePjeJt({ grau: 'segundograu', http });
   await cli.entrar(CRED);
   assert.ok(log[0].url.startsWith(`${PJE}/segundograu/authenticateSSO.seam`));
+});
+
+test('outros tribunais do trabalho (TRT9, TRT4, TST): mesmo robô, endereço e nome do tribunal (09/12/2026)', async () => {
+  const TRT9 = 'https://pje.trt9.jus.br';
+  const { http, log } = siteFalso({ pje: TRT9 });
+  const cli = criarClientePjeJt({ base: TRT9, tribunal: 'TRT9', grau: 'primeirograu', http });
+  const p = await cli.consultarProcesso(CRED, NUM_DIG);
+  assert.equal(p.movimentos.length, 2);
+  assert.ok(log[0].url.startsWith(`${TRT9}/primeirograu/authenticateSSO.seam`));
+  assert.ok(log.filter((x) => x.url.includes('/pje-comum-api/')).every((x) => x.url.startsWith(`${TRT9}/pje-comum-api/api/`)), 'API do próprio tribunal');
+  assert.equal(log.some((x) => new URL(x.url).host === 'pje.trt17.jus.br'), false, 'nada vai para o site do TRT17');
+  // TST: grau "tst" e mensagens com o nome do tribunal.
+  const tst = criarClientePjeJt({ base: 'https://pje.tst.jus.br', tribunal: 'TST', grau: 'tst', http: async () => ({ status: 403, corpo: '', cabecalhos: {} }) });
+  await assert.rejects(() => tst.entrar(CRED), (e) => e.name === 'ErroRespostaMni' && /TST/.test(e.message) && !/TRT17/.test(e.message));
 });
 
 test('data do PJe vira horário local do tribunal (AAAA-MM-DDThh:mm:ss)', () => {

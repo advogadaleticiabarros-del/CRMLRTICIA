@@ -62,6 +62,9 @@ test('tipo do andamento: IA manda; senão título; senão texto', () => {
 test('nome da fonte', () => {
   assert.equal(nomeDaFonte('mni_tjes_pje1g'), 'PJe TJES');
   assert.equal(nomeDaFonte('mni_eproc_jfes'), 'eproc JFES');
+  assert.equal(nomeDaFonte('mni_eproc_trf2'), 'eproc TRF2');
+  assert.equal(nomeDaFonte('mni_trt9_pje2g'), 'PJe TRT9 2º grau');
+  assert.equal(nomeDaFonte('mni_tst_pje'), 'PJe TST');
   assert.equal(nomeDaFonte('djen_oab'), 'DJEN');
   assert.equal(nomeDaFonte('api_publica_tjes'), 'DataJud');
   assert.equal(nomeDaFonte('email_monitoramento'), 'E-mail');

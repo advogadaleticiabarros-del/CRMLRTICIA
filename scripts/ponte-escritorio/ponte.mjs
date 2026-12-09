@@ -40,7 +40,7 @@ export function urlPermitida(url) {
 }
 
 /**
- * Site do TRT17 (robô do PJe-JT): só estes começos de endereço. POST só no
+ * Sites do PJe-JT (TRT17, TRT9, TRT4, TST): só estes começos de endereço. POST só no
  * envio do formulário de login da plataforma nacional.
  */
 const SITE_GET = [
@@ -49,6 +49,21 @@ const SITE_GET = [
   'https://pje.trt17.jus.br/pjekz/',
   'https://pje.trt17.jus.br/pje-comum-api/api/',
   'https://pje.trt17.jus.br/pje-seguranca/api/',
+  // 09/12/2026: TRT9, TRT4 e TST (processos da Dra.), mesmo login nacional.
+  'https://pje.trt9.jus.br/primeirograu/',
+  'https://pje.trt9.jus.br/segundograu/',
+  'https://pje.trt9.jus.br/pjekz/',
+  'https://pje.trt9.jus.br/pje-comum-api/api/',
+  'https://pje.trt9.jus.br/pje-seguranca/api/',
+  'https://pje.trt4.jus.br/primeirograu/',
+  'https://pje.trt4.jus.br/segundograu/',
+  'https://pje.trt4.jus.br/pjekz/',
+  'https://pje.trt4.jus.br/pje-comum-api/api/',
+  'https://pje.trt4.jus.br/pje-seguranca/api/',
+  'https://pje.tst.jus.br/tst/',
+  'https://pje.tst.jus.br/pjekz/',
+  'https://pje.tst.jus.br/pje-comum-api/api/',
+  'https://pje.tst.jus.br/pje-seguranca/api/',
   'https://sso.cloud.pje.jus.br/auth/realms/pje/',
 ];
 const SITE_POST = ['https://sso.cloud.pje.jus.br/auth/realms/pje/login-actions/'];

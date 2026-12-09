@@ -404,10 +404,15 @@ Nunca editar uma entrada antiga pra "consertar" — se uma decisão mudou, adici
 - [Repasses e parcerias](09-repasses.md)
 - [Dativo](05-dativo.md)
 
+## 09/12/2026 — Todos os tribunais: reaproveitar o robô do PJe-JT, sem credenciamento em cada TRT
+
+Pedido da Jessica: "ligue tudo, eu preciso de todos os tribunais". A Dra. tem processos no TRT9, TRT4 e TST, além do TRT17. O MNI da Justiça do Trabalho exige credenciamento em cada tribunal (o do TRT17 ainda não saiu). Todos os TRTs e o TST usam o mesmo site PJe-JT e o **mesmo login nacional** (PDPJ, `sso.cloud.pje.jus.br`), conferido em 09/12: só muda o endereço. Por isso o robô do TRT17 virou genérico (endereço e sigla por sistema), com os mesmos riscos já aceitos pela Dra. em 18/11. A ponte do escritório só libera os sites desses tribunais (lista fechada; TRT3 e outros continuam barrados). O TST atende qualquer número trabalhista porque o recurso de revista mantém o número do TRT de origem. TRF2 (apelação federal) entrou pelo MNI oficial, idêntico ao da JFES. TJPR (Projudi) e TJMG criminal ficaram de fora: sem ligação oficial aberta, seguem pelo DJEN.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 09/12/2026 | Claude | Todos os tribunais: robô do PJe-JT reaproveitado em vez de pedir credenciamento a cada TRT |
 | 23/11/2026 | Claude | Sessão por token_version; CSP mínima e aceite de termos exigido no servidor |
 | 18/11/2026 | Claude | Temperatura por regra sobre as decisões; partes do tribunal em tabela própria; DataJud com cota por rodada |
 | 18/11/2026 | Claude | CRM gera o código do autenticador do TRT17 |

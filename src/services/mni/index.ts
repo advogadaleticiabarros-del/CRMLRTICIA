@@ -24,7 +24,7 @@ import { ponteEscritorio } from './ponteEscritorio';
  */
 const clienteDo = (s: SistemaMni, timeoutMs?: number): ClienteMni =>
   s.pjeJt
-    ? criarClientePjeJt({ grau: s.pjeJt, http: (p) => ponteEscritorio.requisitar(p) })
+    ? criarClientePjeJt({ grau: s.pjeJt, base: new URL(s.url).origin, tribunal: s.tribunal, http: (p) => ponteEscritorio.requisitar(p) })
     : criarClienteMni({ url: s.url, timeoutMs, fetch: s.viaEscritorio ? ponteEscritorio.fetch : undefined });
 
 const paraDataSql = (iso: string | null) => (iso ? iso.replace('T', ' ').slice(0, 19) : null);

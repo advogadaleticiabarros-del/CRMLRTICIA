@@ -5208,7 +5208,7 @@ async function loadMniPanel() {
     const erro = s.ultimo_erro ? ` · <span style="color:var(--red)">última tentativa falhou: ${esc(s.ultimo_erro)}</span>` : '';
     return `<span style="color:var(--green, #1f7a4d);font-weight:600">Ligado</span> · última consulta ok: ${dt(s.ultimo_ok_em)} · ${s.avisos_pendentes} intimação(ões) pendente(s)${erro}`;
   };
-  // TJES e TRT17 bloqueiam o servidor do CRM: a consulta sai pelo computador do escritório.
+  // TJES e os sites do PJe-JT bloqueiam o servidor do CRM: a consulta sai pelo computador do escritório.
   const ponte = (s) => {
     if (!s.via_escritorio) return '';
     const estado = s.ponte_conectada
@@ -5234,7 +5234,7 @@ async function loadMniPanel() {
           ${s.pelo_site ? `<label style="display:block;margin-top:8px">Chave do autenticador (2 fatores)<input name="chave" type="password" autocomplete="off" spellcheck="false" placeholder="texto longo que aparece junto do QR code" /></label>
           <p class="sub" style="font-size:12px;margin:4px 0">Não é o código de 6 dígitos: é a chave do QR code. Para obter, na conta do PJe (PDPJ) configure o autenticador de novo e, na tela do QR code, peça para ver a chave em texto. Leia o QR com o celular <strong>e</strong> cole a chave aqui: os dois geram o mesmo código. Fica guardada criptografada; com ela o CRM entra sozinho.</p>` : ''}
           ${s.pelo_site
-            ? '<p class="sub" style="font-size:12px;margin:6px 0">Mesmo CPF e senha do site do PJe do TRT17 (login da plataforma nacional, PDPJ). O robô entra no site como a Dra. e só lê: não abre intimação, não assina e não envia nada. Se o site pedir código no celular, ele para e avisa. Confira antes: o teste conta como uma tentativa de login.</p>'
+            ? '<p class="sub" style="font-size:12px;margin:6px 0">Mesmo CPF, senha e chave do autenticador do PJe da Justiça do Trabalho (login da plataforma nacional, PDPJ): servem igual no TRT17, TRT9, TRT4 e TST. O robô entra no site como a Dra. e só lê: não abre intimação, não assina e não envia nada. Se o site pedir código no celular, ele para e avisa. Confira antes: o teste conta como uma tentativa de login.</p>'
             : '<p class="sub" style="font-size:12px;margin:6px 0">Cada sistema tem a sua senha (a do 1º grau pode não servir no 2º grau). Confira antes: o teste conta como uma tentativa de login.</p>'}
           <button class="btn-gold btn-sm" type="submit">Testar e salvar</button>
           <button class="btn-sm mni-cancelar" type="button">Cancelar</button>
