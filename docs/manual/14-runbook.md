@@ -1147,6 +1147,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - `SELECT ref, fonte, created_at FROM documento_leituras ORDER BY id DESC LIMIT 40` mostra transcrições chegando uma a uma;
   - a segunda geração dos mesmos documentos é rápida, porque as transcrições ficam guardadas pelo conteúdo.
 
+## Incidente: TJES desligado sozinho, sem andamentos de 29/11 a 09/12 (09/12/2026)
+
+- **Sintoma:** nada novo do TJES (1º grau, Turma Recursal) na Caixa de entrada desde 28/11; em Configurações → Ligação com os tribunais o TJES aparecia desligado, com o erro "Erro ao realizar login via MNI. Stack must not be null". A Dra. percebeu como "não recebo nada do 2º grau, em recurso".
+- **Causa raiz:** essa mensagem é uma falha interna do servidor do PJe, não senha errada. Mas `ehRecusaDeLogin` (`src/services/mni/cliente.ts`) tratava como recusa qualquer mensagem com a palavra "login", e a rodada desliga o sistema (`ativo = 0`) para não bloquear a senha. Agravante: o DataJud, a outra fonte, está com o TJES parado desde 20/07/2026 e sobrecarregado (429), então nada chegou por fonte nenhuma, só o DJEN.
+- **Correção:** falha interna do tribunal (`must not be null`, `NullPointer`, `Internal Server Error`, `erro interno`, `timeout`) não é recusa de login: registra o erro e tenta de novo na próxima rodada. Recusas de verdade (`loginFailed`, senha, bloqueada, não cadastrado, inválido) continuam desligando. Teste em `tests/mniTribunais.test.mjs`. Credencial religada no banco depois do deploy.
+- **Como reconhecer de novo:** sistema desligado em Ligação com os tribunais com mensagem que não fala de senha nem usuário. Conferir `SELECT sistema, ativo, ultimo_erro, ultimo_erro_em FROM mni_credenciais`; se for falha interna, religar (`UPDATE mni_credenciais SET ativo = 1 WHERE sistema = ...`) e acompanhar a próxima rodada (7h10, 11h10, 15h10, 19h10). Recurso (Turma Recursal e 2º grau) do TJES só chega com o login do **PJe 2º grau** (`tjes_pje2g`) salvo, que é outra senha.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1163,6 +1170,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 09/12/2026 | Claude | Incidente: TJES desligado sozinho por falha interna do PJe confundida com senha recusada |
 | 30/11/2026 | Claude | Incidente: geração da peça parada ~20 min na leitura (PDFs transcritos um por vez; agora 4 ao mesmo tempo) |
 | 29/11/2026 | Claude | Incidente: login no computador não ficava (aba antiga apagava a sessão nova) |
 | 28/11/2026 | Claude | Incidente: TJES sem leitura por um dia inteiro (computador do escritório desligado), sem aviso |

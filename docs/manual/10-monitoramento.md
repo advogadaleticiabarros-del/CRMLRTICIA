@@ -41,7 +41,7 @@ Pedido da Dra.: "melhorar o monitoramento, sem custo". O DataJud e o DJEN chegam
 
 **Só leitura, por construção:** o módulo (`src/services/mni/`) só conhece `consultarAvisosPendentes` e `consultarProcesso` (sem documentos). Não tem `consultarTeorComunicacao` nem `confirmarRecebimento` (abrir a intimação pelo sistema pode dar ciência e começar o prazo) nem `entregarManifestacaoProcessual` (protocolo). O teste `tests/mniTribunais.test.mjs` trava isso.
 
-**Senha:** CPF e senha de cada sistema ficam criptografados em `mni_credenciais` (cada sistema tem a sua senha: a do 1º grau do TJES não serve no 2º grau). O login é testado **uma vez** antes de salvar. Se o tribunal recusar o login numa rodada, o CRM **desliga aquele sistema na hora** e avisa os admins, sem insistir (o TRE-ES, por exemplo, bloqueia a senha depois de erros). O CPF que o tribunal repete nas mensagens de erro é mascarado antes de ir para banco, sino ou log.
+**Senha:** CPF e senha de cada sistema ficam criptografados em `mni_credenciais` (cada sistema tem a sua senha: a do 1º grau do TJES não serve no 2º grau). O login é testado **uma vez** antes de salvar. Se o tribunal recusar o login numa rodada, o CRM **desliga aquele sistema na hora** e avisa os admins, sem insistir (o TRE-ES, por exemplo, bloqueia a senha depois de erros). O CPF que o tribunal repete nas mensagens de erro é mascarado antes de ir para banco, sino ou log. **Falha interna do tribunal não desliga (desde 09/12/2026):** mensagens como "Erro ao realizar login via MNI. Stack must not be null", NullPointer, erro interno ou timeout são do servidor do tribunal, não da senha; a rodada registra o erro e tenta de novo na próxima.
 
 **Sem duplicar:** movimentação do MNI é tratada como a do DataJud (só o nome do andamento): gera **alerta**, nunca prazo presumido. Na primeira consulta de um processo, só entra o que for mais novo que a última movimentação já registrada (o histórico já veio pelo DataJud/DJEN). Mesmo dia + mesmo nome de andamento já registrado não entra de novo, nos dois sentidos (MNI depois do DataJud e DataJud depois do MNI).
 
@@ -240,6 +240,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 09/12/2026 | Claude | Falha interna do tribunal no login (ex.: "Stack must not be null") não desliga mais o sistema; só senha recusada de verdade desliga |
 | 28/11/2026 | Claude | Rotina `mni:vigia-ponte`: avisa quando o TJES não pôde ser lido porque o computador do escritório estava desligado e roda a recuperação quando ele volta; uma rodada do MNI por vez |
 | 28/11/2026 | Claude | MNI: guarda quem juntou cada documento (`juntado_por`) e reconhece a Dra. pelo CPF de quem juntou (o TJES não manda assinatura) |
 | 28/11/2026 | Claude | MNI: lista de documentos das petições recentes (tipo, descrição, se assinou a Dra.; nunca o conteúdo), em `mni_documentos`, base da baixa automática de prazos |

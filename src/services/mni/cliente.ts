@@ -207,9 +207,18 @@ export function mascararCpf(texto: string): string {
   return String(texto || '').replace(/(?<!\d)(\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?!\d)/g, '***.***.***-**');
 }
 
+/**
+ * Falha interna do servidor do tribunal durante o login (ex.: TJES em 29/11/2026,
+ * "Erro ao realizar login via MNI. Stack must not be null"). Não é senha errada:
+ * a rodada registra o erro e tenta de novo na próxima, sem desligar o sistema.
+ */
+const FALHA_INTERNA_DO_TRIBUNAL = /must not be null|nullpointer|internal server error|erro interno|timed? ?out|tempo limite/i;
+
 /** Mensagens de login recusado vistas nos tribunais (PJe e eproc). */
 export function ehRecusaDeLogin(mensagem: string): boolean {
-  return /login|senha|autentica|n[ãa]o est[áa] corretamente cadastrado|bloquead|usu[áa]rio inv[áa]lido/i.test(mensagem || '');
+  const m = mensagem || '';
+  if (FALHA_INTERNA_DO_TRIBUNAL.test(m) && !/loginFailed|senha|bloquead|cadastrado|inv[áa]lid/i.test(m)) return false;
+  return /login|senha|autentica|n[ãa]o est[áa] corretamente cadastrado|bloquead|usu[áa]rio inv[áa]lido/i.test(m);
 }
 
 export function lerAvisos(xml: string): AvisoMni[] {

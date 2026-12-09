@@ -144,6 +144,23 @@ test('login recusado: as mensagens reais dos tribunais viram ErroLoginMni', () =
   assert.doesNotThrow(() => cli.verificarResposta(envelope('<r><sucesso>false</sucesso><mensagem>Processo não encontrado</mensagem></r>')));
 });
 
+test('falha interna do PJe na hora do login NÃO desliga o tribunal (TJES, 29/11/2026)', () => {
+  // Mensagem real do TJES: erro interno do servidor deles, não senha errada.
+  // Antes, a palavra "login" bastava para o CRM desligar o TJES por 10 dias.
+  const internas = [
+    'Erro ao realizar login via MNI. Stack must not be null',
+    'Erro ao realizar login via MNI. java.lang.NullPointerException',
+    'Erro ao realizar login via MNI. Internal Server Error',
+  ];
+  for (const m of internas) {
+    assert.equal(cli.ehRecusaDeLogin(m), false, m);
+    assert.doesNotThrow(() => cli.verificarResposta(envelope(`<r><sucesso>false</sucesso><mensagem>${m}</mensagem></r>`)), m);
+  }
+  // As recusas reais continuam recusas.
+  assert.equal(cli.ehRecusaDeLogin('Erro ao realizar login via MNI. exception invoking: loginFailed'), true);
+  assert.equal(cli.ehRecusaDeLogin('Erro ao realizar login via MNI. A senha foi bloqueada.'), true);
+});
+
 test('HTTP 403 (tribunal exige credenciamento) não é tratado como senha errada', async () => {
   const c = cli.criarClienteMni({ url: 'x', fetch: async () => ({ status: 403, text: async () => 'Forbidden' }) });
   await assert.rejects(() => c.avisosPendentes({ cpf: '1', senha: '2' }), (e) => e.name === 'ErroRespostaMni');
