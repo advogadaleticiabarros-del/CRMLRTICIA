@@ -1,7 +1,7 @@
 {
   "name": "crm-juridico-desktop",
   "productName": "CRM Jurídico",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "CRM Jurídico para Windows: janela própria, ícone perto do relógio e a ponte do TJES.",
   "author": "Orbit Desenvolvimento",
@@ -20,9 +20,23 @@
   "build": {
     "appId": "br.com.orbit.crmjuridico",
     "productName": "CRM Jurídico",
-    "directories": { "output": "dist", "buildResources": "icones" },
-    "files": ["main.js", "regras.js", "ponte/**", "recursos/**", "icones/icon.ico", "package.json"],
-    "win": { "target": "nsis", "icon": "icones/icon.ico" },
+    "directories": {
+      "output": "dist",
+      "buildResources": "icones"
+    },
+    "files": [
+      "main.js",
+      "regras.js",
+      "ponte/**",
+      "recursos/**",
+      "icones/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icones/icon.ico",
+      "artifactName": "CRM-Juridico-Instalador-${version}.${ext}"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -30,7 +44,17 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "CRM Jurídico",
-      "language": "1046"
+      "uninstallDisplayName": "CRM Jurídico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "language": "1046",
+      "license": "instalador/termos.txt",
+      "include": "instalador/instalador.nsh",
+      "installerSidebar": "instalador/lateral.bmp",
+      "uninstallerSidebar": "instalador/lateral.bmp",
+      "installerHeader": "instalador/topo.bmp",
+      "installerIcon": "icones/icon.ico",
+      "uninstallerIcon": "icones/icon.ico"
     }
   }
 }

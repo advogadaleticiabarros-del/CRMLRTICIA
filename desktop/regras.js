@@ -28,6 +28,28 @@ export function podeAbrirFora(url) {
 /** Permissões que a página do CRM pode pedir ao Windows. */
 export const PERMISSOES_LIBERADAS = new Set(['notifications', 'clipboard-sanitized-write', 'clipboard-read', 'fullscreen']);
 
+/**
+ * Pedido de permissão da página (setPermissionRequestHandler). Além da lista acima,
+ * o microfone é liberado para o assistente de voz (09/12/2026), mas só áudio e só
+ * vindo do CRM. Câmera, localização e arquivos continuam negados.
+ */
+export function permitir(permissao, detalhes, crm = CRM_PADRAO) {
+  const origem = detalhes?.requestingUrl;
+  if (!origem || !dentroDoCrm(origem, crm)) return false;
+  if (permissao === 'media') {
+    const tipos = Array.isArray(detalhes.mediaTypes) ? detalhes.mediaTypes : [];
+    return tipos.length > 0 && tipos.every((t) => t === 'audio');
+  }
+  return PERMISSOES_LIBERADAS.has(permissao);
+}
+
+/** Conferência síncrona de permissão (setPermissionCheckHandler), com a mesma regra. */
+export function conferirPermissao(permissao, origem, detalhes, crm = CRM_PADRAO) {
+  if (!origem || !dentroDoCrm(origem, crm)) return false;
+  if (permissao === 'media') return detalhes?.mediaType === 'audio';
+  return PERMISSOES_LIBERADAS.has(permissao);
+}
+
 export function textoDaPonte(estado) {
   return ({
     conectada: 'Ponte do TJES: conectada',

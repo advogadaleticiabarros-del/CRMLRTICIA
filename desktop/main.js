@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { CRM_PADRAO, dentroDoCrm, podeAbrirFora, PERMISSOES_LIBERADAS, textoDaPonte, lerPreferencias } from './regras.js';
+import { CRM_PADRAO, dentroDoCrm, podeAbrirFora, permitir, conferirPermissao, textoDaPonte, lerPreferencias } from './regras.js';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const CRM = process.env.CRM_URL || CRM_PADRAO;
@@ -136,8 +136,10 @@ function desligarPonte() {
 app.whenReady().then(async () => {
   lerPrefs();
   aplicarInicioComWindows();
-  // A página do CRM só ganha as permissões da lista (notificações, área de transferência).
-  session.defaultSession.setPermissionRequestHandler((_wc, permissao, responder) => responder(PERMISSOES_LIBERADAS.has(permissao)));
+  // A página do CRM só ganha as permissões da lista (notificações, área de transferência)
+  // e o microfone para o assistente de voz. Câmera, localização e arquivos, nunca.
+  session.defaultSession.setPermissionRequestHandler((_wc, permissao, responder, detalhes) => responder(permitir(permissao, detalhes, CRM)));
+  session.defaultSession.setPermissionCheckHandler((_wc, permissao, origem, detalhes) => conferirPermissao(permissao, origem, detalhes, CRM));
   criarJanela();
   montarBandeja();
   if (prefs.ponteAtiva) await ligarPonte();
