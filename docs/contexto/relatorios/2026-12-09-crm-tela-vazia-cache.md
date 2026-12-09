@@ -8,7 +8,10 @@ Jessica: "não estou conseguindo acessar o CRM desse computador, navegador nem i
 - No `access.log`, deste IP só chegavam a ponte e o `curl`; nenhum pedido do navegador ou do programa.
 - Num Chrome limpo, a tela de login aparecia e os pedidos chegavam. Então o problema estava nos dados guardados no computador.
 - No programa, a página não respondia nem à pausa do depurador, e não havia processo de página. O log mostrou: `Terminating render process for bad Mojo message ... blink.mojom.CacheStorageCache` e `Renderer process crashed`.
-- Causa: a cópia do site guardada pelo service worker (`public/sw.js`) na Cache Storage estava corrompida. Causa de fundo provável: disco C: com 3,9 GB livres de 474 GB, além de duas cópias do programa no mesmo perfil durante os testes da tarefa anterior.
+- Causa: a cópia do site que o service worker (`public/sw.js`) gravava na Cache Storage. Mesmo com a pasta limpa, o service worker antigo recriou a cópia e a página caiu de novo em cerca de 1 minuto. A falha vem da própria gravação (`cache.put`), não de um arquivo velho. O disco C:, com 3,9 GB livres de 474 GB, pode ter contribuído.
+
+## Verificado depois do deploy
+- O programa trocou sozinho para o `sw.js` v4 e apagou a cópia (CacheStorage de 3,3 MB para 5 KB, `caches.keys()` vazio). A página caiu uma última vez na troca. Reaberta, ficou de pé, logada, sem nenhuma queda em mais de 1 minuto.
 
 ## Feito
 - Programa: a pasta `%APPDATA%\CRM Jurídico\Service Worker` foi movida para um backup em `%TEMP%\crm-sw-backup-*`. Ele voltou a abrir já logado.
