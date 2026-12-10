@@ -1335,7 +1335,14 @@ function router() {
   page.innerHTML = '<div class="spinner"></div>';
   const fn = ROUTES[route] || ROUTES[allowed[0]];
   // Só escreve o erro se ainda estivermos na mesma rota (evita atropelar a tela nova)
-  fn(page).then(() => { if (token === routeToken) adicionarAjuda(page, route); })
+  fn(page).then(() => {
+    if (token !== routeToken) return;
+    adicionarAjuda(page, route);
+    // Endereço direto de um processo (botão "Abrir o processo" do relatório de
+    // intimações, 10/12/2026): "#monitor?processo=123" abre o detalhe por cima da tela.
+    const procLink = Number(hashParam('processo'));
+    if (procLink > 0) processDetail(procLink, () => {}).catch((e) => toast(e.message || 'Processo não encontrado', 'error'));
+  })
     .catch((err) => { if (token === routeToken) page.innerHTML = `<div class="empty">${err.message}</div>`; });
 }
 

@@ -408,10 +408,24 @@ Nunca editar uma entrada antiga pra "consertar" — se uma decisão mudou, adici
 
 Pedido da Jessica: "ligue tudo, eu preciso de todos os tribunais". A Dra. tem processos no TRT9, TRT4 e TST, além do TRT17. O MNI da Justiça do Trabalho exige credenciamento em cada tribunal (o do TRT17 ainda não saiu). Todos os TRTs e o TST usam o mesmo site PJe-JT e o **mesmo login nacional** (PDPJ, `sso.cloud.pje.jus.br`), conferido em 09/12: só muda o endereço. Por isso o robô do TRT17 virou genérico (endereço e sigla por sistema), com os mesmos riscos já aceitos pela Dra. em 18/11. A ponte do escritório só libera os sites desses tribunais (lista fechada; TRT3 e outros continuam barrados). O TST atende qualquer número trabalhista porque o recurso de revista mantém o número do TRT de origem. TRF2 (apelação federal) entrou pelo MNI oficial, idêntico ao da JFES. TJPR (Projudi) e TJMG criminal ficaram de fora: sem ligação oficial aberta, seguem pelo DJEN.
 
+## 10/12/2026 — Busca pelo nome não cadastra processo sozinha
+
+A busca no DJEN pelo nome da Dra. (com variações de grafia) existe para pegar publicação com a OAB errada ou sem OAB.
+- **Processo que já está no CRM:** a publicação entra como as da OAB, marcada "achada pelo nome".
+- **Processo que não está no CRM:** não é cadastrado sozinho. Vai para `djen_achados_nome` e sai no relatório diário para conferir, porque pode ser de uma homônima.
+
+A regra do nome é rigorosa:
+- primeiro e último nome iguais, aceitando uma letra trocada;
+- nomes do meio só se forem os dela;
+- OAB do ES ou sem OAB.
+
+Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. Nos dados reais de 30 dias, nenhuma passou no filtro. Cadastrar processo de outra pessoa seria pior do que pedir uma conferência.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Busca pelo nome não cadastra processo fora do CRM: vai para conferência |
 | 09/12/2026 | Claude | Todos os tribunais: robô do PJe-JT reaproveitado em vez de pedir credenciamento a cada TRT |
 | 23/11/2026 | Claude | Sessão por token_version; CSP mínima e aceite de termos exigido no servidor |
 | 18/11/2026 | Claude | Temperatura por regra sobre as decisões; partes do tribunal em tabela própria; DataJud com cota por rodada |

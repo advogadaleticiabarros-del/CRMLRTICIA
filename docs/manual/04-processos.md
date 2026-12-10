@@ -65,6 +65,9 @@ Todo dia às **7h25**, depois da busca no DJEN das 7h, rotina `intimacoes:relato
   - **Faltam N dias corridos** em cada data limite e audiência, contados do dia do relatório.
   - Cada audiência diz se **já está na agenda do CRM** (`audiencias_detectadas`) ou pede para conferir.
   - Linha de critério e período (OAB e datas de disponibilização), avisando que publicação já enviada não se repete.
+  - Botão **"Abrir o processo no CRM"** em cada publicação. Leva a `/#monitor?processo=ID`, endereço direto que abre o detalhe do processo; pede login se precisar.
+  - Publicação achada pelo nome vem com "Achada pelo nome: confira".
+  - Seção **"Com o nome da Dra., sem a OAB dela"** para os processos fora do CRM achados pelo nome. Ver [Monitoramento](10-monitoramento.md#busca-pelo-nome-da-advogada-desde-10122026).
   - Audiência na coluna "Data limite" do quadro, no PDF e no WhatsApp (bloco 🗓️ AUDIÊNCIAS); sai do bloco "sem prazo" para não repetir.
 - **WhatsApp** da Dra. e da Jessica: versão curta, com os prazos e as datas primeiro. Nunca vai para cliente.
 - Cada relatório traz só o que entrou depois do anterior (`relatorio_intimacoes_envios`).
@@ -247,6 +250,7 @@ Em *Prazos & Tarefas*, o botão **Aguardando terceiro** marca a tarefa como trav
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Relatório: botão "Abrir o processo no CRM" (endereço direto `#monitor?processo=ID`), publicações achadas pelo nome e seção para conferir |
 | 10/12/2026 | Claude | Relatório de intimações: resumo do dia (prazos por data e audiências), "faltam N dias", audiência "já na agenda", critério/período; e-mail "nenhuma publicação nova" em dia útil |
 | 04/12/2026 | Claude | Aba Andamentos → Partes contrárias: ranking por grupo econômico, decisões a favor/contra, taxa de êxito, valor em causa, áreas, tipos, juízos e lista dos processos. CRM completado com os 160 processos da OAB da Dra. (consulta nacional do CNJ): 5 cadastrados, classe/assuntos/órgão em 154, partes em 68 |
 | 28/11/2026 | Claude | Dra. Paula: petição juntada pela Dra. no TJES (pelo MNI) no dia do movimento passa a ser prova de cumprimento |

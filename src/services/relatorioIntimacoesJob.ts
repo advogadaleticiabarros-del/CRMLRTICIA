@@ -11,7 +11,7 @@ import { sendEmail } from './EmailService';
 import { sendText } from './uazapiInstance';
 import { interpretarMovimentacao } from './aiAssistant';
 import { analisarPrazoIntimacao } from './prazoIntimacao';
-import { avisaDiaSemPublicacao, montarRelatorio, pdfRelatorio, pdfRecorte, polosDasPartes, motivoFalhaEmail, type ItemRelatorio, type RelatorioIntimacoes } from './relatorioIntimacoes';
+import { avisaDiaSemPublicacao, montarRelatorio, pdfRelatorio, pdfRecorte, polosDasPartes, motivoFalhaEmail, type ItemRelatorio, type RelatorioIntimacoes, type ParaConferir } from './relatorioIntimacoes';
 
 /** Mesmos números que recebem os avisos de prazo (monitoringService). */
 const EQUIPE_WHATSAPP = ['5544991011402', '5527988798093'];
@@ -40,7 +40,7 @@ async function oabPrincipal(): Promise<string> {
  */
 export async function coletarItens(opts: { desdeMovementId: number | null; dias: number; resumirComIa?: boolean }): Promise<{ itens: ItemRelatorio[]; ultimoId: number | null }> {
   const [rows] = await db.query(
-    `SELECT pm.id, pm.movement_date, pm.title, pm.description, pm.movement_metadata, pm.ai_summary,
+    `SELECT pm.id, pm.process_id, pm.movement_date, pm.title, pm.description, pm.movement_metadata, pm.ai_summary,
             lp.process_number, lp.court, c.name AS client_name
        FROM process_movements pm
        JOIN legal_processes lp ON lp.id = pm.process_id
@@ -69,6 +69,7 @@ export async function coletarItens(opts: { desdeMovementId: number | null; dias:
       movementId: r.id, numero: r.process_number, tribunal: r.court || null, orgao: meta.orgao || null,
       classe: meta.classe || null, tipo: meta.tipoComunicacao || r.title || null,
       poloAtivo: polos.ativo, poloPassivo: polos.passivo, cliente: r.client_name || null, link: meta.link || null,
+      processId: r.process_id ?? null, achadoPorNome: meta.achado_por_nome || null,
       texto: r.description || r.title || '', resumo,
       analise: analisarPrazoIntimacao({
         numeroProcesso: r.process_number, tribunal: r.court, orgao: meta.orgao, classe: meta.classe,
@@ -87,10 +88,25 @@ export async function coletarItens(opts: { desdeMovementId: number | null; dias:
   return { itens, ultimoId: rows.length ? rows[rows.length - 1].id : null };
 }
 
+const URL_CRM = process.env.APP_URL || 'https://crm.advogadaleticiabarros.com.br';
+
+/** Publicações com o nome da Dra. sem a OAB dela, em processo fora do CRM, ainda não relatadas. */
+async function paraConferirPendentes(): Promise<Array<ParaConferir & { id: number }>> {
+  const [rows] = await db.query(
+    `SELECT id, process_number, tribunal, orgao, tipo, disponibilizacao, advogado, motivo, link
+       FROM djen_achados_nome WHERE relatado_em IS NULL ORDER BY id LIMIT 50`
+  ).catch(() => [[]]) as any;
+  return (rows as any[]).map((r) => ({
+    id: r.id, numero: r.process_number, tribunal: r.tribunal, orgao: r.orgao, tipo: r.tipo,
+    disponibilizacao: r.disponibilizacao ? new Date(r.disponibilizacao).toISOString().slice(0, 10) : null,
+    advogado: r.advogado, motivo: r.motivo, link: r.link,
+  }));
+}
+
 /** Prévia sem enviar e sem mexer no corte (rota do admin). */
 export async function previaRelatorio(dias = 1): Promise<RelatorioIntimacoes> {
   const { itens } = await coletarItens({ desdeMovementId: null, dias, resumirComIa: false });
-  return montarRelatorio(itens, { oab: await oabPrincipal(), dataReferencia: hojeSP() });
+  return montarRelatorio(itens, { oab: await oabPrincipal(), dataReferencia: hojeSP(), urlCrm: URL_CRM, paraConferir: await paraConferirPendentes() });
 }
 
 export interface ResultadoEnvio { publicacoes: number; prazos: number; emails: number; whatsapp: boolean; emailMotivo?: string | null; pulado?: string }
@@ -99,10 +115,11 @@ export async function enviarRelatorioIntimacoes(opts: { dias?: number; mesmoSemN
   const corte = await ultimoRelatado();
   const { itens, ultimoId } = await coletarItens({ desdeMovementId: corte, dias: opts.dias ?? (corte ? 7 : 1), resumirComIa: true });
   // Dia útil sem publicação: só o e-mail "nada encontrado" (sem WhatsApp, para não fazer barulho).
-  const soAvisoVazio = !itens.length && !opts.mesmoSemNovas;
+  const paraConferir = await paraConferirPendentes();
+  const soAvisoVazio = !itens.length && !paraConferir.length && !opts.mesmoSemNovas;
   if (soAvisoVazio && !avisaDiaSemPublicacao(hojeSP())) return { publicacoes: 0, prazos: 0, emails: 0, whatsapp: false, pulado: 'nenhuma publicação nova' };
 
-  const rel = montarRelatorio(itens, { oab: await oabPrincipal(), dataReferencia: hojeSP() });
+  const rel = montarRelatorio(itens, { oab: await oabPrincipal(), dataReferencia: hojeSP(), urlCrm: URL_CRM, paraConferir });
   const sufixo = `${rel.oab.replace('/', '-')}_${rel.dataReferencia}`;
   const anexos = itens.length ? [
     { filename: `Relatorio_${sufixo}.pdf`, content: await pdfRelatorio(rel), contentType: 'application/pdf' },
@@ -130,6 +147,9 @@ export async function enviarRelatorioIntimacoes(opts: { dias?: number; mesmoSemN
     if (await sendText(n, textoWhats, 'Automático — relatório de intimações').catch(() => false)) whatsapp = true;
   }
 
+  if (paraConferir.length && (emails || whatsapp)) {
+    await db.query('UPDATE djen_achados_nome SET relatado_em = NOW() WHERE id IN (?)', [paraConferir.map((c) => c.id)]);
+  }
   if (ultimoId && (emails || whatsapp)) {
     await db.query(
       'INSERT INTO relatorio_intimacoes_envios (ate_movement_id, publicacoes, prazos, email_ok, whatsapp_ok) VALUES (?, ?, ?, ?, ?)',

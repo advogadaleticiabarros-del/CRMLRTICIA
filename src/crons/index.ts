@@ -528,6 +528,16 @@ export function startCronJobs() {
     runJob('monitoramento:descoberta-oab', () => runDiscoveryJob());
   }, { timezone: 'America/Sao_Paulo' });
 
+  // ── busca no DJEN pelo NOME da advogada (10/12/2026): 10 min depois da
+  // busca pela OAB, pega publicação com OAB errada ou sem OAB. Processo do
+  // CRM recebe a publicação; fora do CRM vai para conferência (relatório).
+  cron.schedule('10 7,13,19 * * *', () => {
+    runJob('monitoramento:busca-por-nome', async () => {
+      const { buscarPublicacoesPorNomeNoBanco } = await import('../services/buscaPorNomeJob');
+      return await buscarPublicacoesPorNomeNoBanco();
+    });
+  }, { timezone: 'America/Sao_Paulo' });
+
   // ── relatório diário de intimações (13/11/2026): depois da busca das 7h,
   // e-mail (PDF, planilha e recorte) + WhatsApp da equipe com o prazo e a data
   // limite de cada publicação nova. Dia útil sem publicação: só e-mail "nada encontrado".

@@ -109,3 +109,26 @@ test('período consultado e critério aparecem no e-mail', () => {
   assert.match(r.html, /Critério: OAB 39948\/ES/);
   assert.match(r.html, /Publicações já enviadas em relatórios anteriores não se repetem/);
 });
+
+test('botão "Abrir o processo no CRM" leva ao endereço direto do processo', () => {
+  const comId = itens.map((i, k) => ({ ...i, processId: 40 + k }));
+  const r = montarRelatorio(comId, { oab: '39948/ES', dataReferencia: '2026-11-13', urlCrm: 'https://crm.exemplo.com.br' });
+  assert.match(r.html, /href="https:\/\/crm\.exemplo\.com\.br\/#monitor\?processo=40"/);
+  assert.match(r.html, /Abrir o processo no CRM/);
+});
+
+test('publicação achada pelo nome vem marcada para conferir', () => {
+  const r = montarRelatorio([{ ...itens[0], achadoPorNome: 'nome da Dra. sem número de OAB' }], { oab: '39948/ES', dataReferencia: '2026-11-13' });
+  assert.match(r.html, /Achada pelo nome: nome da Dra\. sem número de OAB/);
+  assert.match(r.texto, /achada pelo nome/i);
+});
+
+test('publicações com o nome da Dra. em processo fora do CRM saem numa seção para conferir', () => {
+  const paraConferir = [{ numero: '0800000-00.2026.8.08.0001', tribunal: 'TJES', orgao: '1ª Vara Cível', tipo: 'Intimação', disponibilizacao: '2026-11-13',
+    advogado: 'LETICIA E BARROS', motivo: 'nome da Dra. sem número de OAB', link: 'https://exemplo.jus.br/x' }];
+  const r = montarRelatorio([], { oab: '39948/ES', dataReferencia: '2026-11-13', paraConferir });
+  assert.match(r.html, /Com o nome da Dra\., sem a OAB dela/);
+  assert.match(r.html, /0800000-00\.2026\.8\.08\.0001/);
+  assert.match(r.texto, /CONFERIR/);
+  assert.match(r.assunto, /1 para conferir/);
+});

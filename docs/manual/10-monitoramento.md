@@ -162,6 +162,21 @@ O TRT17 recusa a ligação direta (MNI) sem credenciamento (HTTP 403). Sem pedir
 
 Quando uma rotina que usa o Google (e-mail dos tribunais, Agenda, Gmail da parceria) falha por autorização cancelada, `src/services/avisoConexaoGoogle.ts` (chamado pelo `runJob`) manda ao WhatsApp pessoal do escritório e ao sino o que parou e onde reconectar, **no máximo 1 vez a cada 24 horas** (marca: notificação `conexao_google_caiu`). Antes o aviso ia só para o sino e passou 12 dias sem ser visto.
 
+## Busca pelo nome da advogada (desde 10/12/2026)
+
+Além da busca pela OAB, o CRM pesquisa o DJEN pelo **nome** da advogada, para pegar publicação com a **OAB digitada errada ou sem OAB**.
+- **Quando:** rotina `monitoramento:busca-por-nome`, às 7h10, 13h10 e 19h10, 10 minutos depois da busca pela OAB.
+- **O que pesquisa:** três consultas por advogado cadastrado em `lawyers` ("Leticia Elias Barros", "Leticia Barros", "Elias Barros"), dos últimos 7 dias. Usa a mesma rotina da OAB, com as mesmas proteções contra bloqueio.
+- **O que aceita:** só publicação que **não** traz a OAB dela e em que algum advogado:
+  - tem o primeiro e o último nome iguais aos dela, aceitando uma letra trocada ("Leticya", "Baros");
+  - não tem nome do meio que não seja dela ("E." de Elias vale);
+  - tem OAB do ES ou não tem OAB.
+
+  Homônimas de outros estados ficam de fora. Teste com 30 dias reais: 830 publicações lidas, 0 aceitas; numa simulação de OAB digitada errada, 3 de 3 aceitas.
+- **Processo que já está no CRM:** a publicação entra normalmente (prazo, audiência, relatório), com `achado_por_nome` na movimentação e o aviso "Achada pelo nome: confira" no relatório.
+- **Processo fora do CRM:** **não é cadastrado sozinho**, porque pode ser homônima. Vai para `djen_achados_nome` (migration 198), avisa no sino e sai no relatório diário, na seção "Com o nome da Dra., sem a OAB dela". Depois de relatada, não se repete.
+- **Código:** `src/services/buscaPorNome.ts` (regras), `buscaPorNomeJob.ts` (rotina com dependências injetadas) e `fetchDjenByNome` em `djen.ts`. Testes: `tests/buscaPorNome.test.mjs`.
+
 ## Audiência na agenda sozinha (desde 17/11/2026)
 
 Toda movimentação nova passa por `src/services/audienciaDetectada.ts`. Se o texto marca audiência com **data e hora no futuro** ("designo audiência de conciliação para 10/12/2026, às 14h00"), o CRM lança na agenda da Dra. (tipo audiência, 1 hora, com o processo, o local ou o link da sala virtual e o trecho) e no Google Agenda se estiver conectado, e avisa no sino. Sem hora, com data passada, "realizada" ou "cancelada" (sem redesignação) não lança. Não duplica: a mesma movimentação só uma vez (`audiencias_detectadas`), o mesmo processo e horário vindos de outra fonte reaproveitam o evento, e audiência já na agenda (mesmo cliente/caso e horário) não ganha cópia. Na Caixa de entrada, a movimentação mostra "Na agenda: dd/mm às hh".
@@ -245,6 +260,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Busca no DJEN pelo nome da advogada, com variações de grafia (7h10, 13h10, 19h10); processo fora do CRM vai para conferência |
 | 10/12/2026 | Claude | Varredura diária (6h50) das publicações antigas com audiência futura ainda fora da agenda; audiência híbrida reconhecida |
 | 09/12/2026 | Claude | Novos sistemas: eproc do TRF2 (apelação), TRT9, TRT4 e TST pelo robô do PJe-JT (mesmo login nacional); ponte do escritório liberada para esses sites; termômetro mostra esses tribunais como ligáveis |
 | 09/12/2026 | Claude | Falha interna do tribunal no login (ex.: "Stack must not be null") não desliga mais o sistema; só senha recusada de verdade desliga |

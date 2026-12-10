@@ -35,6 +35,16 @@ export interface ItemRelatorio {
   analise: AnalisePrazo;
   /** Audiência desta publicação já registrada na agenda do CRM (audiencias_detectadas). */
   audienciaNaAgenda?: boolean;
+  /** Processo no CRM: o e-mail ganha o botão "Abrir o processo no CRM". */
+  processId?: number | null;
+  /** Veio só pela busca do nome (OAB errada ou sem OAB): o motivo, para conferir. */
+  achadoPorNome?: string | null;
+}
+
+/** Publicação com o nome da Dra., sem a OAB dela, em processo que não está no CRM (djen_achados_nome). */
+export interface ParaConferir {
+  numero: string; tribunal: string | null; orgao: string | null; tipo: string | null;
+  disponibilizacao: string | null; advogado: string; motivo: string; link: string | null;
 }
 
 export interface RelatorioIntimacoes {
@@ -112,7 +122,9 @@ function csvCampo(v: unknown): string {
   return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; dataReferencia: string }): RelatorioIntimacoes {
+export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; dataReferencia: string; urlCrm?: string; paraConferir?: ParaConferir[] }): RelatorioIntimacoes {
+  const conferir = opts.paraConferir || [];
+  const urlCrm = (opts.urlCrm || 'https://crm.advogadaleticiabarros.com.br').replace(/\/+$/, '');
   const itens = ordenar(entrada);
   const totais = {
     publicacoes: itens.length,
@@ -125,6 +137,7 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
   const assunto = itens.length
     ? `Intimações de ${dia} (OAB ${opts.oab}): ${totais.publicacoes} publicaç${totais.publicacoes === 1 ? 'ão' : 'ões'}, ${totais.prazos} prazo${totais.prazos === 1 ? '' : 's'}`
     : `Intimações de ${dia} (OAB ${opts.oab}): nenhuma publicação nova`;
+  const assuntoFinal = conferir.length ? `${assunto} · ${conferir.length} para conferir` : assunto;
 
   // Audiência designada no texto (mesma regra que lança na agenda), contada do dia do relatório.
   const refData = new Date(opts.dataReferencia + 'T15:00:00Z');
@@ -133,10 +146,11 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
     .sort((a, b) => audDe.get(a.movementId)!.inicio.localeCompare(audDe.get(b.movementId)!.inicio));
 
   // ── WhatsApp ────────────────────────────────────────────────────────────
+  const pelaNome = (i: ItemRelatorio) => i.achadoPorNome ? ' 🔍 achada pelo nome: confira' : '';
   const bloco = (cat: AnalisePrazo['categoria']) => itens.filter((i) => i.analise.categoria === cat);
   const linhasWpp: string[] = [`📋 *Intimações de ${dia}* (OAB ${opts.oab})`];
   if (!itens.length) {
-    linhasWpp.push('', 'Nenhuma publicação nova no DJEN.');
+    linhasWpp.push('', conferir.length ? 'Nenhuma publicação nova com a OAB da Dra.' : 'Nenhuma publicação nova no DJEN.');
   } else {
     linhasWpp.push(`${totais.publicacoes} publicações · ${totais.processos} processos · ${totais.prazos} prazo(s) · ${totais.revisao} para revisar`);
     if (bloco('prazo').length) {
@@ -146,6 +160,7 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
           `  Proc. ${i.numero} (${[i.tribunal, i.orgao].filter(Boolean).join(' · ')})`,
           `  Data limite *${br(i.analise.termoFinal)}* (${faltam(diasEntre(opts.dataReferencia, i.analise.termoFinal!))}) · protocolar até *${br(i.analise.protocolarAte)}*`);
         for (const a of i.analise.alertas) linhasWpp.push(`  ⚠️ ${a}`);
+        if (i.achadoPorNome) linhasWpp.push(`  🔍 Achada pelo nome (${i.achadoPorNome}): confira`);
       }
     }
     if (audiencias.length) {
@@ -158,14 +173,18 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
     }
     if (bloco('revisao').length) {
       linhasWpp.push('', '🔎 *PARA REVISAR* (prazo não identificável no recorte)');
-      for (const i of bloco('revisao')) linhasWpp.push(`• ${quem(i)} — proc. ${i.numero}`, `  ${i.analise.providencia}`);
+      for (const i of bloco('revisao')) linhasWpp.push(`• ${quem(i)} — proc. ${i.numero}${pelaNome(i)}`, `  ${i.analise.providencia}`);
     }
     const semPrazo = bloco('sem_prazo').filter((i) => !audDe.get(i.movementId)); // audiência já saiu acima
     if (semPrazo.length) {
       linhasWpp.push('', 'ℹ️ *SEM PRAZO* (acompanhar)');
-      for (const i of semPrazo) linhasWpp.push(`• ${quem(i)} — proc. ${i.numero}: ${i.analise.ato}`);
+      for (const i of semPrazo) linhasWpp.push(`• ${quem(i)} — proc. ${i.numero}: ${i.analise.ato}${pelaNome(i)}`);
     }
     linhasWpp.push('', 'Relatório completo (PDF, planilha e recorte) no e-mail. Prazos contados pelo DJEN: confira sempre o inteiro teor.');
+  }
+  if (conferir.length) {
+    linhasWpp.push('', `🔍 *CONFERIR* (nome da Dra. sem a OAB dela, processo fora do CRM)`);
+    for (const c of conferir) linhasWpp.push(`• Proc. ${c.numero} (${[c.tribunal, c.orgao].filter(Boolean).join(' · ')}): ${c.motivo}`);
   }
   const texto = linhasWpp.join('\n');
 
@@ -224,10 +243,11 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
         ${a.protocolarAte ? `<td><div style="font-size:10px;color:#667085;font-weight:700">PROTOCOLAR ATÉ</div><strong style="color:${COR.prazo}">${br(a.protocolarAte)}</strong></td>` : ''}
       </tr></table>
       ${a.termoFinal ? `<div style="margin-top:6px;font-size:12px;color:#475467">${faltam(diasEntre(opts.dataReferencia, a.termoFinal))} (contados de ${dia})</div>` : ''}
+      ${i.achadoPorNome ? `<div style="margin-top:8px;padding:6px 10px;background:#fff6e5;border-radius:6px;font-size:12px;color:#b54708">🔍 Achada pelo nome: ${esc(i.achadoPorNome)}. Confira se a publicação é mesmo da Dra.</div>` : ''}
       ${aud ? `<div style="margin-top:10px;padding:8px 10px;background:#eef4ff;border-radius:6px;font-size:13px;color:#1d4ed8"><strong>Audiência em ${quandoAud(aud)}</strong>${aud.tipo ? ` · ${esc(aud.tipo)}` : ''}${aud.modalidade ? ` · ${aud.modalidade}` : ''} · ${faltam(diasEntre(opts.dataReferencia, aud.inicio.slice(0, 10)))}<br><span style="font-size:12px">${i.audienciaNaAgenda ? '✓ já está na agenda do CRM' : 'Confira se entrou na agenda do CRM.'}</span></div>` : ''}
       ${a.alertas.map((t) => `<div style="margin-top:8px;font-size:12px;color:#b54708">⚠ ${esc(t)}</div>`).join('')}
       <div style="margin-top:8px;font-size:11px;color:#667085;line-height:1.4">${esc(a.explicacao)}</div>
-      ${i.link ? `<div style="margin-top:8px;font-size:12px"><a href="${esc(i.link)}" style="color:${NAVY}">Ver a publicação no tribunal</a></div>` : ''}
+      <div style="margin-top:10px;font-size:12px">${i.processId ? `<a href="${esc(`${urlCrm}/#monitor?processo=${i.processId}`)}" style="display:inline-block;background:${NAVY};color:#fff;text-decoration:none;padding:6px 12px;border-radius:5px;font-weight:700;margin-right:12px">Abrir o processo no CRM</a>` : ''}${i.link ? `<a href="${esc(i.link)}" style="color:${NAVY}">Ver a publicação no tribunal</a>` : ''}</div>
     </div>`;
   }).join('');
   const html = layout(`Intimações de ${dia}`, `
@@ -237,13 +257,18 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
     </tr></table>
     ${itens.length ? '' : `<p style="font-size:14px;color:${NAVY};margin:0 0 14px">Nenhuma publicação nova no DJEN para a OAB ${esc(opts.oab)} desde o último relatório. O CRM continua procurando todos os dias.</p>`}
     ${resumoDia}
+    ${conferir.length ? `<div style="border:1px solid #f5c26b;background:#fffaf0;border-radius:6px;padding:12px 14px;margin:0 0 16px">
+      <div style="font-family:Georgia,serif;font-size:15px;color:#b54708;font-weight:700;margin-bottom:4px">Com o nome da Dra., sem a OAB dela</div>
+      <div style="font-size:12px;color:#667085;margin-bottom:8px">O DJEN trouxe estas publicações pelo nome, com a OAB errada ou sem OAB, em processos que não estão no CRM. Podem ser da Dra. ou de uma homônima: confira antes de cadastrar.</div>
+      ${conferir.map((c) => `<div style="border-top:1px solid #f3e3c3;padding:6px 0;font-size:13px"><span style="font-family:monospace;font-weight:700;color:${NAVY}">${esc(c.numero)}</span> · ${esc([c.tribunal, c.orgao].filter(Boolean).join(' · '))}${c.disponibilizacao ? ` · ${br(c.disponibilizacao)}` : ''}<br><span style="color:#475467">${esc(c.tipo || 'Publicação')} · ${esc(c.advogado)}: ${esc(c.motivo)}</span>${c.link ? ` · <a href="${esc(c.link)}" style="color:${NAVY}">ver no tribunal</a>` : ''}</div>`).join('')}
+    </div>` : ''}
     ${quadro}
     ${itens.length ? `<h2 style="font-family:Georgia,serif;font-size:16px;color:${NAVY};margin:6px 0 10px">Análise de cada publicação</h2>${cards}` : ''}
     ${itens.length ? `<p style="font-size:12px;color:#667085">Anexos: relatório em PDF, planilha (CSV) para o Excel e recorte com o inteiro teor.</p>` : ''}
     <p style="font-size:11px;color:#9a9284;border-top:1px solid #eee;padding-top:10px">Data limite pela regra legal: publicação no 1º dia útil após a disponibilização no DJEN e contagem a partir do dia útil seguinte (Lei 11.419/2006, art. 4º; CPC, art. 224). "Protocolar até" é um dia útil antes, por segurança. Feriados municipais e suspensões do tribunal não entram na conta: confira sempre o inteiro teor e o calendário do tribunal.</p>
     <p style="font-size:11px;color:${GOLD}">Os prazos são calculados por regra fixa do CRM, não pela IA.</p>`);
 
-  return { assunto, dataReferencia: opts.dataReferencia, oab: opts.oab, itens, totais, html, texto, csv };
+  return { assunto: assuntoFinal, dataReferencia: opts.dataReferencia, oab: opts.oab, itens, totais, html, texto, csv };
 }
 
 // ── PDF ───────────────────────────────────────────────────────────────────

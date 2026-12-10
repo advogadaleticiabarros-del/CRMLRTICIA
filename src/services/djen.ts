@@ -51,6 +51,10 @@ export interface DjenPublication {
   link: string | null;
   parties: DjenParty[];     // destinatarios (partes representadas)
   adv_count: number;        // nº de advogados destinatários (1 = advogada é a única)
+  /** Advogados destinatários (nome, OAB, UF) — base da busca pelo nome. */
+  advogados?: Array<{ nome: string; oab: string; uf: string }>;
+  /** Preenchido quando veio só pela busca do nome: o motivo ("nome da Dra. sem número de OAB"). */
+  achado_por_nome?: string;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -86,7 +90,21 @@ export async function fetchDjenByOAB(
   const num = onlyDigits(oabNumber);
   const uf = (oabUf || 'ES').toUpperCase();
   if (!num) return { publications: [], blocked: false };
+  return fetchDjen(`numeroOab=${num}&ufOab=${uf}`, opts);
+}
 
+/**
+ * Busca pelo NOME do advogado (10/12/2026). O DJEN compara o trecho do nome
+ * (sem acento e sem diferenciar maiúsculas); o filtro fino de variação de
+ * grafia e de homônimas fica em `buscaPorNome.ts`.
+ */
+export async function fetchDjenByNome(nome: string, opts: { maxPages?: number; sinceDays?: number } = {}): Promise<DjenFetchResult> {
+  const termo = String(nome || '').trim();
+  if (!termo) return { publications: [], blocked: false };
+  return fetchDjen(`nomeAdvogado=${encodeURIComponent(termo)}`, opts);
+}
+
+async function fetchDjen(filtro: string, opts: { maxPages?: number; sinceDays?: number }): Promise<DjenFetchResult> {
   const itens = 100;
   const maxPages = opts.maxPages ?? 10; // até ~1000 publicações
   const out: DjenPublication[] = [];
@@ -99,7 +117,7 @@ export async function fetchDjenByOAB(
   }
 
   for (let pagina = 1; pagina <= maxPages; pagina++) {
-    const url = `${DJEN_BASE}/api/v1/comunicacao?pagina=${pagina}&itensPorPagina=${itens}&numeroOab=${num}&ufOab=${uf}${dateParams}`;
+    const url = `${DJEN_BASE}/api/v1/comunicacao?pagina=${pagina}&itensPorPagina=${itens}&${filtro}${dateParams}`;
     let data: any = null;
     let pageBlocked = false;
 
@@ -167,6 +185,9 @@ export function normalizeDjenItems(items: any[]): DjenPublication[] {
       link: it.link || null,
       parties: parties.filter((p) => p.nome),
       adv_count: advCount,
+      advogados: (it.destinatarioadvogados || []).map((d: any) => d?.advogado || d || {})
+        .map((a: any) => ({ nome: String(a.nome || ''), oab: String(a.numero_oab || ''), uf: String(a.uf_oab || '') }))
+        .filter((a: any) => a.nome),
     });
   }
   return out;
@@ -248,7 +269,7 @@ export function groupPublicationsByProcess(pubs: DjenPublication[]): DjenProcess
       movement_type: isIntimacao ? 'intimacao' : 'publicacao',
       djen_id: p.id || null,
       is_deadline_trigger: isIntimacao,
-      metadata: { tipoComunicacao: p.type, link: p.link, orgao: p.orgao, classe: p.classe, parties: p.parties, adv_count: p.adv_count, disponibilizacao_date: p.date },
+      metadata: { tipoComunicacao: p.type, link: p.link, orgao: p.orgao, classe: p.classe, parties: p.parties, adv_count: p.adv_count, disponibilizacao_date: p.date, ...(p.achado_por_nome ? { achado_por_nome: p.achado_por_nome } : {}) },
     });
     if (p.date && (!proc.last_date || p.date > proc.last_date)) proc.last_date = p.date;
     for (const pt of p.parties || []) {
