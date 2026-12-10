@@ -51,3 +51,28 @@ test('"presencial" perto da audiência vence menção solta a videoconferência 
   const tele = extrairAudiencia('Designo audiência telepresencial para 15/12/2026 às 10h.', AGORA);
   assert.equal(tele.modalidade, 'virtual');
 });
+
+test('audiência em formato de ficha ("data: 22/02/2027 hora: 16:00") e "comparecer à audiência no dia"', () => {
+  const a = extrairAudiencia('4. LOCAL, DATA E HORA: a) Ficam intimadas as partes para a seguinte audiência: TIPO: Conciliação SALA: Audiências - 4º JEC Cariacica DATA: 22/02/2027 HORA: 16:00', AGORA);
+  assert.equal(a?.inicio, '2027-02-22T16:00');
+  const b = extrairAudiencia('Cite-se a parte requerida para comparecer à audiência de conciliação no dia 11/02/2027, às 15:40 horas, a ser realizada no formato híbrido (virtual/presencial).', AGORA);
+  assert.equal(b?.inicio, '2027-02-11T15:40');
+  assert.equal(b?.modalidade, 'híbrida');
+});
+
+test('"híbrida" num aviso geral do texto não muda a audiência marcada na sala do fórum', () => {
+  const a = extrairAudiencia('Ficam intimadas as partes para a seguinte audiência: TIPO: Conciliação SALA: Audiências - 4º JEC DATA: 22/02/2027 HORA: 16:00 no endereço Rua Meridional, 1000. ' + 'x '.repeat(200) + 'O mero pedido de link para que a audiência ocorra de forma virtual ou híbrida não constitui adesão ao Juízo 100% Digital.', AGORA);
+  assert.equal(a.inicio, '2027-02-22T16:00');
+  assert.notEqual(a.modalidade, 'híbrida');
+});
+
+test('audiência numa sala do fórum é presencial, mesmo com aviso sobre videoconferência no fim', () => {
+  const a = extrairAudiencia('Ficam intimadas as partes para a seguinte audiência: TIPO: Conciliação SALA: Audiências - 4º JEC DATA: 22/02/2027 HORA: 16:00 no endereço Rua Meridional, 1000, Fórum. ' + 'x '.repeat(200) + 'O pedido de link de videoconferência não constitui adesão ao Juízo 100% Digital.', AGORA);
+  assert.equal(a.modalidade, 'presencial');
+});
+
+test('link de validação do documento não torna a audiência virtual nem vira link da sala', () => {
+  const a = extrairAudiencia('Designo audiência de conciliação para 15/12/2026 às 10h. Documento assinado: https://pje.tjes.jus.br/pje/Processo/ConsultaDocumento/listView.seam?x=123', AGORA);
+  assert.equal(a.virtual, false);
+  assert.equal(a.link, null);
+});

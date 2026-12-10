@@ -127,7 +127,7 @@ test('texto que não permite saber o prazo → revisão humana, com o motivo', (
   const a = analisarPrazoIntimacao({ numeroProcesso: '5000001-11.2026.8.08.0024', tipo: 'Intimação', texto: 'Vistos. Intime-se.', disponibilizacao: '2026-11-13' });
   assert.strictEqual(a.categoria, 'revisao');
   assert.strictEqual(a.termoFinal, null);
-  assert.match(a.explicacao, /recorte|inteiro teor/i);
+  assert.match(a.explicacao, /decisão completa/i);
 });
 
 test('recesso (20/12 a 20/01) suspende a contagem', () => {
@@ -135,4 +135,85 @@ test('recesso (20/12 a 20/01) suspende a contagem', () => {
   // publicação 18/12; 19/12 é sábado e de 20/12 a 20/01 está suspenso → 1º dia 21/01/2027
   assert.strictEqual(a.publicacao, '2026-12-18');
   assert.strictEqual(a.inicioContagem, '2027-01-21');
+});
+
+// Prazo escrito dirigido a OUTRA parte não é prazo nosso (10/12/2026: 3 de 7
+// "prazos" do relatório eram o "não havendo resposta em 3 dias, cite-se" do
+// cartório dos Juizados de Cariacica). Frases tiradas de publicações reais.
+const ent = (texto, extra = {}) => ({ numeroProcesso: '5000000-00.2026.8.08.0012', tribunal: 'TJES', orgao: '2º Juizado Especial Cível', classe: 'PROCEDIMENTO DO JUIZADO ESPECIAL CÍVEL', tipo: 'Intimação', texto, disponibilizacao: '2026-12-10', ...extra });
+
+test('"não havendo resposta em 3 dias, cite-se por carta" não é prazo nosso', () => {
+  const a = analisarPrazoIntimacao(ent('DECISÃO. Indefiro a tutela. 1. CITAÇÃO/INTIMAÇÕES: a) Cite-se/intime-se por meio do endereço eletrônico, se informado. Não havendo resposta em 3 dias, cite-se por carta com AR ou mandado. b) Designo audiência de conciliação para 11/02/2027 às 15:40.'));
+  assert.notEqual(a.categoria, 'prazo');
+});
+
+test('prazo dirigido à parte requerida/ré não é nosso', () => {
+  for (const t of [
+    'Cite-se a parte requerida para, no prazo de 15 (quinze) dias úteis, apresentar eventual proposta de acordo.',
+    'Citem-se e intimem-se as partes requeridas para que apresentem contestação por escrito no prazo de 15 dias.',
+    'Intime-se a parte requerida para que, no prazo de 24 (vinte e quatro) horas, proceda com o cumprimento da liminar.',
+    'Intime-se o devedor para, em 15 (quinze) dias, cumprir a decisão.',
+  ]) assert.notEqual(analisarPrazoIntimacao(ent(t)).categoria, 'prazo', t);
+});
+
+test('prazo condicional ("caso não compareça", "em caso de oposição") não é prazo', () => {
+  for (const t of [
+    'Caso a parte autora não compareça à perícia na data agendada, fica desde logo advertida a apresentar justificativa para sua ausência no prazo de cinco dias após a data da perícia.',
+    'Em caso de eventual oposição ao julgamento virtual, as partes deverão se manifestar no prazo de cinco dias.',
+  ]) assert.notEqual(analisarPrazoIntimacao(ent(t)).categoria, 'prazo', t);
+});
+
+test('prazo dirigido à nossa parte ou às partes continua prazo, mesmo depois de um prazo da outra parte', () => {
+  const a = analisarPrazoIntimacao(ent('Não havendo resposta em 3 dias, cite-se por carta. Intime-se a parte autora para apresentar, no prazo de 05 (cinco) dias, comprovante de residência.'));
+  assert.equal(a.categoria, 'prazo'); assert.equal(a.dias, 5);
+  assert.equal(analisarPrazoIntimacao(ent('Intimo as partes para, no prazo comum de 15 dias, se manifestarem sobre o laudo.')).dias, 15);
+  assert.equal(analisarPrazoIntimacao(ent('Defiro o pedido formulado pela autora e concedo o prazo de 10 (dez) dias para apresentar os extratos bancários.')).dias, 10);
+});
+
+test('quando a Dra. defende a ré, o prazo da parte requerida é nosso', () => {
+  const a = analisarPrazoIntimacao(ent('Intime-se a parte requerida para, no prazo de 15 dias, apresentar os documentos.', { nossoPolo: 'passivo' }));
+  assert.equal(a.categoria, 'prazo'); assert.equal(a.dias, 15);
+  const b = analisarPrazoIntimacao(ent('Intime-se a parte autora para, no prazo de 5 dias, emendar a inicial.', { nossoPolo: 'passivo' }));
+  assert.notEqual(b.categoria, 'prazo');
+});
+
+test('prazo sem destinatário claro continua prazo, com aviso para conferir', () => {
+  const a = analisarPrazoIntimacao(ent('Instrua-se com cópia da guia. Prazo de 05 (cinco) dias.'));
+  assert.equal(a.categoria, 'prazo');
+  assert.ok(a.alertas.some((x) => /a quem/i.test(x)), a.alertas.join(' | '));
+});
+
+test('processo suspenso com audiências dispensadas não vira "audiência designada"', () => {
+  const a = analisarPrazoIntimacao({ numeroProcesso: '5000000-00.2026.8.08.0012', tribunal: 'TJES', orgao: '2º Juizado Especial Cível', tipo: 'Intimação',
+    texto: 'DECISÃO. Indefiro a tutela de urgência. Dispenso as audiências anteriormente designadas e determino a suspensão do feito até ulterior decisão do STJ no Tema 1.414.', disponibilizacao: '2026-12-10' });
+  assert.equal(a.categoria, 'sem_prazo');
+  assert.equal(a.ato, 'Processo suspenso');
+});
+
+test('relato de despacho antigo e prazo que só começa "após" outro ato não são prazo desta publicação', () => {
+  const t1 = 'DESPACHO. No id. 110754584 foi proferido despacho determinando a intimação das partes para audiência de conciliação e concedendo prazo de 05 dias para apresentação de comprovante de residência atual. No id. 110860052 foi recebido o comprovante.';
+  assert.notEqual(analisarPrazoIntimacao(ent(t1)).categoria, 'prazo');
+  const t2 = 'Citem-se e intimem-se as partes requeridas para que apresentem contestação por escrito no prazo de 15 dias e, após, intime-se o autor para apresentar réplica em 5 dias.';
+  assert.notEqual(analisarPrazoIntimacao(ent(t2)).categoria, 'prazo');
+});
+
+test('"determino a suspensão deste feito" é processo suspenso', () => {
+  const a = analisarPrazoIntimacao(ent('Indefiro a tutela. Dispenso a realização de audiência. Em cumprimento ao Tema 1.414 do STJ, determino a suspensão deste feito até ulterior decisão.'));
+  assert.equal(a.ato, 'Processo suspenso');
+});
+
+test('audiência já passada não é "audiência designada"', () => {
+  const a = analisarPrazoIntimacao(ent('Defiro em parte. Junte o autor os extratos até a data da audiência designada (09/12/2026), às 14h.', { disponibilizacao: '2026-12-10' }));
+  assert.notEqual(a.ato, 'Audiência designada');
+});
+
+test('processo que continua suspenso não vira réplica por causa da lista de documentos', () => {
+  const a = analisarPrazoIntimacao({ numeroProcesso: '5000000-00.2025.8.08.0012', tribunal: 'TJES', orgao: '3ª Vara Cível', tipo: 'Intimação',
+    texto: 'DECISÃO. Mantenho a decisão de id 94224804, permanecendo o feito suspenso até ulterior deliberação. Diligencie-se. Documentos: 80688865 replica petição (outras) 79873051 contestação.', disponibilizacao: '2026-12-10' });
+  assert.equal(a.ato, 'Processo suspenso');
+});
+
+test('"findo o prazo [do réu], intime-se a autora em 5 dias" não conta desta publicação', () => {
+  const a = analisarPrazoIntimacao(ent('Cite-se a parte requerida para, no prazo de 15 (quinze) dias úteis, apresentar defesa. Findo o prazo, intime-se a parte autora para se manifestar no prazo de 05 (cinco) dias úteis.'));
+  assert.notEqual(a.categoria, 'prazo');
 });

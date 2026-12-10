@@ -16,6 +16,23 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: prazos falsos de "Cumprir / manifestar" (10/12/2026)
+
+**Sintoma:** o relatório de 10/12 dizia 7 prazos, e o Égide, 3. Vários eram de 3 dias, em processos dos Juizados de Cariacica que só tinham audiência marcada. Na lista de prazos da Dra. havia prazos "Cumprir / manifestar" vencendo sem motivo. Um deles estava ao contrário: o prazo da Elizangela, de 5 dias para falar sobre o laudo, estava anotado para 16/02. Os 30 dias eram do INSS.
+
+**Causa:** a regra do "prazo escrito na decisão" (`prazoIntimacao.ts`) pegava o **primeiro** "N dias" do texto, de quem fosse. "Não havendo resposta em 3 dias, cite-se por carta" (rotina do cartório) e "cite-se a requerida para, em 15 dias…" viravam prazo nosso. Também caíam como prazo a réplica que aparecia na lista de documentos de um processo suspenso e o relato de despacho antigo.
+
+**Correção:**
+- Cada "N dias" é lido com a frase antes dele: outra parte, condicional, relato antigo ou "depois de outro ato" não contam (ver [Processos](04-processos.md#prazo-certo-de-cada-intimação-do-djen-desde-13112026)).
+- Processo suspenso vem antes das outras regras.
+- Em produção:
+  - prazos falsos 21, 23, 26 e 27 → cancelados, com o motivo na descrição;
+  - prazo 17 → data corrigida para 07/12/2026;
+  - intimações a confirmar com o mesmo erro → descartadas, com nota.
+- Testes em `tests/prazoIntimacao.test.mjs`, com frases reais.
+
+**Como reconhecer de novo:** prazo "Cumprir / manifestar" em processo que só tem audiência marcada ou citação do réu. Abra a publicação e veja a quem a frase do prazo se dirige. Para conferir em massa, rode a regra atual sobre os `detected_deadlines` dos últimos 45 dias e compare com o `suggested_type`/`suggested_days` gravados.
+
 ## Incidente: CRM com tela vazia no navegador e no programa para Windows (Cache Storage corrompida, 09/12/2026)
 - **Sintoma:** neste computador o CRM não abria nem no Chrome nem no programa instalado. Aparecia o título "CRM Jurídico — Advocacia Letícia Barros" e a tela ficava vazia (escura no programa). No servidor não chegava nenhum pedido do navegador, só os da ponte. Num Chrome limpo (perfil novo) abria normal.
 - **Causa raiz:** o service worker (`public/sw.js`) guardava uma cópia do site na Cache Storage. Com a cópia corrompida, o Chromium derrubava a página a cada abertura. No log do programa (`--enable-logging=stderr`) aparece `Terminating render process for bad Mojo message ... blink.mojom.CacheStorageCache` e `Renderer process crashed`. Não era só arquivo estragado: com a pasta limpa, o service worker antigo recriou a cópia e a página caiu de novo em cerca de 1 minuto. A gravação da cópia (`cache.put`) dispara a falha do Chromium neste computador, que está com o disco C: quase cheio (3,9 GB livres de 474 GB). Com o `sw.js` v4, a cópia foi apagada sozinha (CacheStorage de 3,3 MB para 5 KB). A página caiu uma última vez na troca e, reaberta, ficou de pé sem quedas.
@@ -1197,6 +1214,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Incidente: prazos falsos de "Cumprir / manifestar" (prazo de outra parte lido como nosso); regra corrigida e prazos ajustados |
 | 09/12/2026 | Claude | Incidente: CRM com tela vazia no navegador e no programa (Cache Storage do service worker corrompida; sw.js sem cópia do site) |
 | 09/12/2026 | Claude | Incidente: tela de login piscando (401 de fundo fazia logout; disco do computador cheio) |
 | 10/12/2026 | Claude | Incidente: "TJES perdendo conexão" era o aviso da ponte a cada deploy ou piscada do Wi-Fi; agora só depois de 5 min (programa 0.2.1) |

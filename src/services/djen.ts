@@ -219,7 +219,9 @@ export function escolherCliente(candidatos: Map<string, string>, polos: Map<stri
 
 /** Heurística: nome de pessoa jurídica? (para definir tipo PF/PJ do cliente). */
 export function isCompanyName(name: string): boolean {
-  return /\b(LTDA|S\.?A\.?|EIRELI|EPP|MEI|ME|SOCIEDADE|ASSOCIA|COOPERATIVA|INSTITUTO|FUNDA[CÇ][AÃ]O|BANCO|SEGUR|COM[EÉ]RCIO|COMERCIO|IND[UÚ]STRIA|INDUSTRIA|SERVI[CÇ]OS|TECNOLOGIA|TELECOM|ENERGIA|CONSTRU|TRANSPORTE|EMPREEND|PARTICIPA[CÇ])/i.test(name || '');
+  // Siglas curtas só como palavra inteira (10/12/2026): antes "SANTOS" casava com S.A.,
+  // "MENDES"/"MELO" com ME e "MEIRELES" com MEI, e pessoa virava empresa.
+  return /\b(LTDA|S\.?\/?A|EIRELI|EPP|MEI|ME)\b|\b(SOCIEDADE|ASSOCIA|COOPERATIVA|INSTITUTO|FUNDA[CÇ][AÃ]O|BANCO|SEGUR|COM[EÉ]RCIO|COMERCIO|IND[UÚ]STRIA|INDUSTRIA|SERVI[CÇ]OS|TECNOLOGIA|TELECOM|ENERGIA|CONSTRU|TRANSPORTE|EMPREEND|PARTICIPA[CÇ])/i.test(name || '');
 }
 
 export interface DjenMovement {

@@ -1,4 +1,4 @@
-import { analisarPrazoIntimacao } from './prazoIntimacao';
+import { analisarPrazoIntimacao, poloDoCliente } from './prazoIntimacao';
 import { identificarGatilho } from '../utils/deteccaoPrazo';
 import { melhorFase } from '../utils/faseProcesso';
 import crypto from 'crypto';
@@ -264,11 +264,15 @@ async function detectDeadline(processId: number, clientId: number | null, m: { m
     // prazo para nós (ata, alvará, ciência...) não vira prazo: aparece só no
     // relatório diário de intimações.
     const [[procInfo]] = await db.query('SELECT court FROM legal_processes WHERE id = ?', [processId]) as any;
+    // Lado do cliente no processo: prazo "da parte requerida" só é nosso se defendemos a requerida (10/12/2026).
+    const { polosDasPartes } = await import('./relatorioIntimacoes');
+    const polos = polosDasPartes(m.metadata?.parties as any);
+    const nossoPolo = poloDoCliente(await buscarNomeCliente(clientId).catch(() => null), polos.ativo, polos.passivo);
     const analise = analisarPrazoIntimacao({
       numeroProcesso: processNumber, tribunal: procInfo?.court || null,
       orgao: m.metadata?.orgao || null, classe: m.metadata?.classe || null,
       tipo: m.metadata?.tipoComunicacao || m.title || null, texto: m.description || m.title || '',
-      disponibilizacao: start.toISOString().split('T')[0],
+      disponibilizacao: start.toISOString().split('T')[0], nossoPolo,
     });
     if (analise.categoria === 'sem_prazo') return;
 

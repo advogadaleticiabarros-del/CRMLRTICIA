@@ -10,7 +10,7 @@ import { db } from '../config/database';
 import { sendEmail } from './EmailService';
 import { sendText } from './uazapiInstance';
 import { interpretarMovimentacao } from './aiAssistant';
-import { analisarPrazoIntimacao } from './prazoIntimacao';
+import { analisarPrazoIntimacao, poloDoCliente } from './prazoIntimacao';
 import { avisaDiaSemPublicacao, montarRelatorio, pdfRelatorio, pdfRecorte, polosDasPartes, motivoFalhaEmail, type ItemRelatorio, type RelatorioIntimacoes, type ParaConferir } from './relatorioIntimacoes';
 
 /** Mesmos números que recebem os avisos de prazo (monitoringService). */
@@ -74,6 +74,7 @@ export async function coletarItens(opts: { desdeMovementId: number | null; dias:
       analise: analisarPrazoIntimacao({
         numeroProcesso: r.process_number, tribunal: r.court, orgao: meta.orgao, classe: meta.classe,
         tipo: meta.tipoComunicacao || r.title, texto: r.description || r.title || '', disponibilizacao,
+        nossoPolo: poloDoCliente(r.client_name, polos.ativo, polos.passivo),
       }),
     });
   }
@@ -120,11 +121,12 @@ export async function enviarRelatorioIntimacoes(opts: { dias?: number; mesmoSemN
   if (soAvisoVazio && !avisaDiaSemPublicacao(hojeSP())) return { publicacoes: 0, prazos: 0, emails: 0, whatsapp: false, pulado: 'nenhuma publicação nova' };
 
   const rel = montarRelatorio(itens, { oab: await oabPrincipal(), dataReferencia: hojeSP(), urlCrm: URL_CRM, paraConferir });
-  const sufixo = `${rel.oab.replace('/', '-')}_${rel.dataReferencia}`;
+  // "Intimacoes 10-12-2026 - relatorio.pdf": nome que se entende ao baixar (sem acento, para qualquer leitor de e-mail).
+  const dataArq = `${rel.dataReferencia.slice(8, 10)}-${rel.dataReferencia.slice(5, 7)}-${rel.dataReferencia.slice(0, 4)}`;
   const anexos = itens.length ? [
-    { filename: `Relatorio_${sufixo}.pdf`, content: await pdfRelatorio(rel), contentType: 'application/pdf' },
-    { filename: `Relatorio_${sufixo}.csv`, content: Buffer.from(rel.csv, 'utf8'), contentType: 'text/csv; charset=utf-8' },
-    { filename: `Recorte_${sufixo}.pdf`, content: await pdfRecorte(rel), contentType: 'application/pdf' },
+    { filename: `Intimacoes ${dataArq} - relatorio.pdf`, content: await pdfRelatorio(rel), contentType: 'application/pdf' },
+    { filename: `Intimacoes ${dataArq} - planilha.csv`, content: Buffer.from(rel.csv, 'utf8'), contentType: 'text/csv; charset=utf-8' },
+    { filename: `Intimacoes ${dataArq} - texto completo.pdf`, content: await pdfRecorte(rel), contentType: 'application/pdf' },
   ] : [];
 
   const [users] = await db.query(

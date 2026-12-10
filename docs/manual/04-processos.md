@@ -45,7 +45,16 @@ Uma vez confirmado ou descartado, o mesmo prazo não é recriado nas sincroniza�
   - contrarrazões: 10, 8 ou 15;
   - embargos de declaração da outra parte: 5;
   - réplica e laudo, no rito comum: 15.
-- **Prazo escrito na decisão** ("no prazo de 5 (cinco) dias", "em quinze dias") vale. Prazo **em horas** vai para revisão humana.
+- **Prazo escrito na decisão** ("no prazo de 5 (cinco) dias", "em quinze dias") vale, **desde que se dirija a nós** (desde 10/12/2026). Antes valia o primeiro "N dias" do texto, de quem fosse. Agora cada um é lido com o trecho da frase antes dele:
+  - **outra parte** (requerida, ré, reclamada, executada, devedor, INSS, perito, cartório) → não é nosso;
+  - **nossa parte ou "as partes"** → é nosso;
+  - **condicional, relato de ato antigo ou "depois de outro ato"** ("não havendo resposta em 3 dias, cite-se", "caso não compareça", "foi proferido despacho… concedendo", "findo o prazo, intime-se o autor") → não conta desta publicação;
+  - **sem destinatário claro** → continua prazo, com o aviso "confira a quem se dirige".
+
+  O lado do cliente vem das partes da publicação (`poloDoCliente`). Se a Dra. defende a ré, o prazo "da requerida" é nosso. Sem cliente no CRM, presume o autor.
+- Prazo **em horas** vai para "ler com atenção".
+- **Processo suspenso** ("determino a suspensão deste feito", "permanecendo o feito suspenso") vem antes das outras regras e não gera prazo.
+- **"Audiência designada"** só quando há audiência futura com data e hora. Audiência já passada não conta.
 - **Sem prazo para nós:** ata de julgamento (o recurso conta do acórdão), alvará, retorno ou remessa dos autos, arquivamento, acordo homologado, audiência designada, trânsito em julgado e "apenas ciência". Não viram prazo; aparecem só no relatório diário.
 - **Revisão humana:** homologação de cálculos, citação (o prazo conta da audiência ou da juntada) e qualquer texto que não deixe claro o prazo. Nunca sai data inventada; aparece o motivo.
 - **Contagem** (Lei 11.419/2006, art. 4º, §§3º e 4º; CPC, art. 224, §§2º e 3º):
@@ -56,7 +65,20 @@ Uma vez confirmado ou descartado, o mesmo prazo não é recriado nas sincroniza�
 - O prazo detectado já nasce com a data limite (`detected_deadlines.due_date`), o `protocolar_ate` e a análise completa (`analise`, JSON; migration 178). A tarefa "Analisar …" vence no "protocolar até". `start_date` passou a ser a data da **publicação**, e confirmar ou o mutirão contam a partir dela.
 - Na tela, o cartão "Prazos detectados" mostra o ato, os dias, a data limite, o protocolar até, os alertas e a explicação da contagem. Prazos detectados antes de 13/11 continuam no formato antigo.
 
-### Relatório diário de intimações (desde 13/11/2026)
+### Relatório diário de intimações (desde 13/11/2026; refeito em 10/12/2026)
+
+**Refeito em 10/12/2026** (Jessica: "o mais bem estruturado possível, sem cara de IA, inclusive os anexos"):
+- **E-mail:**
+  - abre com uma linha do dia e os números (prazos, audiências, ler com atenção, só acompanhar);
+  - depois vêm as **Próximas datas**, prazos e audiências juntos e em ordem;
+  - cada publicação aparece na sua seção (**Prazos**, **Audiências**, **Ler com atenção**, **Só acompanhar**), com "O que aconteceu", "O que fazer", o quadro do prazo, "Atenção", "Como contamos", a base legal e os links.
+- **Estilo:** sem emojis e sem rótulos em caixa alta. "Polo ativo/passivo" virou Autor/Réu; "inteiro teor" virou texto completo; "revisão humana" virou ler com atenção.
+- **Padronização:** número do processo sempre formatado, nome de pessoa padronizado (empresa e ente público como vieram), vara sem repetir. Quando a IA não resume, "O que aconteceu" pula o cabeçalho do tribunal (`trechoDoAto`).
+- **WhatsApp:** a mesma ordem, em texto curto.
+- **Anexos:**
+  - "Intimacoes DD-MM-AAAA - relatorio.pdf", com cabeçalho do escritório, mesma ordem do e-mail e rodapé com página;
+  - "... - planilha.csv", com colunas em português simples (Situação, Autor, Réu, O que aconteceu, O que fazer, Último dia, Dias até o último dia, Audiência, Link no CRM...);
+  - "... - texto completo.pdf", com uma publicação por página e os dados do processo no topo.
 
 Todo dia às **7h25**, depois da busca no DJEN das 7h, rotina `intimacoes:relatorio-diario`. **Dia útil sem publicação nova (desde 10/12/2026):** vai só um e-mail curto, "nenhuma publicação nova", para a equipe saber que a busca rodou; sem WhatsApp. Fim de semana e feriado nacional: nada. No recesso (20/12–20/01) o aviso continua, porque o DJEN continua.
 - **E-mail** para os usuários admin/advogado ativos com e-mail: resumo (publicações, processos, prazos, para revisar), quadro e a análise de cada publicação. Cada análise traz polo ativo e passivo, cliente no CRM, do que se trata (resumo da IA), providência, prazo, data limite, protocolar até, alertas, como a data foi contada e o link. Anexos: **relatório em PDF**, **planilha CSV** (Excel) e **recorte em PDF** (inteiro teor, sem análise).
@@ -250,6 +272,7 @@ Em *Prazos & Tarefas*, o botão **Aguardando terceiro** marca a tarefa como trav
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Prazo escrito só vale se dirigido à nossa parte (outra parte, condicional e relato antigo ficam de fora); processo suspenso e audiência passada; relatório e anexos refeitos em linguagem simples |
 | 10/12/2026 | Claude | Relatório: botão "Abrir o processo no CRM" (endereço direto `#monitor?processo=ID`), publicações achadas pelo nome e seção para conferir |
 | 10/12/2026 | Claude | Relatório de intimações: resumo do dia (prazos por data e audiências), "faltam N dias", audiência "já na agenda", critério/período; e-mail "nenhuma publicação nova" em dia útil |
 | 04/12/2026 | Claude | Aba Andamentos → Partes contrárias: ranking por grupo econômico, decisões a favor/contra, taxa de êxito, valor em causa, áreas, tipos, juízos e lista dos processos. CRM completado com os 160 processos da OAB da Dra. (consulta nacional do CNJ): 5 cadastrados, classe/assuntos/órgão em 154, partes em 68 |

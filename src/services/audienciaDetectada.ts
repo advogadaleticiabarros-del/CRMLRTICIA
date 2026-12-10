@@ -72,7 +72,7 @@ export function extrairAudiencia(texto: string | null | undefined, agora: Date =
     const pos = m.index ?? 0;
     const contexto = t.slice(Math.max(0, pos - 80), pos + 220);
     // Ato que encerra/cancela a audiência, sem nova data marcada: não lança.
-    const marca = /(design|redesign|marcad|pautad|agend|fica\w* (?:designad|marcad)|para o dia|sera realizada|realizar-se-a|intim\w+ .{0,60}comparec)/.test(contexto);
+    const marca = /(design|redesign|marcad|pautad|agend|fica\w* (?:designad|marcad)|para o dia|no dia \d|sera realizada|realizar-se-a|intim\w+ .{0,60}comparec|comparec\w* (?:a|na|em) audiencia|seguinte audiencia|ficam intimad\w* .{0,40}audiencia)/.test(contexto);
     const encerra = /(cancelad|nao realizada|foi realizada|audiencia realizada|termo de audiencia|ata de audiencia|retirad\w* de pauta)/.test(contexto);
     if (encerra && !/redesign/.test(contexto)) continue;
     if (!marca) continue;
@@ -86,9 +86,13 @@ export function extrairAudiencia(texto: string | null | undefined, agora: Date =
       // audiência "presencial" saía "(virtual)" por causa de um aviso sobre videoconferência).
       const perto = t.slice(Math.max(0, pos - 120), pos + 260);
       const presencial = /(?<!tele|semi)presencia(?:l|is)(?![a-z])/.test(perto) && !/hibrid/.test(perto);
-      const virtual = !presencial && /(videoconfer|virtual|telepresencial|zoom|teams|google meet|meet\.google|sala virtual|remot)/.test(t);
-      const modalidade = presencial ? 'presencial' as const : /hibrid/.test(t) ? 'híbrida' as const : virtual ? 'virtual' as const : null;
-      const link = original.match(/https?:\/\/[^\s<>"')]+/)?.[0] ?? null;
+      // A forma vem do trecho perto da audiência; um aviso geral sobre videoconferência no fim do texto não conta.
+      // Link de sala de vídeo (Meet, Zoom, Teams...). O link de validação do documento, comum no DJEN, não conta.
+      const link = original.match(/https?:\/\/[^\s<>"')]*(?:meet|zoom|teams|webex|jitsi|whereby|videoconf|sala-?virtual)[^\s<>"')]*/i)?.[0] ?? null;
+      const virtual = !presencial && (/(videoconfer|virtual|telepresencial|zoom|teams|google meet|meet\.google|sala virtual|remot)/.test(perto) || !!link);
+      const naSala = !virtual && /(sala:|sala de audiencia|endereco|forum|presencialmente)/.test(perto);
+      // Híbrida só quando dito perto da audiência: um aviso geral ("pedido de forma virtual ou híbrida") não conta.
+      const modalidade = /hibrid/.test(perto) ? 'híbrida' as const : presencial || naSala ? 'presencial' as const : virtual ? 'virtual' as const : null;
       return { inicio: `${dia}T${pad(d.h)}:${pad(d.mi)}`, tipo, virtual, modalidade, link };
     }
   }

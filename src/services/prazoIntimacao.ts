@@ -22,6 +22,7 @@
  * prazo e a data nunca vêm dela.
  */
 import { contarPrazo, proximoDiaUtil, diaUtilAnterior, ehDiaUtil } from '../utils/prazoUtil';
+import { extrairAudiencia } from './audienciaDetectada';
 import { ehJuizado, recursosCabiveis, justicaDoNumero, type Justica } from './leitorDecisao';
 
 export type Rito = 'juizado' | 'trabalho' | 'cpc';
@@ -37,6 +38,22 @@ export interface EntradaIntimacao {
   texto?: string | null;
   /** Data de disponibilização no DJEN (YYYY-MM-DD). */
   disponibilizacao: string;
+  /**
+   * Lado do nosso cliente no processo, quando o CRM sabe (cliente achado no
+   * polo ativo ou passivo da publicação). Sem isso, presume o ativo, que é o
+   * caso da maioria dos processos do escritório.
+   */
+  nossoPolo?: 'ativo' | 'passivo' | null;
+}
+
+/** Em que polo está o cliente do CRM, pelos nomes das partes da publicação. */
+export function poloDoCliente(cliente: string | null | undefined, poloAtivo: string[], poloPassivo: string[]): 'ativo' | 'passivo' | null {
+  const n = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const c = n(cliente || '');
+  if (!c) return null;
+  const em = (lista: string[]) => lista.some((x) => n(x) === c);
+  const a = em(poloAtivo), b = em(poloPassivo);
+  return a && !b ? 'ativo' : b && !a ? 'passivo' : null;
 }
 
 export interface AnalisePrazo {
@@ -67,7 +84,7 @@ const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(
 const DIA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const diaSemana = (iso: string) => DIA_SEMANA[new Date(iso + 'T12:00:00Z').getUTCDay()];
 
-const AVISO_LOCAL = 'Feriados municipais e suspensões decretadas pelo tribunal não entram na conta: confira o calendário do tribunal.';
+const AVISO_LOCAL = 'Feriados da cidade e dias em que o tribunal suspende os prazos não entram nesta conta.';
 const FUNDAMENTO_CONTAGEM = 'Lei 11.419/2006, art. 4º, §§3º e 4º; CPC, art. 224, §§2º e 3º';
 
 /** Justiça do Trabalho pelo nº CNJ (segmento J = 5) ou pelo tribunal; Juizado pelo órgão/classe; senão, CPC. */
@@ -84,14 +101,55 @@ const NUMEROS: Record<string, number> = {
   doze: 12, quinze: 15, vinte: 20, trinta: 30, sessenta: 60, noventa: 90,
 };
 
-/** "no prazo de 5 (cinco) dias", "em quinze dias", "em 48 horas". */
-function prazoEscrito(t: string): { n: number; unidade: 'dias' | 'horas'; corridos: boolean } | null {
-  const re = /\b(?:prazo(?:\s+(?:comum|sucessivo|legal|improrrogavel))?\s+de|em|dentro\s+de)\s+(\d{1,3}|[a-z]+)\s*(?:\([^)]{0,30}\)\s*)?(dias?|horas?)(\s+uteis|\s+corridos)?/;
-  const m = t.match(re);
-  if (!m) return null;
-  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMEROS[m[1]];
-  if (!n) return null;
-  return { n, unidade: m[2].startsWith('hora') ? 'horas' : 'dias', corridos: (m[3] || '').includes('corridos') };
+// A quem a frase do prazo se dirige (10/12/2026). Antes valia o PRIMEIRO
+// "N dias" do texto, de quem fosse: "não havendo resposta em 3 dias, cite-se"
+// (rotina do cartório) e "cite-se a requerida para, em 15 dias..." viravam
+// prazo nosso. Agora cada "N dias" é lido com o trecho da frase antes dele.
+const QUEM_ATIVO = /\b(parte autora|autor(?:a|es|as)?|requerentes?|reclamantes?|exequentes?|embargantes?|impetrantes?)\b/g;
+const QUEM_PASSIVO = /\b(parte re|partes? requeridas?|requerid[oa]s?|reclamad[oa]s?|executad[oa]s?|devedor(?:a|es)?|reu|reus|a re|inss|instituto nacional do seguro social|impetrad[oa]|cite-se|citem-se|cito|citacao d[aoe])\b/g;
+const QUEM_TERCEIRO = /\b(perit[oa]|oficial de justica|secretaria|cartorio|serventia|contadoria|leiloeiro|vistoria)\b/g;
+const QUEM_PARTES = /\b(as partes|das partes|partes interessadas|ambas as partes)\b/g;
+// Condicional, relato de ato antigo ("foi proferido despacho... concedendo prazo") ou
+// prazo que só começa depois de outro ato ("e, após, intime-se o autor para réplica"):
+// nenhum deles conta desta publicação.
+const CONDICIONAL = /(nao havendo|caso (?:\w+ ){0,4}nao|em caso de|na hipotese de|se nao houver|caso queira|\bapos\b|findo o prazo|decorrido o prazo|esgotado o prazo|com ou sem (?:manifestacao|resposta)|foi proferid|foi determinad|havia sido|anteriormente (?:fixad|concedid|determinad))/;
+
+type Destino = 'nosso' | 'outro' | 'condicional' | 'indefinido';
+
+/** Trecho da frase antes do prazo: do último ponto, ponto e vírgula ou item ("a)", "2 -") até ele. */
+function fraseAntes(t: string, pos: number): string {
+  const antes = t.slice(Math.max(0, pos - 260), pos);
+  const cortes = [...antes.matchAll(/(?:[.;]\s|\b[a-z]\)\s|\s\d{1,2}\s?[-.)]\s)/g)];
+  const ultimo = cortes.length ? cortes[cortes.length - 1] : null;
+  // "id. 123" e "art. 2" não são fim de frase de verdade, mas cortar ali só
+  // deixa o trecho curto (vira "indefinido", que continua prazo): é seguro.
+  return ultimo ? antes.slice((ultimo.index ?? 0) + ultimo[0].length) : antes;
+}
+
+function destinoDoPrazo(frase: string, nossoPolo: 'ativo' | 'passivo'): Destino {
+  if (CONDICIONAL.test(frase)) return 'condicional';
+  const marcas: Array<{ pos: number; quem: 'ativo' | 'passivo' | 'terceiro' | 'partes' }> = [];
+  const juntar = (re: RegExp, quem: 'ativo' | 'passivo' | 'terceiro' | 'partes') => { for (const m of frase.matchAll(re)) marcas.push({ pos: (m.index ?? 0) + m[0].length, quem }); };
+  juntar(QUEM_ATIVO, 'ativo'); juntar(QUEM_PASSIVO, 'passivo'); juntar(QUEM_TERCEIRO, 'terceiro'); juntar(QUEM_PARTES, 'partes');
+  if (!marcas.length) return 'indefinido';
+  // Vale quem aparece por último antes do prazo ("intimem-se as partes requeridas para..." → requeridas).
+  const ultima = marcas.sort((a, b) => a.pos - b.pos)[marcas.length - 1].quem;
+  if (ultima === 'partes') return 'nosso';
+  if (ultima === 'terceiro') return 'outro';
+  return ultima === nossoPolo ? 'nosso' : 'outro';
+}
+
+/** "no prazo de 5 (cinco) dias", "em quinze dias", "em 48 horas" — o primeiro que se dirige a nós. */
+function prazoEscrito(t: string, nossoPolo: 'ativo' | 'passivo' = 'ativo'): { n: number; unidade: 'dias' | 'horas'; corridos: boolean; incerto: boolean } | null {
+  const re = /\b(?:prazo(?:\s+(?:comum|sucessivo|legal|improrrogavel))?\s+de|em|dentro\s+de)\s+(\d{1,3}|[a-z]+)\s*(?:\([^)]{0,30}\)\s*)?(dias?|horas?)(\s+uteis|\s+corridos)?/g;
+  for (const m of t.matchAll(re)) {
+    const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMEROS[m[1]];
+    if (!n) continue;
+    const destino = destinoDoPrazo(fraseAntes(t, m.index ?? 0), nossoPolo);
+    if (destino === 'outro' || destino === 'condicional') continue;
+    return { n, unidade: m[2].startsWith('hora') ? 'horas' : 'dias', corridos: (m[3] || '').includes('corridos'), incerto: destino === 'indefinido' };
+  }
+  return null;
 }
 
 /** Feriados (não fins de semana) que caíram dentro da contagem — para a explicação. */
@@ -125,13 +183,18 @@ function decidir(e: EntradaIntimacao, rito: Rito): Decisao {
 
   // 1. Ata de sessão: o recurso conta da intimação do ACÓRDÃO, que ainda vai sair.
   if (/ata de (sessao|julgamento)|sessao de julgamento/.test(titulo) || /^\s*ata de (sessao|julgamento)/.test(t)) {
-    return { categoria: 'sem_prazo', ato: 'Aguardar o acórdão', providencia: 'Ata de julgamento: anotar o resultado e aguardar a publicação do acórdão, de onde conta o prazo de recurso ou de embargos.', prioridade: 'media' };
+    return { categoria: 'sem_prazo', ato: 'Aguardar o acórdão', providencia: 'O recurso foi julgado. Anotar o resultado e esperar a publicação do acórdão: é dele que conta o prazo para recorrer.', prioridade: 'media' };
   }
 
   // 2. Homologação de acordo: não há recurso para nós; acompanhar o pagamento.
   if (/homologo (o |a )?(presente )?acordo|acordo (celebrado )?homologado/.test(t)) {
     return { categoria: 'sem_prazo', ato: 'Acompanhar o acordo', providencia: 'Acordo homologado: acompanhar o pagamento das parcelas e o repasse ao cliente.', prioridade: 'media' };
   }
+
+  // 2b. Processo suspenso: nenhum prazo corre (vem antes das outras regras, que casavam
+  // com palavras soltas, como "réplica" na lista de documentos do processo).
+  if (/suspensao (do|deste|desta|dos presentes|da presente) (feito|processo|acao|autos)|suspend\w* (o|este|esta) (feito|processo|curso|acao)|(feito|processo) (fica |permanece |permanecera )?suspens|sobrest\w* (o |do |deste )?(feito|processo)/.test(t))
+    return { categoria: 'sem_prazo', ato: 'Processo suspenso', prioridade: 'baixa', providencia: 'Processo suspenso: nenhum prazo corre agora. Acompanhar até ser retomado.' };
 
   // 3. Homologação de cálculos: depende de quem deve agir e da garantia do juízo.
   if (/homolog\w* (a |os )?(conta|calculos?)( de liquidacao)?|conta de liquidacao.{0,40}homolog/.test(t)) {
@@ -159,7 +222,7 @@ function decidir(e: EntradaIntimacao, rito: Rito): Decisao {
     return {
       categoria: 'prazo', ato: recurso.nome, dias: recurso.dias, fundamento, prioridade: 'alta',
       providencia: `${tipo === 'sentenca' ? 'Sentença' : 'Acórdão'}: avaliar o resultado e, se for o caso, interpor ${recurso.nome.toLowerCase()} no prazo de ${recurso.dias} dias úteis.`,
-      alertas: [`Se houver omissão, contradição ou obscuridade, cabem ${ed.nome.toLowerCase()} em ${ed.dias} dias úteis (prazo menor).`],
+      alertas: [`${ed.nome}, se a decisão tiver ponto omisso, contraditório ou confuso: prazo menor, de ${ed.dias} dias úteis.`],
     };
   }
 
@@ -172,9 +235,10 @@ function decidir(e: EntradaIntimacao, rito: Rito): Decisao {
   }
 
   // 6. Prazo escrito na própria decisão.
-  const escrito = prazoEscrito(t);
+  const escrito = prazoEscrito(t, e.nossoPolo === 'passivo' ? 'passivo' : 'ativo');
+  const conferirQuem = 'A decisão não diz claramente a quem se dirige este prazo: confira se é para o nosso cliente.';
   if (escrito?.unidade === 'horas') {
-    return { categoria: 'revisao', ato: `Prazo de ${escrito.n} horas`, prioridade: 'alta',
+    return { categoria: 'revisao', ato: `Prazo de ${escrito.n} horas`, prioridade: 'alta', alertas: escrito.incerto ? [conferirQuem] : [],
       providencia: `A decisão fixa prazo de ${escrito.n} horas: conferir a quem se dirige e cumprir com urgência, se for para o nosso cliente.`,
       motivo: 'Prazo em horas conta de outra forma (CPC, art. 132, §4º, e a regra do tribunal) e precisa ser conferido na decisão.' };
   }
@@ -182,7 +246,8 @@ function decidir(e: EntradaIntimacao, rito: Rito): Decisao {
     const embargosOutraParte = /embargos de declaracao/.test(t);
     return { categoria: 'prazo', ato: embargosOutraParte ? 'Manifestar sobre os embargos' : 'Cumprir / manifestar', dias: escrito.n, corridos: escrito.corridos,
       fundamento: 'Prazo fixado na própria decisão', prioridade: escrito.n <= 5 ? 'alta' : 'media',
-      providencia: `Cumprir o que a decisão determina no prazo de ${escrito.n} dias${escrito.corridos ? ' corridos' : ' úteis'}. Conferir se a ordem se dirige ao nosso cliente.` };
+      alertas: escrito.incerto ? [conferirQuem] : [],
+      providencia: `Cumprir o que a decisão determina no prazo de ${escrito.n} dias${escrito.corridos ? ' corridos' : ' úteis'}.` };
   }
 
   // 7. Embargos de declaração da outra parte, sem prazo escrito.
@@ -203,24 +268,25 @@ function decidir(e: EntradaIntimacao, rito: Rito): Decisao {
   }
 
   // 9. Citação: o termo inicial da contestação varia (audiência, juntada do AR).
-  if (/cita[c]ao|cite-se/.test(tudo)) {
+  const audienciaMarcada = /audiencia/.test(t) && /design|redesign|marcad|pauta/.test(t);
+  if (/cita[c]ao|cite-se/.test(tudo) && !(e.nossoPolo !== 'passivo' && audienciaMarcada) && e.nossoPolo !== 'ativo') {
     return { categoria: 'revisao', ato: 'Citação', prioridade: 'alta',
-      providencia: 'Citação: conferir o termo inicial da defesa (audiência de conciliação, juntada do mandado ou do AR) e preparar a contestação.',
-      motivo: 'O prazo de defesa não conta da publicação: depende da audiência ou da juntada da citação.' };
+      providencia: 'Citação do nosso cliente: ver quando começa o prazo da defesa (pode ser a audiência ou a data em que o aviso de recebimento volta ao processo) e preparar a contestação.',
+      motivo: 'O prazo de defesa não começa na publicação: começa na audiência ou quando a citação volta ao processo.' };
   }
 
   // 10. Atos sem prazo para nós.
   if (/alvara/.test(t)) return { categoria: 'sem_prazo', ato: 'Acompanhar o alvará', prioridade: 'media', providencia: 'Acompanhar a expedição e o levantamento do alvará e avisar o cliente.' };
   if (/retorno dos autos|baixa dos autos|remessa dos autos|remetam-se/.test(t)) return { categoria: 'sem_prazo', ato: 'Acompanhar o andamento', prioridade: 'baixa', providencia: 'Acompanhar a remessa ou o retorno dos autos e o prosseguimento do processo.' };
   if (/arquivem-se|arquivamento|arquive-se/.test(t)) return { categoria: 'sem_prazo', ato: 'Arquivamento', prioridade: 'baixa', providencia: 'Processo indo ao arquivo: conferir se há valores ou providências pendentes antes do arquivamento.' };
-  if (/audiencia/.test(t) && /design|redesign|marcad|pauta/.test(t)) return { categoria: 'sem_prazo', ato: 'Audiência designada', prioridade: 'alta', providencia: 'Audiência marcada: conferir data, hora e modo (presencial ou virtual), lançar na agenda e avisar o cliente e as testemunhas.' };
+  if (/audiencia/.test(t) && /design|redesign|marcad|pauta/.test(t) && extrairAudiencia(e.texto, new Date(e.disponibilizacao.slice(0, 10) + 'T03:00:00Z'))) return { categoria: 'sem_prazo', ato: 'Audiência designada', prioridade: 'alta', providencia: 'Avisar o cliente da data, da hora e da forma da audiência (e as testemunhas, se houver).' };
   if (/transito em julgado|transitou em julgado/.test(t)) return { categoria: 'sem_prazo', ato: 'Trânsito em julgado', prioridade: 'media', providencia: 'Trânsito em julgado: conferir se cabe cumprimento de sentença ou execução.' };
-  if (/\bciencia\b|fica(m)? ciente|para conhecimento/.test(t)) return { categoria: 'sem_prazo', ato: 'Apenas ciência', prioridade: 'baixa', providencia: 'Intimação apenas para ciência: conferir o teor; não há prazo para o nosso cliente.' };
+  if (/\bciencia\b|fica(m)? ciente|para conhecimento/.test(t)) return { categoria: 'sem_prazo', ato: 'Apenas ciência', prioridade: 'baixa', providencia: 'Só para conhecimento: não há prazo para o nosso cliente.' };
 
   // 11. Não deu para saber.
-  return { categoria: 'revisao', ato: 'Revisão humana', prioridade: 'media',
-    providencia: 'Ler o inteiro teor no sistema do tribunal e decidir a providência.',
-    motivo: 'O recorte não permite identificar o prazo com segurança. Complementar a triagem no inteiro teor, no sistema do tribunal.' };
+  return { categoria: 'revisao', ato: 'Ler a decisão', prioridade: 'media',
+    providencia: 'Ler a decisão completa no sistema do tribunal e decidir o que fazer.',
+    motivo: 'O trecho publicado no Diário não deixa claro se há prazo para nós. É preciso ler a decisão completa (o texto do recorte não basta).' };
 }
 
 export function analisarPrazoIntimacao(e: EntradaIntimacao): AnalisePrazo {
@@ -232,7 +298,7 @@ export function analisarPrazoIntimacao(e: EntradaIntimacao): AnalisePrazo {
     rito, ato: d.ato, providencia: d.providencia, disponibilizacao, publicacao,
     prioridade: d.prioridade || 'media', alertas: [...(d.alertas || [])],
   };
-  const linhaPublicacao = `Disponibilizada no DJEN em ${br(disponibilizacao)} (${diaSemana(disponibilizacao)}); publicação em ${br(publicacao)} (${diaSemana(publicacao)}).`;
+  const linhaPublicacao = `Saiu no Diário em ${br(disponibilizacao)} (${diaSemana(disponibilizacao)}) e conta como publicada em ${br(publicacao)} (${diaSemana(publicacao)}).`;
 
   if (d.categoria !== 'prazo' || !d.dias) {
     return {
@@ -249,19 +315,19 @@ export function analisarPrazoIntimacao(e: EntradaIntimacao): AnalisePrazo {
   const pulos = feriadosNoCaminho(inicioContagem, termoFinal);
   const explicacao = [
     linhaPublicacao,
-    `Contagem em ${uteis ? 'dias úteis' : 'dias corridos'} de ${br(inicioContagem)} a ${br(termoFinal)} (${d.dias} dias)${uteis ? ', sem sábados, domingos e feriados' : ''}${pulos.length ? ` (pulados: ${pulos.join('; ')})` : ''}.`,
-    `Data limite: ${br(termoFinal)}. Protocolar até ${br(protocolarAte)}, um dia útil antes, por segurança.`,
-    `Base: ${d.fundamento}; contagem: ${FUNDAMENTO_CONTAGEM}.`,
+    `Os ${d.dias} dias ${uteis ? 'úteis' : 'corridos'} vão de ${br(inicioContagem)} a ${br(termoFinal)}${uteis ? ', sem contar sábados, domingos e feriados' : ''}${pulos.length ? ` (ficaram de fora: ${pulos.join('; ')})` : ''}.`,
+    `Último dia: ${br(termoFinal)}. Para ter folga, protocolar até ${br(protocolarAte)}.`,
     AVISO_LOCAL,
   ].join(' ');
 
   // Embargos de declaração: data própria, menor que a do recurso.
   const alertas = base.alertas.map((a) => /embargos de declara/i.test(a)
-    ? `${a.replace(/\.$/, '')}: até ${br(contarPrazo(publicacao, 5).vencimento)}.`
+    ? `${a.replace(/\.$/, '')}, até ${br(contarPrazo(publicacao, 5).vencimento)}.`
     : a);
 
   return {
-    ...base, alertas, categoria: 'prazo', dias: d.dias, diasUteis: uteis, fundamento: d.fundamento || null,
+    ...base, alertas, categoria: 'prazo', dias: d.dias, diasUteis: uteis,
     inicioContagem, termoFinal, protocolarAte, explicacao,
+    fundamento: d.fundamento ? `${d.fundamento}; contagem: ${FUNDAMENTO_CONTAGEM}` : FUNDAMENTO_CONTAGEM,
   };
 }

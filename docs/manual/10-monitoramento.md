@@ -181,6 +181,11 @@ Além da busca pela OAB, o CRM pesquisa o DJEN pelo **nome** da advogada, para p
 
 Toda movimentação nova passa por `src/services/audienciaDetectada.ts`. Se o texto marca audiência com **data e hora no futuro** ("designo audiência de conciliação para 10/12/2026, às 14h00"), o CRM lança na agenda da Dra. (tipo audiência, 1 hora, com o processo, o local ou o link da sala virtual e o trecho) e no Google Agenda se estiver conectado, e avisa no sino. Sem hora, com data passada, "realizada" ou "cancelada" (sem redesignação) não lança. Não duplica: a mesma movimentação só uma vez (`audiencias_detectadas`), o mesmo processo e horário vindos de outra fonte reaproveitam o evento, e audiência já na agenda (mesmo cliente/caso e horário) não ganha cópia. Na Caixa de entrada, a movimentação mostra "Na agenda: dd/mm às hh".
 
+**Leitura mais ampla (10/12/2026):**
+- também reconhece "comparecer à audiência no dia…", "ficam intimadas as partes para a seguinte audiência" e o formato de ficha ("DATA: 22/02/2027 HORA: 16:00");
+- a forma (presencial, híbrida ou virtual) vem só do trecho perto da audiência: um aviso geral sobre videoconferência no fim do texto não conta, e sala ou endereço do fórum indicam presencial;
+- o link gravado na agenda só pode ser de sala de vídeo (Meet, Zoom, Teams, Webex), nunca o de validação do documento.
+
 **Publicações antigas (desde 10/12/2026):** a rotina `audiencia:varredura-antigas` (todo dia às 6h50) relê as movimentações dos últimos 18 meses que citam audiência e ainda não foram registradas, e lança as que têm audiência futura com data e hora. Assim entram as audiências marcadas em publicações que chegaram antes de 17/11 ou que falharam na hora. Na primeira rodada foram 4. A detecção também reconhece a forma: **presencial** quando o texto diz perto da audiência (vence um aviso solto sobre videoconferência no resto do texto, que antes fazia audiência presencial sair "(virtual)"), **híbrida** (título "Audiência de instrução (híbrida)"); "virtual" continua para vídeo; sem menção, não presume presencial. Código: `varrerAudienciasPendentes` (regra testada, dependências injetadas) e `varrerAudienciasPendentesNoBanco`.
 
 ## Limpeza de texto na entrada
@@ -260,6 +265,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Audiência: formato de ficha e "comparecer no dia"; forma pelo trecho perto da audiência; link só de sala de vídeo |
 | 10/12/2026 | Claude | Busca no DJEN pelo nome da advogada, com variações de grafia (7h10, 13h10, 19h10); processo fora do CRM vai para conferência |
 | 10/12/2026 | Claude | Varredura diária (6h50) das publicações antigas com audiência futura ainda fora da agenda; audiência híbrida reconhecida |
 | 09/12/2026 | Claude | Novos sistemas: eproc do TRF2 (apelação), TRT9, TRT4 e TST pelo robô do PJe-JT (mesmo login nacional); ponte do escritório liberada para esses sites; termômetro mostra esses tribunais como ligáveis |
