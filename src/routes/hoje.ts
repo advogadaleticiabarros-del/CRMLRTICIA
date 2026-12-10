@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../config/database';
 import { montarItens, montarSaude, tudoOk, type DadosHoje } from '../services/hojeRegras';
+import { montarResumoDoDia, temAlgo, veVitorias, type VitoriaBruta } from '../services/resumoDoDia';
 
 /**
  * GET /api/hoje — tudo que precisa da advogada hoje, numa lista só, mais o
@@ -11,11 +12,14 @@ const router = Router();
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   try { return await fn(); } catch { return fallback; }
 }
+const conta = (sql: string, params: any[] = []) => safe(async () => {
+  const [[r]] = await db.query(sql, params) as any; return Number(r?.n) || 0;
+}, 0);
 const local = (col: string) => `DATE(CONVERT_TZ(${col},'+00:00','-03:00'))`;
 const HOJE = "DATE(CONVERT_TZ(NOW(),'+00:00','-03:00'))";
 
-router.get('/', async (req: Request, res: Response) => {
-  const userId = (req as any).user.id;
+/** As demandas do dia (sem o painel de saúde): base da tela Hoje e do Resumo do dia. */
+async function dadosDoDia(): Promise<{ dados: DadosHoje; audienciasHoje: string[] }> {
   const { getBriefingExtras } = await import('../services/briefingExtras');
   const extras = await safe(() => getBriefingExtras(), null as any);
 
@@ -46,9 +50,6 @@ router.get('/', async (req: Request, res: Response) => {
     return r.map((x: any) => `${new Date(x.start_datetime).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })} ${x.title}`);
   }, [] as string[]);
 
-  const conta = (sql: string, params: any[] = []) => safe(async () => {
-    const [[r]] = await db.query(sql, params) as any; return Number(r?.n) || 0;
-  }, 0);
 
   const [acordos, propAbertas, propSemAbrir, duplicados, tarefas] = await Promise.all([
     conta("SELECT COUNT(DISTINCT REGEXP_REPLACE(lp.process_number,'[^0-9]','')) n FROM acordos_detectados ad JOIN legal_processes lp ON lp.id = ad.process_id WHERE ad.status = 'pendente'"),
@@ -69,6 +70,12 @@ router.get('/', async (req: Request, res: Response) => {
     repassesCliente: extras?.repassesCliente || { qtd: 0, total: 0 },
     clientesAConferir, processosDuplicados: duplicados, tarefasVencidas: tarefas,
   };
+  return { dados, audienciasHoje };
+}
+
+router.get('/', async (req: Request, res: Response) => {
+  const userId = (req as any).user.id;
+  const { dados } = await dadosDoDia();
 
   // ── Saúde ──
   const whatsapp = await safe(async () => (await (await import('../services/uazapiInstance')).getStatus()).connected, null as boolean | null);
@@ -92,6 +99,54 @@ router.get('/', async (req: Request, res: Response) => {
 
   const saude = montarSaude({ whatsapp, googleAgenda, gmailParceria, gmailTribunal, backupOk, tribunaisOk });
   res.json({ itens: montarItens(dados), saude, tudoOk: tudoOk(saude) });
+});
+
+// ── Resumo do dia (10/12/2026): janela da primeira entrada do dia ───────────
+// Vitórias = decisões favoráveis (ou parciais) lidas pelo Leitor de decisões nos
+// últimos 7 dias que esta pessoa ainda não viu. Só a Dra. e a Jessica as recebem.
+const DIAS_VITORIA = 7;
+
+router.get('/resumo', async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  const ve = veVitorias(user.role);
+  const [{ dados, audienciasHoje }, vitorias] = await Promise.all([
+    dadosDoDia(),
+    ve ? safe(async () => {
+      const [rows] = await db.query(
+        `SELECT dl.id, dl.process_id, dl.leitura, dl.created_at, lp.process_number, lp.court, c.name AS cliente
+           FROM decisao_leituras dl
+           JOIN legal_processes lp ON lp.id = dl.process_id
+           LEFT JOIN clients c ON c.id = lp.client_id
+          WHERE dl.favoravel IN ('sim','parcial')
+            AND dl.created_at >= UTC_TIMESTAMP() - INTERVAL ${DIAS_VITORIA} DAY
+            AND NOT EXISTS (SELECT 1 FROM decisao_vitorias_vistas v WHERE v.leitura_id = dl.id AND v.user_id = ?)
+          ORDER BY dl.created_at DESC LIMIT 10`, [user.id]) as any;
+      if (!rows.length) return [] as VitoriaBruta[];
+      const [partes] = await db.query(
+        `SELECT process_id, nome FROM process_parties WHERE nossa_parte = 0 AND polo IN ('ativo','passivo') AND process_id IN (?)`,
+        [rows.map((r: any) => r.process_id)]) as any;
+      return rows.map((r: any): VitoriaBruta => ({
+        id: r.id, processId: r.process_id, processo: r.process_number, cliente: r.cliente || null, orgao: r.court || null,
+        contrarias: partes.filter((p: any) => p.process_id === r.process_id).map((p: any) => p.nome),
+        publicadaEm: r.created_at ? new Date(r.created_at).toISOString().slice(0, 10) : null,
+        leitura: typeof r.leitura === 'string' ? JSON.parse(r.leitura) : r.leitura,
+      }));
+    }, [] as VitoriaBruta[]) : Promise.resolve([] as VitoriaBruta[]),
+  ]);
+  const resumo = montarResumoDoDia({ itens: montarItens(dados), audienciasHoje, vitorias, veVitorias: ve });
+  res.json({ ...resumo, temAlgo: temAlgo(resumo) });
+});
+
+/** Marca as vitórias como vistas por esta pessoa (os parabéns não voltam). */
+router.post('/resumo/vistas', async (req: Request, res: Response) => {
+  const userId = (req as any).user.id;
+  const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0).slice(0, 50);
+  if (ids.length) {
+    await db.query(
+      `INSERT IGNORE INTO decisao_vitorias_vistas (user_id, leitura_id)
+       SELECT ?, id FROM decisao_leituras WHERE id IN (?) AND favoravel IN ('sim','parcial')`, [userId, ids]);
+  }
+  res.json({ ok: true });
 });
 
 export default router;

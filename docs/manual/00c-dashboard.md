@@ -132,6 +132,16 @@ Se a TV ficou desligada, ela só olha os últimos 10 minutos, para não tocar tu
 
 **Código:** `public/tv.html` e `public/tv.js` (JavaScript sem recursos novos, para navegador de TV antigo); dados de `GET /api/escritorio`, `GET /api/escritorio/agente/:id`, `GET /api/hoje` e `GET /api/tv/whatsapp` (`src/routes/tv.ts`, regras em `src/services/painelTv.ts`, testes em `tests/painelTv.test.mjs`). Liberação por código: `src/services/tvAparelhos.ts` (regras, testes em `tests/tvAparelhos.test.mjs`), `src/services/tvAparelhosMysql.ts`, `src/routes/tvAparelhos.ts` (`POST /api/public/tv/parear` e `/situacao`, públicas; `/api/tv-aparelhos` para a equipe; chave da TV no cabeçalho `X-TV-Chave`, só GET em `/api/tv`), páginas `public/tv-liberar.html`/`.js`.
 
+## Resumo do dia (desde 10/12/2026)
+
+Janela que abre sozinha na **primeira entrada do dia** no CRM (por pessoa, em cada aparelho), por cima da tela inicial. Pedido da Jessica: "ao abrir o CRM, uma janela organizada com as demandas mais importantes do dia e, se ganhamos algo, um cabeçalho sobre o caso dando os parabéns".
+
+- **Parabéns (só a Dra. e a Jessica, perfis advogado e admin):** cada sentença ou acórdão **favorável ou parcialmente favorável** lido pelo Leitor de decisões (`decisao_leituras`) nos **últimos 7 dias** e ainda não visto pela pessoa. A folha mostra o juízo, a frase "A sentença no caso X × Y saiu a nosso favor", o que ganhamos (itens a, b, c), valor da condenação e sucumbência, e o carimbo **PROCEDENTE** (ou **PROCEDENTE EM PARTE**). Na parcial aparece **só o que ganhamos**, nunca o que perdemos. Mais de uma vitória: setas "1 de N decisões". Cada vitória vista fica registrada (`decisao_vitorias_vistas`) e não volta no dia seguinte.
+- **O que pede atenção hoje:** até 5 itens da mesma lista da tela Hoje (sem recalcular nada), em "Não pode passar de hoje" (prazos de hoje e cada audiência com o horário) e "Nos próximos dias". Itens de rotina ficam só na tela Hoje ("Ver mais N pendências").
+- **Sem nada urgente e sem vitória**, a janela não abre.
+- **Reabrir:** botão de resumo (ícone de folha) no topo, ao lado do sino; mantém as vitórias do dia.
+- **Código:** regras em `src/services/resumoDoDia.ts` (testes em `tests/resumoDoDia.test.mjs`); rotas `GET /api/hoje/resumo` e `POST /api/hoje/resumo/vistas` em `src/routes/hoje.ts`; tela em `public/resumoDia.js` (estilos `.rd-*` em `styles.css`). Uma chamada só, sem IA.
+
 ## FAQ
 
 **Por que o valor da aba Inadimplência é menor que o KPI "Inadimplência" do Cockpit?** Por design, não por bug: o KPI soma tudo que o escritório tem a receber e está vencido (6 fontes); a aba é só a fila de cobrança acionável de parcelas de cliente (a única fonte onde dá pra renegociar/escalar cobrança). Ver [Cobrança e parcelas](08-cobranca.md#inadimplência-e-renegociação).
@@ -157,6 +167,7 @@ Se a TV ficou desligada, ela só olha os últimos 10 minutos, para não tocar tu
 | 19/11/2026 | Claude | **TV sem login**: liberada por código de 6 números/QR pelo celular logado (`/tv/liberar`), com lista e botão Desligar |
 | 19/11/2026 | Claude | Painel **2 · Sala dos agentes** (playground animado); os outros passaram a 3, 4 e 5; Voltar do controle não sai mais do painel |
 | 30/11/2026 | Claude | Novo painel **Metas (OKR)**: 3 objetivos e 8 resultados-chave do trimestre (o do WhatsApp é a % de atendimentos respondidos em até 30 min), com meta ajustável pelo administrador; "peças atrasadas" passa a vir de uma consulta só (`pecasAtrasadasSql`), usada também pela Produção |
+| 10/12/2026 | Claude | **Resumo do dia**: janela na primeira entrada do dia com as demandas mais importantes e, para a Dra. e a Jessica, os parabéns por decisão favorável (folha da sentença com carimbo PROCEDENTE; parcial mostra só o que ganhamos) |
 
 ---
 ◀ [Fluxograma do sistema](00b-fluxograma.md) · [Visão geral](00-visao-geral.md) · Próximo: [Clientes e cadastro](01-clientes.md) ▶

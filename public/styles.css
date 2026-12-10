@@ -3079,3 +3079,86 @@ html.voz-aberta { overflow: hidden; }
   border-radius: 8px; padding: 4px 26px 4px 8px; width: auto; max-width: 220px; background-position: right 8px center;
 }
 .voz-op-voz option { color: #221d16; }
+
+/* ── Resumo do dia (10/12/2026) — public/resumoDia.js ──────────────────────
+   A vitória é composta como a folha de uma sentença (juízo, dispositivo a/b/c,
+   carimbo PROCEDENTE, único movimento da janela); o dia é uma pauta com a
+   coluna do horário. Prévia aprovada pela Jessica (anti-ui-slop). */
+.rd-veu { --rd-papel: #fdfbf6; --rd-fio: #e6dfd0; --rd-fio-forte: #d6ccb6; --rd-tinta: #8f5c1a; --rd-vermelho: #b23b32;
+  position: fixed; inset: 0; z-index: 400; background: rgba(27,22,16,.5); display: grid; place-items: center;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+[data-theme="escuro"] .rd-veu { --rd-papel: var(--surface); --rd-fio: var(--border); --rd-fio-forte: #4a4031; --rd-tinta: #e0b866; --rd-vermelho: #ef8a80; background: rgba(0,0,0,.62); }
+.rd-janela { width: min(580px, 100%); max-height: 100%; overflow: auto; background: var(--rd-papel); color: var(--text); border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(27,22,16,.08), 0 22px 48px -12px rgba(27,22,16,.4); scrollbar-width: thin; scrollbar-color: var(--rd-fio-forte) transparent;
+  animation: rdEntra .32s cubic-bezier(.16,1,.3,1); outline: none; }
+.rd-janela ::selection { background: rgba(193,154,78,.28); }
+.rd-janela a:focus-visible, .rd-janela button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+@keyframes rdEntra { from { transform: translateY(10px); opacity: .5; } to { transform: none; opacity: 1; } }
+
+.rd-folha { position: relative; padding: 30px 34px 24px; border-bottom: 1px solid var(--rd-fio); }
+.rd-juizo { font-family: 'Spectral', Georgia, serif; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted);
+  padding-bottom: 12px; border-bottom: 1px solid var(--rd-fio); margin-right: 140px; line-height: 1.5; }
+.rd-parabens { font-family: 'Spectral', Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1.1; letter-spacing: -.015em; color: var(--navy-deep); margin: 20px 0 8px; text-wrap: balance; }
+.rd-frase { font-family: 'Spectral', Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--text); margin: 0; max-width: 44ch; }
+.rd-frase b { font-weight: 600; }
+.rd-proc { display: block; margin-top: 6px; font-family: 'Inter', system-ui, sans-serif; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rd-dispositivo { margin: 20px 0 0; padding: 0; list-style: none; counter-reset: rdal; font-family: 'Spectral', Georgia, serif; font-size: 15.5px; line-height: 1.5; display: grid; gap: 6px; }
+.rd-dispositivo li { counter-increment: rdal; display: grid; grid-template-columns: 22px 1fr; }
+.rd-dispositivo li::before { content: counter(rdal, lower-alpha) ")"; color: var(--rd-tinta); font-style: italic; }
+.rd-valores { margin: 18px 0 0; display: grid; gap: 5px; font-size: 13.5px; }
+.rd-valores div { display: flex; align-items: baseline; gap: 8px; }
+.rd-valores dt { color: var(--text-soft); }
+.rd-pontos { flex: 1; min-width: 20px; border-bottom: 1px dotted var(--rd-fio-forte); transform: translateY(-3px); }
+.rd-valores dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.rd-folha-pe { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+.rd-link { color: var(--navy); font-weight: 600; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rd-fio-forte); }
+.rd-link:hover { text-decoration-color: var(--navy); }
+.rd-nav { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rd-nav button { background: none; border: none; color: var(--navy); cursor: pointer; padding: 4px 6px; font-weight: 600; font-size: 14px; }
+.rd-nav button:disabled { color: var(--rd-fio-forte); cursor: default; }
+
+.rd-carimbo { position: absolute; top: 14px; right: 18px; width: 138px; height: 138px; color: var(--rd-tinta); pointer-events: none;
+  transform: rotate(-14deg); opacity: .92; mix-blend-mode: multiply; animation: rdBate .6s cubic-bezier(.16,1,.3,1) .25s both; }
+[data-theme="escuro"] .rd-carimbo { mix-blend-mode: normal; opacity: .88; }
+.rd-carimbo svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.rd-carimbo text { font-family: 'Spectral', Georgia, serif; fill: currentColor; }
+@keyframes rdBate { 0% { transform: rotate(-4deg) scale(1.7); opacity: 0; filter: blur(4px); } 65% { transform: rotate(-15deg) scale(.95); opacity: .95; filter: blur(0); } 100% { transform: rotate(-14deg) scale(1); opacity: .92; } }
+
+.rd-dia { padding: 22px 34px 8px; }
+.rd-ola { font-family: 'Spectral', Georgia, serif; font-weight: 600; font-size: 28px; color: var(--navy-deep); margin: 0 0 4px; letter-spacing: -.01em; }
+.rd-dia-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.rd-dia-topo h3 { font-family: 'Spectral', Georgia, serif; font-weight: 600; font-size: 19px; color: var(--navy-deep); margin: 0; letter-spacing: -.01em; }
+.rd-dia-topo span { font-size: 12.5px; color: var(--text-muted); }
+.rd-bloco { margin-top: 16px; }
+.rd-bloco h4 { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--text-soft); letter-spacing: 0; }
+.rd-pauta { list-style: none; margin: 0; padding: 0; }
+.rd-pauta li { display: grid; grid-template-columns: 74px 1fr auto; gap: 14px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--rd-fio); }
+.rd-pauta li:first-child { border-top-color: var(--rd-fio-forte); }
+.rd-quando { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; color: var(--text-soft); }
+.rd-urgente .rd-quando { color: var(--rd-vermelho); }
+.rd-oque { min-width: 0; display: grid; gap: 2px; }
+.rd-oque strong { font-weight: 600; font-size: 14px; color: var(--text); }
+.rd-oque small { font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+.rd-ir { border: 1px solid var(--rd-fio-forte); color: var(--navy-deep); padding: 5px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.rd-ir:hover { border-color: var(--navy); }
+.rd-urgente .rd-ir { background: var(--navy-deep); border-color: var(--navy-deep); color: var(--surface); }
+.rd-vazio { margin: 12px 0 0; color: var(--text-muted); font-size: 13.5px; }
+.rd-tudo { display: inline-block; margin: 14px 0 6px; }
+.rd-rodape { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 34px 18px; flex-wrap: wrap; border-top: 1px solid var(--rd-fio); margin-top: 10px; }
+.rd-rodape p { margin: 0; font-size: 12px; color: var(--text-muted); max-width: 34ch; }
+.rd-comecar { font: inherit; font-weight: 600; font-size: 14px; background: var(--gold); color: #fff; border: none; padding: 10px 22px; border-radius: 9px; cursor: pointer; box-shadow: 0 1px 2px rgba(166,122,52,.35); }
+.rd-comecar:hover { background: var(--gold-deep); }
+
+@media (max-width: 560px) {
+  .rd-veu { padding: max(40px, env(safe-area-inset-top, 0px)) 0 0; place-items: end stretch; }
+  .rd-janela { width: 100%; border-radius: 14px 14px 0 0; }
+  .rd-folha, .rd-dia, .rd-rodape { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+  .rd-rodape { padding-bottom: max(18px, env(safe-area-inset-bottom, 0px)); }
+  .rd-juizo { margin-right: 104px; font-size: 10.5px; }
+  .rd-carimbo { width: 104px; height: 104px; top: 12px; right: 8px; }
+  .rd-parabens { font-size: 26px; }
+  .rd-pauta li { grid-template-columns: 58px 1fr; }
+  .rd-pauta .rd-ir { grid-column: 2; justify-self: start; margin-top: 4px; }
+  .rd-comecar { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-janela, .rd-carimbo { animation: none; } }
