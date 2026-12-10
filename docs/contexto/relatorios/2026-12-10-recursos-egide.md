@@ -43,6 +43,12 @@ Faltavam:
 - Prévia do e-mail com dados fictícios, conferida em imagem.
 - Em produção, antes da mudança, só leitura: 785 movimentações citam audiência sem registro; 4 têm audiência futura com data e hora (11/12, 14/12, 09/03 e 14/04). Essas não estavam na agenda pela detecção.
 
+## Depois do deploy, em produção
+- A varredura rodou: 785 lidas, 5 lançadas ou ligadas à agenda, entre elas 11/12 às 13h e 14/12 às 16h15.
+- Erro achado ao comparar com o e-mail do Égide: audiências presenciais saíam "(virtual)", porque o texto tinha um aviso solto sobre videoconferência.
+  - Corrigido: "presencial" dito perto da audiência vence (commit 978883f, com teste).
+  - Ajustados os 3 eventos afetados (1137, 1154 e 1155): título "(presencial)" e local = fórum do processo. Nenhum estava no Google Agenda.
+
 ## Decisões
 - Sem hora, a audiência continua fora da agenda, como antes: hora inventada é pior que nenhuma.
 - Audiência passada não vai para a agenda.
