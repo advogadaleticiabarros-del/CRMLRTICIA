@@ -41,3 +41,13 @@ test('audiência híbrida é reconhecida e aparece no título', () => {
   const p = extrairAudiencia('Designo audiência de conciliação para 15/12/2026 às 15:30.', AGORA);
   assert.equal(p.modalidade, null);
 });
+
+test('"presencial" perto da audiência vence menção solta a videoconferência no texto', () => {
+  const t = 'Despacho. A audiência de conciliação será realizada de forma presencial em 14/12/2026, às 16h15. As partes que não puderem comparecer não serão ouvidas por videoconferência.';
+  const a = extrairAudiencia(t, AGORA);
+  assert.equal(a.modalidade, 'presencial');
+  assert.equal(a.virtual, false);
+  assert.match(tituloAudiencia(a, 'Fulano', null), /\(presencial\)/);
+  const tele = extrairAudiencia('Designo audiência telepresencial para 15/12/2026 às 10h.', AGORA);
+  assert.equal(tele.modalidade, 'virtual');
+});

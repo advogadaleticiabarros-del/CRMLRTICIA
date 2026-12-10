@@ -17,8 +17,8 @@ export interface AudienciaExtraida {
   inicio: string;
   tipo: string | null;
   virtual: boolean;
-  /** 'híbrida' quando o texto diz híbrida; 'virtual' por vídeo; null = não diz (não presumimos presencial). */
-  modalidade: 'virtual' | 'híbrida' | null;
+  /** 'presencial' só quando o texto diz perto da audiência; 'híbrida'; 'virtual' por vídeo; null = não diz. */
+  modalidade: 'presencial' | 'virtual' | 'híbrida' | null;
   link: string | null;
 }
 
@@ -82,8 +82,12 @@ export function extrairAudiencia(texto: string | null | undefined, agora: Date =
       const dia = `${d.ano}-${pad(d.mes)}-${pad(d.dia)}`;
       if (dia < hojeIso) continue; // data passada: é histórico, não agenda
       const tipo = TIPOS.find(([re]) => re.test(contexto))?.[1] ?? null;
-      const virtual = /(videoconfer|virtual|telepresencial|zoom|teams|google meet|meet\.google|sala virtual|remot)/.test(t);
-      const modalidade = /hibrid/.test(t) ? 'híbrida' as const : virtual ? 'virtual' as const : null;
+      // A forma dita perto da audiência vence menção solta no resto do texto (10/12/2026:
+      // audiência "presencial" saía "(virtual)" por causa de um aviso sobre videoconferência).
+      const perto = t.slice(Math.max(0, pos - 120), pos + 260);
+      const presencial = /(?<!tele|semi)presencia(?:l|is)(?![a-z])/.test(perto) && !/hibrid/.test(perto);
+      const virtual = !presencial && /(videoconfer|virtual|telepresencial|zoom|teams|google meet|meet\.google|sala virtual|remot)/.test(t);
+      const modalidade = presencial ? 'presencial' as const : /hibrid/.test(t) ? 'híbrida' as const : virtual ? 'virtual' as const : null;
       const link = original.match(/https?:\/\/[^\s<>"')]+/)?.[0] ?? null;
       return { inicio: `${dia}T${pad(d.h)}:${pad(d.mi)}`, tipo, virtual, modalidade, link };
     }
