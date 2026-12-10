@@ -22,6 +22,11 @@ Jessica: "FAÇA ESSES DOIS". São os dois pendentes da comparação com o Égide
 - `npm test`: 1892 testes, 0 falhas. Lint: 0 erros. Build ok.
 - Dados reais do DJEN, 30 dias (só leitura, pela VPS): 830 publicações lidas pelos três termos, 0 aceitas (nenhuma homônima); o nome dela é reconhecido nas 76 publicações com a OAB dela; com a OAB trocada, 3 de 3 achadas.
 
+## Em produção (depois do deploy)
+- O primeiro deploy falhou na conexão SSH do GitHub com a VPS (tempo esgotado); a segunda tentativa passou. Versão 050d3b6 no ar.
+- Tabela `djen_achados_nome` criada. Uma rodada manual da busca pelo nome leu 192 publicações e não aceitou nenhuma (esperado).
+- O link direto não foi aberto na tela: o Chrome da usuária estava em uso. Coberto por teste; a Jessica confere no primeiro clique.
+
 ## Decisões
 - Processo fora do CRM não é cadastrado sozinho (decision log de 10/12): pode ser homônima.
 - O link usa a tela de andamentos (`#monitor`), que já existe, e abre o detalhe por cima, sem tela nova.
