@@ -112,6 +112,7 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 |---|---|---|
 | 09/12/2026 | Claude | eproc do TRF2 (MNI) e robô do PJe-JT também no TRT9, TRT4 e TST; ponte do escritório reinstalada com esses endereços |
 | 09/12/2026 | Claude | Programa para Windows 0.2.0: instalador guiado (boas-vindas, Termos de Uso, logo) e microfone para o assistente de voz |
+| 10/12/2026 | Claude | Programa para Windows 0.2.1: aviso de queda da ponte do TJES só depois de 5 min sem contato, e aviso quando volta |
 | 30/11/2026 | Claude | Conector do Claude por login (MCP remoto com OAuth): sem chave e sem instalar, também no navegador e no celular |
 | 30/11/2026 | Claude | Extensão do Claude v0.2: ligação completa (lê e grava) com trava de confirmação; também no Claude Code |
 | 29/11/2026 | Claude | Programa CRM Jurídico para Windows (`desktop/`), com a ponte do TJES dentro |

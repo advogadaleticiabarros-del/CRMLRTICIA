@@ -1,7 +1,7 @@
 {
   "name": "crm-juridico-desktop",
   "productName": "CRM Jurídico",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "CRM Jurídico para Windows: janela própria, ícone perto do relógio e a ponte do TJES.",
   "author": "Orbit Desenvolvimento",

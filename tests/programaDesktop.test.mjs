@@ -1,7 +1,7 @@
 // Programa "CRM Jurídico" para Windows (29/11/2026): regras de navegação e preferências.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dentroDoCrm, podeAbrirFora, PERMISSOES_LIBERADAS, permitir, conferirPermissao, textoDaPonte, lerPreferencias } from '../desktop/regras.js';
+import { dentroDoCrm, podeAbrirFora, PERMISSOES_LIBERADAS, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte } from '../desktop/regras.js';
 
 const CRM = 'https://crm.advogadaleticiabarros.com.br';
 
@@ -53,4 +53,52 @@ test('preferências: padrão seguro e arquivo estragado não derruba', () => {
   assert.deepEqual(lerPreferencias('{lixo'), { iniciarComWindows: true, ponteAtiva: true });
   assert.match(textoDaPonte('conectada'), /conectada/);
   assert.match(textoDaPonte(null), /iniciando/);
+});
+
+// 10/12/2026: o aviso "a ponte do TJES perdeu a conexão" saía a cada piscada
+// (deploy do CRM, Wi-Fi caindo 30 s) e parecia que o TJES caía o tempo todo.
+test('aviso da ponte: queda curta (deploy, Wi-Fi) não avisa nada', () => {
+  let t = 0;
+  const aviso = criarAvisoDaPonte({ toleranciaMs: 5 * 60_000, agora: () => t });
+  assert.equal(aviso.avaliar('conectada'), null);
+  assert.equal(aviso.avaliar('sem_contato'), null);
+  t = 2 * 60_000;
+  assert.equal(aviso.avaliar('sem_contato'), null, 'ainda dentro da tolerância');
+  assert.equal(aviso.avaliar('conectada'), null, 'voltou sem ter avisado: nada a dizer');
+});
+
+test('aviso da ponte: queda longa avisa uma vez e avisa quando volta', () => {
+  let t = 0;
+  const aviso = criarAvisoDaPonte({ toleranciaMs: 5 * 60_000, agora: () => t });
+  aviso.avaliar('conectada');
+  aviso.avaliar('sem_contato');
+  t = 5 * 60_000;
+  assert.equal(aviso.avaliar('sem_contato'), 'caiu');
+  t = 9 * 60_000;
+  assert.equal(aviso.avaliar('sem_contato'), null, 'não repete');
+  assert.equal(aviso.avaliar('conectada'), 'voltou');
+  assert.equal(aviso.avaliar('conectada'), null);
+});
+
+test('aviso da ponte: a contagem recomeça a cada queda', () => {
+  let t = 0;
+  const aviso = criarAvisoDaPonte({ toleranciaMs: 5 * 60_000, agora: () => t });
+  aviso.avaliar('sem_contato');
+  t = 4 * 60_000; aviso.avaliar('conectada');
+  t = 6 * 60_000;
+  assert.equal(aviso.avaliar('sem_contato'), null, 'nova queda começa agora, não em t=0');
+  t = 10 * 60_000;
+  assert.equal(aviso.avaliar('sem_contato'), null);
+  t = 11 * 60_000;
+  assert.equal(aviso.avaliar('sem_contato'), 'caiu');
+});
+
+test('aviso da ponte: desligar a ponte de propósito não gera "voltou"', () => {
+  let t = 0;
+  const aviso = criarAvisoDaPonte({ toleranciaMs: 60_000, agora: () => t });
+  aviso.avaliar('sem_contato');
+  t = 60_000;
+  assert.equal(aviso.avaliar('sem_contato'), 'caiu');
+  assert.equal(aviso.avaliar('desligada'), null);
+  assert.equal(aviso.avaliar('conectada'), null);
 });

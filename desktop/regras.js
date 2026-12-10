@@ -59,6 +59,33 @@ export function textoDaPonte(estado) {
   })[estado] || 'Ponte do TJES: iniciando…';
 }
 
+/**
+ * Quando avisar no Windows que a ponte do TJES caiu (10/12/2026).
+ * Antes avisava na primeira falha: cada deploy do CRM e cada piscada do Wi-Fi
+ * (30 s a 2 min) virava "a ponte perdeu a conexão", várias vezes por dia, sem
+ * nenhuma consulta ao TJES perdida. Agora só avisa se ficar `toleranciaMs` sem
+ * contato, uma vez por queda, e avisa de novo quando volta.
+ * `avaliar(estado)` é chamado a cada mudança e periodicamente; devolve
+ * 'caiu', 'voltou' ou null.
+ */
+export function criarAvisoDaPonte({ toleranciaMs = 5 * 60_000, agora = () => Date.now() } = {}) {
+  let caiuEm = null;
+  let avisou = false;
+  return {
+    avaliar(estado) {
+      if (estado === 'sem_contato') {
+        if (caiuEm == null) caiuEm = agora();
+        if (!avisou && agora() - caiuEm >= toleranciaMs) { avisou = true; return 'caiu'; }
+        return null;
+      }
+      caiuEm = null;
+      if (estado === 'conectada' && avisou) { avisou = false; return 'voltou'; }
+      if (estado === 'desligada') avisou = false;
+      return null;
+    },
+  };
+}
+
 /** Configurações do programa, com valores padrão seguros. */
 export function lerPreferencias(texto) {
   const padrao = { iniciarComWindows: true, ponteAtiva: true };

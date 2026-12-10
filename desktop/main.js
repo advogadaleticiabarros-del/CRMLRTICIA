@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { CRM_PADRAO, dentroDoCrm, podeAbrirFora, permitir, conferirPermissao, textoDaPonte, lerPreferencias } from './regras.js';
+import { CRM_PADRAO, dentroDoCrm, podeAbrirFora, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte } from './regras.js';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const CRM = process.env.CRM_URL || CRM_PADRAO;
@@ -25,6 +25,8 @@ let saindo = false;
 let ponte = null;
 let estadoPonte = fs.existsSync(arqPonte) ? null : 'desligada';
 let prefs = { iniciarComWindows: true, ponteAtiva: true };
+// Só avisa queda que dure 5 min (deploy e piscada do Wi-Fi não contam).
+const avisoDaPonte = criarAvisoDaPonte();
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -107,14 +109,21 @@ function montarBandeja() {
   ]));
 }
 
+function avisarPonte() {
+  const r = avisoDaPonte.avaliar(estadoPonte);
+  if (!r || !Notification.isSupported()) return;
+  const body = r === 'caiu'
+    ? 'A ponte do TJES está sem contato com o CRM há 5 minutos (internet do computador ou CRM fora do ar). O programa tenta de novo sozinho.'
+    : 'A ponte do TJES voltou. O CRM lê o TJES de novo.';
+  new Notification({ title: 'CRM Jurídico', body }).show();
+}
+
 function mudarEstadoPonte(e) {
-  const antes = estadoPonte;
   estadoPonte = e;
   montarBandeja();
-  if (antes === 'conectada' && e === 'sem_contato' && Notification.isSupported()) {
-    new Notification({ title: 'CRM Jurídico', body: 'A ponte do TJES perdeu a conexão. O programa tenta de novo sozinho.' }).show();
-  }
+  avisarPonte();
 }
+setInterval(avisarPonte, 30_000).unref?.();
 
 async function ligarPonte() {
   if (ponte || !fs.existsSync(arqPonte)) return;

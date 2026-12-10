@@ -1167,6 +1167,20 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** antes de sair por causa de um 401, a tela confere `GET /api/auth/me` com o token atual. Se a sessão estiver viva, só aquela parte falha e a pessoa continua logada. Se a aba entrou de novo durante a chamada, ela tenta com o token novo. Ler ou gravar a sessão no navegador não quebra mais o login (`guardarSessao()`, com try/catch; a sessão fica em memória na aba). Enter repetido no login manda um pedido só. Testes em `tests/sessaoEntreAbas.test.mjs`.
 - **Como reconhecer de novo:** procurar no `access.log` o IP da pessoa com `POST /api/auth/login 200` repetido em poucos segundos, seguido de 401 em rota de fundo. Conferir o espaço livre do disco do computador (no PowerShell, `Get-PSDrive C`) e fechar abas antigas do CRM. Se o 401 vier do `/api/auth/me`, a sessão caiu de verdade (senha trocada, acesso desativado ou "sair de todos").
 
+## Incidente: "TJES perdendo conexão o tempo todo" (aviso da ponte a cada piscada, 10/12/2026)
+
+- **Sintoma:** o programa CRM Jurídico mostrava várias vezes por dia "A ponte do TJES perdeu a conexão". Parecia que o TJES caía o tempo todo.
+- **Causa raiz:** o TJES respondia normal (122 consultas com HTTP 200 na manhã de 10/12). O que caía era a ligação entre o computador do escritório e o CRM, por pouco tempo, e o programa (`desktop/main.js`) avisava **na primeira falha**. As falhas vinham de:
+  - **deploy do CRM:** cada deploy reinicia o app, e o nginx devolve 502 por uns 30 s (3 deploys em 10/12 de manhã);
+  - **Wi-Fi e internet do escritório:** 12 quedas do Wi-Fi em 3 dias. O IP público mudou duas vezes em 10/12 (o roteador reconectou). Quedas de 50 s a 2 min, todos os dias, desde 18/11;
+  - **computador desligado ou sem bateria à noite** (07/12 e 08/12: suspensão por bateria; 10/12: ligado só às 08h33). A rodada das 7h10 falhou, e o vigia (`mni:vigia-ponte`) avisou no WhatsApp e leu o TJES de novo quando o computador voltou. Isso funcionou como previsto.
+- **Correção:** a regra `criarAvisoDaPonte` (`desktop/regras.js`, testes em `tests/programaDesktop.test.mjs`) só avisa depois de **5 min seguidos** sem contato, uma vez por queda, e avisa "voltou" quando a ponte volta. Entrou no programa 0.2.1, que precisa ser reinstalado.
+- **Como reconhecer de novo:**
+  1. Leia `%LOCALAPPDATA%\crm-ponte-escritorio\ponte.log` no computador do escritório. "pedido … → HTTP 200" quer dizer que o TJES responde. "sem contato com o CRM (HTTP 502)" no horário de um deploy (`gh run list`) é o reinício. "timeout", "ECONNRESET" ou "UND_ERR_CONNECT_TIMEOUT" é a rede.
+  2. No servidor, `grep mni-ponte/pedidos /var/log/nginx/access.log | awk '{print $1}' | sort | uniq -c`: vários IPs no mesmo dia indicam a internet do escritório reconectando.
+  3. No Windows, as quedas do Wi-Fi ficam no log `Microsoft-Windows-WLAN-AutoConfig/Operational`, evento 8003.
+  4. A última leitura boa do TJES fica em `mni_credenciais.ultimo_ok_em`.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1185,6 +1199,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 |---|---|---|
 | 09/12/2026 | Claude | Incidente: CRM com tela vazia no navegador e no programa (Cache Storage do service worker corrompida; sw.js sem cópia do site) |
 | 09/12/2026 | Claude | Incidente: tela de login piscando (401 de fundo fazia logout; disco do computador cheio) |
+| 10/12/2026 | Claude | Incidente: "TJES perdendo conexão" era o aviso da ponte a cada deploy ou piscada do Wi-Fi; agora só depois de 5 min (programa 0.2.1) |
 | 09/12/2026 | Claude | Incidente: TJES desligado sozinho por falha interna do PJe confundida com senha recusada |
 | 30/11/2026 | Claude | Incidente: geração da peça parada ~20 min na leitura (PDFs transcritos um por vez; agora 4 ao mesmo tempo) |
 | 29/11/2026 | Claude | Incidente: login no computador não ficava (aba antiga apagava a sessão nova) |
