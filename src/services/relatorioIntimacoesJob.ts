@@ -4,14 +4,14 @@
  *
  * Roda às 7h25, depois da busca no DJEN das 7h. Traz só as publicações que
  * entraram depois do último relatório enviado (`relatorio_intimacoes_envios`).
- * Dia sem publicação nova: não manda nada.
+ * Dia útil sem publicação nova: só um e-mail curto "nada encontrado" (10/12/2026).
  */
 import { db } from '../config/database';
 import { sendEmail } from './EmailService';
 import { sendText } from './uazapiInstance';
 import { interpretarMovimentacao } from './aiAssistant';
 import { analisarPrazoIntimacao } from './prazoIntimacao';
-import { montarRelatorio, pdfRelatorio, pdfRecorte, polosDasPartes, motivoFalhaEmail, type ItemRelatorio, type RelatorioIntimacoes } from './relatorioIntimacoes';
+import { avisaDiaSemPublicacao, montarRelatorio, pdfRelatorio, pdfRecorte, polosDasPartes, motivoFalhaEmail, type ItemRelatorio, type RelatorioIntimacoes } from './relatorioIntimacoes';
 
 /** Mesmos números que recebem os avisos de prazo (monitoringService). */
 const EQUIPE_WHATSAPP = ['5544991011402', '5527988798093'];
@@ -76,6 +76,14 @@ export async function coletarItens(opts: { desdeMovementId: number | null; dias:
       }),
     });
   }
+  // Audiência da publicação já lançada na agenda? (o relatório mostra "✓ na agenda")
+  if (itens.length) {
+    const [ags] = await db.query(
+      'SELECT movement_id FROM audiencias_detectadas WHERE event_id IS NOT NULL AND movement_id IN (?)', [itens.map((i) => i.movementId)]
+    ).catch(() => [[]]) as any;
+    const naAgenda = new Set((ags as any[]).map((a) => Number(a.movement_id)));
+    for (const i of itens) if (naAgenda.has(i.movementId)) i.audienciaNaAgenda = true;
+  }
   return { itens, ultimoId: rows.length ? rows[rows.length - 1].id : null };
 }
 
@@ -90,7 +98,9 @@ export interface ResultadoEnvio { publicacoes: number; prazos: number; emails: n
 export async function enviarRelatorioIntimacoes(opts: { dias?: number; mesmoSemNovas?: boolean } = {}): Promise<ResultadoEnvio> {
   const corte = await ultimoRelatado();
   const { itens, ultimoId } = await coletarItens({ desdeMovementId: corte, dias: opts.dias ?? (corte ? 7 : 1), resumirComIa: true });
-  if (!itens.length && !opts.mesmoSemNovas) return { publicacoes: 0, prazos: 0, emails: 0, whatsapp: false, pulado: 'nenhuma publicação nova' };
+  // Dia útil sem publicação: só o e-mail "nada encontrado" (sem WhatsApp, para não fazer barulho).
+  const soAvisoVazio = !itens.length && !opts.mesmoSemNovas;
+  if (soAvisoVazio && !avisaDiaSemPublicacao(hojeSP())) return { publicacoes: 0, prazos: 0, emails: 0, whatsapp: false, pulado: 'nenhuma publicação nova' };
 
   const rel = montarRelatorio(itens, { oab: await oabPrincipal(), dataReferencia: hojeSP() });
   const sufixo = `${rel.oab.replace('/', '-')}_${rel.dataReferencia}`;
@@ -115,6 +125,7 @@ export async function enviarRelatorioIntimacoes(opts: { dias?: number; mesmoSemN
   // Se o e-mail falhou, o WhatsApp avisa (senão a falha passa despercebida).
   const textoWhats = emailMotivo ? `${rel.texto}\n\n⚠️ O e-mail com o PDF, a planilha e o recorte não saiu: ${emailMotivo}.` : rel.texto;
   let whatsapp = false;
+  if (soAvisoVazio) return { publicacoes: 0, prazos: 0, emails, whatsapp, emailMotivo, pulado: 'nenhuma publicação nova (só e-mail)' };
   for (const n of EQUIPE_WHATSAPP) {
     if (await sendText(n, textoWhats, 'Automático — relatório de intimações').catch(() => false)) whatsapp = true;
   }

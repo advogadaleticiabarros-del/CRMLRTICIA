@@ -69,3 +69,43 @@ test('e-mail que não sai diz o motivo (13/11: "não chegou nenhum e-mail")', as
   assert.match(motivoFalhaEmail([{ ok: false, error: 'Resend HTTP 403: domain not verified' }], 1), /Resend HTTP 403/);
   assert.strictEqual(motivoFalhaEmail([{ ok: true }, { ok: false, error: 'x' }], 2), null, 'se um chegou, não é falha');
 });
+
+test('dia útil sem publicação: e-mail diz que nada foi encontrado (10/12/2026, como o Égide)', async () => {
+  const { avisaDiaSemPublicacao } = await import('../dist/services/relatorioIntimacoes.js');
+  assert.strictEqual(avisaDiaSemPublicacao('2026-12-10'), true, 'quinta-feira');
+  assert.strictEqual(avisaDiaSemPublicacao('2026-12-12'), false, 'sábado');
+  assert.strictEqual(avisaDiaSemPublicacao('2026-12-25'), false, 'Natal');
+  assert.strictEqual(avisaDiaSemPublicacao('2027-01-08'), true, 'recesso: o DJEN continua, o aviso também');
+  const r = montarRelatorio([], { oab: '39948/ES', dataReferencia: '2026-12-10' });
+  assert.match(r.html, /Nenhuma publicação nova/);
+  assert.match(r.assunto, /nenhuma publicação/i);
+});
+
+// Melhorias vindas do relatório do Égide (10/12/2026): resumo no topo com os
+// prazos agrupados por data, audiências em destaque (e se já estão na agenda),
+// "faltam N dias" e o período consultado.
+test('resumo no topo: prazos agrupados por data limite e audiências designadas', () => {
+  const aud = item({ id: 9, numero: '5031368-96.2026.8.08.0012', tribunal: 'TJES', orgao: '1º Juizado Especial Cível',
+    texto: 'Decisão. Designo audiência UNA presencial para 04/02/2027 às 17:10.', ativo: ['AUTORA TESTE'], cliente: 'Autora Teste' });
+  aud.audienciaNaAgenda = true;
+  const r = montarRelatorio([...itens, aud], { oab: '39948/ES', dataReferencia: '2026-11-13' });
+  assert.match(r.html, /Resumo do dia/);
+  const termo = r.itens.find((i) => i.analise.termoFinal).analise.termoFinal;
+  const dataBr = `${termo.slice(8, 10)}/${termo.slice(5, 7)}/${termo.slice(0, 4)}`;
+  assert.match(r.html, new RegExp(`Data limite ${dataBr}`));
+  assert.match(r.html, /Audiência em 04\/02\/2027 às 17:10/);
+  assert.match(r.html, /já está na agenda do CRM/);
+  assert.match(r.texto, /AUDIÊNCIAS/);
+  assert.match(r.texto, /04\/02\/2027 às 17:10/);
+});
+
+test('cada prazo diz quantos dias faltam, contados do dia do relatório', () => {
+  const r = montarRelatorio(itens, { oab: '39948/ES', dataReferencia: '2026-11-13' });
+  assert.match(r.html, /faltam \d+ dias corridos/);
+});
+
+test('período consultado e critério aparecem no e-mail', () => {
+  const r = montarRelatorio(itens, { oab: '39948/ES', dataReferencia: '2026-11-13' });
+  assert.match(r.html, /Critério: OAB 39948\/ES/);
+  assert.match(r.html, /Publicações já enviadas em relatórios anteriores não se repetem/);
+});

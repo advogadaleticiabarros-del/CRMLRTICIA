@@ -17,6 +17,8 @@ export interface AudienciaExtraida {
   inicio: string;
   tipo: string | null;
   virtual: boolean;
+  /** 'híbrida' quando o texto diz híbrida; 'virtual' por vídeo; null = não diz (não presumimos presencial). */
+  modalidade: 'virtual' | 'híbrida' | null;
   link: string | null;
 }
 
@@ -81,8 +83,9 @@ export function extrairAudiencia(texto: string | null | undefined, agora: Date =
       if (dia < hojeIso) continue; // data passada: é histórico, não agenda
       const tipo = TIPOS.find(([re]) => re.test(contexto))?.[1] ?? null;
       const virtual = /(videoconfer|virtual|telepresencial|zoom|teams|google meet|meet\.google|sala virtual|remot)/.test(t);
+      const modalidade = /hibrid/.test(t) ? 'híbrida' as const : virtual ? 'virtual' as const : null;
       const link = original.match(/https?:\/\/[^\s<>"')]+/)?.[0] ?? null;
-      return { inicio: `${dia}T${pad(d.h)}:${pad(d.mi)}`, tipo, virtual, link };
+      return { inicio: `${dia}T${pad(d.h)}:${pad(d.mi)}`, tipo, virtual, modalidade, link };
     }
   }
   return null;
@@ -98,7 +101,8 @@ export function maisUmaHora(inicio: string): string {
 
 export function tituloAudiencia(a: AudienciaExtraida, quem: string | null, processo: string | null): string {
   const base = a.tipo ? `Audiência de ${a.tipo}` : 'Audiência';
-  return `${base}${a.virtual ? ' (virtual)' : ''} — ${quem || processo || 'processo sem número'}`.slice(0, 500);
+  const mod = a.modalidade ? ` (${a.modalidade})` : a.virtual ? ' (virtual)' : '';
+  return `${base}${mod} — ${quem || processo || 'processo sem número'}`.slice(0, 500);
 }
 
 /**
@@ -184,4 +188,53 @@ export async function registrarAudienciaSeHouver(movementId: number, processId: 
     }
   }
   return eventId;
+}
+
+export interface MovimentacaoCandidata { id: number; process_id: number; texto: string }
+export interface DepsVarredura {
+  listar: () => Promise<MovimentacaoCandidata[]>;
+  registrar: (movementId: number, processId: number, texto: string) => Promise<number | null>;
+}
+
+/**
+ * Varredura das publicações/andamentos já guardados (pedido de 10/12/2026,
+ * "até as marcadas em publicações de meses atrás"): audiência futura que
+ * chegou antes da detecção automática (17/11) ou que falhou na hora vai para
+ * a agenda agora. Só chama `registrar` (que não duplica) quando o texto tem
+ * audiência com data e hora no futuro.
+ */
+export async function varrerAudienciasPendentes(deps: DepsVarredura, agora: Date = new Date()) {
+  const movs = await deps.listar();
+  let comAudiencia = 0; let lancadas = 0; let falhas = 0;
+  for (const m of movs) {
+    if (!extrairAudiencia(m.texto, agora)) continue;
+    comAudiencia++;
+    try {
+      if (await deps.registrar(m.id, m.process_id, m.texto)) lancadas++;
+    } catch (e: any) {
+      falhas++;
+      console.error(`[audiencia-varredura] movimentação ${m.id}:`, e?.message || e);
+    }
+  }
+  return { lidas: movs.length, comAudiencia, lancadas, ...(falhas ? { falhas } : {}) };
+}
+
+/** Liga a varredura ao banco: movimentações dos últimos 18 meses que citam audiência e ainda não foram registradas. */
+export async function varrerAudienciasPendentesNoBanco() {
+  const { db } = await import('../config/database');
+  return varrerAudienciasPendentes({
+    listar: async () => {
+      const [rows] = await db.query(
+        `SELECT pm.id, pm.process_id, CONCAT(COALESCE(pm.title, ''), '
+', COALESCE(pm.description, '')) AS texto
+           FROM process_movements pm
+           LEFT JOIN audiencias_detectadas a ON a.movement_id = pm.id
+          WHERE a.movement_id IS NULL
+            AND pm.created_at >= NOW() - INTERVAL 18 MONTH
+            AND (pm.title LIKE '%udi%ncia%' OR pm.description LIKE '%udi%ncia%')`
+      ) as any;
+      return rows;
+    },
+    registrar: registrarAudienciaSeHouver,
+  });
 }

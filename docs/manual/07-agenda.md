@@ -80,6 +80,7 @@ A criação de evento, com Google Agenda, lembrete no sino e aviso de reunião, 
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Audiências de publicações antigas (antes de 17/11) também entram, pela varredura diária das 6h50 |
 | 17/11/2026 | Claude | Audiência detectada nas movimentações entra sozinha na agenda |
 | 08/10/2026 | Claude | Criação de evento movida para `agendaEventos.ts` (tela + assistente do WhatsApp) |
 | 07/10/2026 | Claude | Briefing automático da véspera da audiência trabalhista (WhatsApp, 9h) e botão no caso |

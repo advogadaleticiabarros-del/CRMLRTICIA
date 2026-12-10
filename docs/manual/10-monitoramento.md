@@ -166,6 +166,8 @@ Quando uma rotina que usa o Google (e-mail dos tribunais, Agenda, Gmail da parce
 
 Toda movimentação nova passa por `src/services/audienciaDetectada.ts`. Se o texto marca audiência com **data e hora no futuro** ("designo audiência de conciliação para 10/12/2026, às 14h00"), o CRM lança na agenda da Dra. (tipo audiência, 1 hora, com o processo, o local ou o link da sala virtual e o trecho) e no Google Agenda se estiver conectado, e avisa no sino. Sem hora, com data passada, "realizada" ou "cancelada" (sem redesignação) não lança. Não duplica: a mesma movimentação só uma vez (`audiencias_detectadas`), o mesmo processo e horário vindos de outra fonte reaproveitam o evento, e audiência já na agenda (mesmo cliente/caso e horário) não ganha cópia. Na Caixa de entrada, a movimentação mostra "Na agenda: dd/mm às hh".
 
+**Publicações antigas (desde 10/12/2026):** a rotina `audiencia:varredura-antigas` (todo dia às 6h50) relê as movimentações dos últimos 18 meses que citam audiência e ainda não foram registradas, e lança as que têm audiência futura com data e hora. Assim entram as audiências marcadas em publicações que chegaram antes de 17/11 ou que falharam na hora. Na primeira rodada foram 4. A detecção também reconhece audiência **híbrida** (título "Audiência de instrução (híbrida)"); "virtual" continua para vídeo; sem menção, não presume presencial. Código: `varrerAudienciasPendentes` (regra testada, dependências injetadas) e `varrerAudienciasPendentesNoBanco`.
+
 ## Limpeza de texto na entrada
 
 Publicações do DJEN e e-mails de monitoramento às vezes chegam como HTML bruto — tags inteiras e entidades não decodificadas (`&aacute;`, `&ordm;`). Desde 03/09/2026, todo texto passa por uma limpeza automática (decodifica entidades, remove tags) antes de ser salvo — sem isso, o texto aparecia bagunçado na tela, no resumo da IA e no WhatsApp.
@@ -243,6 +245,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Varredura diária (6h50) das publicações antigas com audiência futura ainda fora da agenda; audiência híbrida reconhecida |
 | 09/12/2026 | Claude | Novos sistemas: eproc do TRF2 (apelação), TRT9, TRT4 e TST pelo robô do PJe-JT (mesmo login nacional); ponte do escritório liberada para esses sites; termômetro mostra esses tribunais como ligáveis |
 | 09/12/2026 | Claude | Falha interna do tribunal no login (ex.: "Stack must not be null") não desliga mais o sistema; só senha recusada de verdade desliga |
 | 28/11/2026 | Claude | Rotina `mni:vigia-ponte`: avisa quando o TJES não pôde ser lido porque o computador do escritório estava desligado e roda a recuperação quando ele volta; uma rodada do MNI por vez |

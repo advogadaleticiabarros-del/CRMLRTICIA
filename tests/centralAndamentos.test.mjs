@@ -13,7 +13,7 @@ const AGORA = new Date('2026-11-17T15:00:00Z');
 
 test('audiência: data com hora "às 14h00", tipo e virtual', () => {
   const a = extrairAudiencia('Designo audiência de conciliação para o dia 10/12/2026, às 14h00, por videoconferência. Link: https://meet.exemplo.jus.br/sala-1', AGORA);
-  assert.deepEqual(a, { inicio: '2026-12-10T14:00', tipo: 'conciliação', virtual: true, link: 'https://meet.exemplo.jus.br/sala-1' });
+  assert.deepEqual(a, { inicio: '2026-12-10T14:00', tipo: 'conciliação', virtual: true, modalidade: 'virtual', link: 'https://meet.exemplo.jus.br/sala-1' });
 });
 
 test('audiência: formatos "13:30", "9h" e data por extenso', () => {

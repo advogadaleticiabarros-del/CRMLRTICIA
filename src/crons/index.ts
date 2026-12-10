@@ -465,6 +465,15 @@ export function startCronJobs() {
     }, { critica: true });
   }, { timezone: 'America/Sao_Paulo' });
 
+  // Audiências de publicações antigas (10/12/2026): todo dia às 6h50, as
+  // movimentações já guardadas com audiência futura ainda fora da agenda.
+  cron.schedule('50 6 * * *', () => {
+    runJob('audiencia:varredura-antigas', async () => {
+      const { varrerAudienciasPendentesNoBanco } = await import('../services/audienciaDetectada');
+      return await varrerAudienciasPendentesNoBanco();
+    });
+  }, { timezone: 'America/Sao_Paulo' });
+
   // Aviso diário "backup realizado" (WhatsApp + sino) — pedido 07/10/2026.
   cron.schedule('30 20 * * *', () => {
     runJob('backup:aviso-diario', async () => {
@@ -521,7 +530,7 @@ export function startCronJobs() {
 
   // ── relatório diário de intimações (13/11/2026): depois da busca das 7h,
   // e-mail (PDF, planilha e recorte) + WhatsApp da equipe com o prazo e a data
-  // limite de cada publicação nova. Sem publicação nova, não manda nada.
+  // limite de cada publicação nova. Dia útil sem publicação: só e-mail "nada encontrado".
   cron.schedule('25 7 * * *', () => {
     runJob('intimacoes:relatorio-diario', async () => {
       const { enviarRelatorioIntimacoes } = await import('../services/relatorioIntimacoesJob');

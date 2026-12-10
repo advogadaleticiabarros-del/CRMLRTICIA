@@ -14,6 +14,8 @@
 import PDFDocument from 'pdfkit';
 import { layout } from './EmailService';
 import type { AnalisePrazo } from './prazoIntimacao';
+import { ehDiaUtil } from '../utils/prazoUtil';
+import { extrairAudiencia, type AudienciaExtraida } from './audienciaDetectada';
 
 export interface ItemRelatorio {
   movementId: number;
@@ -31,6 +33,8 @@ export interface ItemRelatorio {
   /** "Do que se trata": resumo da IA, quando houver. */
   resumo: string | null;
   analise: AnalisePrazo;
+  /** Audiência desta publicação já registrada na agenda do CRM (audiencias_detectadas). */
+  audienciaNaAgenda?: boolean;
 }
 
 export interface RelatorioIntimacoes {
@@ -59,6 +63,15 @@ const ORDEM: Record<AnalisePrazo['categoria'], number> = { prazo: 0, revisao: 1,
  * Por que o e-mail do relatório não saiu (null quando ao menos um chegou).
  * Antes a falha era silenciosa e ninguém sabia o motivo (13/11/2026).
  */
+/**
+ * Dia útil sem publicação também recebe e-mail ("nada encontrado"), para a
+ * equipe saber que a busca rodou (10/12/2026). Fim de semana e feriado
+ * nacional não; o recesso de 20/12–20/01 sim, porque o DJEN continua.
+ */
+export function avisaDiaSemPublicacao(dataIso: string): boolean {
+  return ehDiaUtil(dataIso, { suspensaoFimAno: false }).util;
+}
+
 export function motivoFalhaEmail(resultados: Array<{ ok: boolean; skipped?: boolean; error?: string }>, destinatarios: number): string | null {
   if (!destinatarios) return 'nenhum usuário admin/advogado ativo com e-mail cadastrado';
   if (resultados.some((r) => r.ok)) return null;
@@ -76,6 +89,11 @@ export function polosDasPartes(partes: Array<{ nome?: string | null; polo?: stri
   }
   return { ativo: [...new Set(ativo)], passivo: [...new Set(passivo)] };
 }
+
+/** Dias corridos entre duas datas ISO (AAAA-MM-DD). */
+const diasEntre = (de: string, ate: string) => Math.round((Date.parse(ate + 'T12:00:00Z') - Date.parse(de + 'T12:00:00Z')) / 86_400_000);
+const faltam = (n: number) => n < 0 ? `venceu há ${-n} dia${n === -1 ? '' : 's'}` : n === 0 ? 'vence hoje' : `faltam ${n} dia${n === 1 ? '' : 's'} corridos`;
+const quandoAud = (a: AudienciaExtraida) => `${br(a.inicio.slice(0, 10))} às ${a.inicio.slice(11, 16)}`;
 
 function ordenar(itens: ItemRelatorio[]): ItemRelatorio[] {
   return [...itens].sort((a, b) =>
@@ -104,7 +122,15 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
     semPrazo: itens.filter((i) => i.analise.categoria === 'sem_prazo').length,
   };
   const dia = br(opts.dataReferencia);
-  const assunto = `Intimações de ${dia} (OAB ${opts.oab}): ${totais.publicacoes} publicaç${totais.publicacoes === 1 ? 'ão' : 'ões'}, ${totais.prazos} prazo${totais.prazos === 1 ? '' : 's'}`;
+  const assunto = itens.length
+    ? `Intimações de ${dia} (OAB ${opts.oab}): ${totais.publicacoes} publicaç${totais.publicacoes === 1 ? 'ão' : 'ões'}, ${totais.prazos} prazo${totais.prazos === 1 ? '' : 's'}`
+    : `Intimações de ${dia} (OAB ${opts.oab}): nenhuma publicação nova`;
+
+  // Audiência designada no texto (mesma regra que lança na agenda), contada do dia do relatório.
+  const refData = new Date(opts.dataReferencia + 'T15:00:00Z');
+  const audDe = new Map(itens.map((i) => [i.movementId, extrairAudiencia(i.texto, refData)] as const));
+  const audiencias = itens.filter((i) => audDe.get(i.movementId))
+    .sort((a, b) => audDe.get(a.movementId)!.inicio.localeCompare(audDe.get(b.movementId)!.inicio));
 
   // ── WhatsApp ────────────────────────────────────────────────────────────
   const bloco = (cat: AnalisePrazo['categoria']) => itens.filter((i) => i.analise.categoria === cat);
@@ -118,17 +144,26 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
       for (const i of bloco('prazo')) {
         linhasWpp.push(`• *${i.analise.ato}* — ${quem(i)}`,
           `  Proc. ${i.numero} (${[i.tribunal, i.orgao].filter(Boolean).join(' · ')})`,
-          `  Data limite *${br(i.analise.termoFinal)}* · protocolar até *${br(i.analise.protocolarAte)}*`);
+          `  Data limite *${br(i.analise.termoFinal)}* (${faltam(diasEntre(opts.dataReferencia, i.analise.termoFinal!))}) · protocolar até *${br(i.analise.protocolarAte)}*`);
         for (const a of i.analise.alertas) linhasWpp.push(`  ⚠️ ${a}`);
+      }
+    }
+    if (audiencias.length) {
+      linhasWpp.push('', '🗓️ *AUDIÊNCIAS*');
+      for (const i of audiencias) {
+        const a = audDe.get(i.movementId)!;
+        linhasWpp.push(`• *${quandoAud(a)}*${a.tipo ? ` — ${a.tipo}` : ''}${a.modalidade ? ` (${a.modalidade})` : ''} — ${quem(i)}`,
+          `  Proc. ${i.numero}${i.orgao ? ` (${i.orgao})` : ''} · ${faltam(diasEntre(opts.dataReferencia, a.inicio.slice(0, 10)))}${i.audienciaNaAgenda ? ' · ✅ na agenda' : ''}`);
       }
     }
     if (bloco('revisao').length) {
       linhasWpp.push('', '🔎 *PARA REVISAR* (prazo não identificável no recorte)');
       for (const i of bloco('revisao')) linhasWpp.push(`• ${quem(i)} — proc. ${i.numero}`, `  ${i.analise.providencia}`);
     }
-    if (bloco('sem_prazo').length) {
+    const semPrazo = bloco('sem_prazo').filter((i) => !audDe.get(i.movementId)); // audiência já saiu acima
+    if (semPrazo.length) {
       linhasWpp.push('', 'ℹ️ *SEM PRAZO* (acompanhar)');
-      for (const i of bloco('sem_prazo')) linhasWpp.push(`• ${quem(i)} — proc. ${i.numero}: ${i.analise.ato}`);
+      for (const i of semPrazo) linhasWpp.push(`• ${quem(i)} — proc. ${i.numero}: ${i.analise.ato}`);
     }
     linhasWpp.push('', 'Relatório completo (PDF, planilha e recorte) no e-mail. Prazos contados pelo DJEN: confira sempre o inteiro teor.');
   }
@@ -155,10 +190,24 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
   const quadro = itens.length ? `
     <table role="presentation" width="100%" style="border-collapse:collapse;font-size:12px;margin:8px 0 18px">
       <tr style="background:#f4f1ea;text-align:left"><th style="padding:6px">Situação</th><th style="padding:6px">Processo</th><th style="padding:6px">O que fazer</th><th style="padding:6px">Data limite</th></tr>
-      ${itens.map((i) => `<tr style="border-top:1px solid #eee"><td style="padding:6px">${badge(i.analise)}</td><td style="padding:6px;font-family:monospace;font-size:11px">${esc(i.numero)}<br><span style="font-family:Arial;color:#667085">${esc(i.tribunal || '')}</span></td><td style="padding:6px">${esc(i.analise.ato)}<br><span style="color:#667085">${esc(quem(i))}</span></td><td style="padding:6px;font-weight:700">${i.analise.termoFinal ? `${br(i.analise.termoFinal)}<br><span style="font-weight:400;color:#667085">protocolar até ${br(i.analise.protocolarAte)}</span>` : '—'}</td></tr>`).join('')}
+      ${itens.map((i) => `<tr style="border-top:1px solid #eee"><td style="padding:6px">${badge(i.analise)}</td><td style="padding:6px;font-family:monospace;font-size:11px">${esc(i.numero)}<br><span style="font-family:Arial;color:#667085">${esc(i.tribunal || '')}</span></td><td style="padding:6px">${esc(i.analise.ato)}<br><span style="color:#667085">${esc(quem(i))}</span></td><td style="padding:6px;font-weight:700">${i.analise.termoFinal ? `${br(i.analise.termoFinal)}<br><span style="font-weight:400;color:#667085">protocolar até ${br(i.analise.protocolarAte)}</span>` : audDe.get(i.movementId) ? `<span style="color:#1d4ed8">Audiência<br>${quandoAud(audDe.get(i.movementId)!)}</span>` : '—'}</td></tr>`).join('')}
     </table>` : '<p>Nenhuma publicação nova no DJEN.</p>';
+  const porData = new Map<string, ItemRelatorio[]>();
+  for (const i of bloco('prazo')) porData.set(i.analise.termoFinal!, [...(porData.get(i.analise.termoFinal!) || []), i]);
+  const linhaResumo = (txt: string, cor: string) => `<li style="margin:0 0 6px;padding-left:10px;border-left:3px solid ${cor};list-style:none">${txt}</li>`;
+  const resumoDia = (porData.size || audiencias.length) ? `
+    <div style="background:#f8f6f1;border:1px solid #e2ddd1;border-radius:6px;padding:12px 14px;margin:0 0 16px">
+      <div style="font-family:Georgia,serif;font-size:15px;color:${NAVY};font-weight:700;margin-bottom:8px">Resumo do dia</div>
+      <ul style="margin:0;padding:0;font-size:13px;line-height:1.45">
+        ${[...porData.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, l]) => linhaResumo(
+          `<strong>Data limite ${br(d)}</strong> (${faltam(diasEntre(opts.dataReferencia, d))}): ${l.length} prazo${l.length === 1 ? '' : 's'} · ${l.map((i) => `${esc(i.analise.ato)} — <span style="font-family:monospace;font-size:12px">${esc(i.numero)}</span>`).join('; ')}`, COR.prazo)).join('')}
+        ${audiencias.map((i) => { const a = audDe.get(i.movementId)!; return linhaResumo(
+          `<strong>Audiência em ${quandoAud(a)}</strong>${a.tipo ? ` (${esc(a.tipo)}${a.modalidade ? `, ${a.modalidade}` : ''})` : a.modalidade ? ` (${a.modalidade})` : ''} · ${esc(quem(i))} — <span style="font-family:monospace;font-size:12px">${esc(i.numero)}</span> · ${faltam(diasEntre(opts.dataReferencia, a.inicio.slice(0, 10)))}<br><span style="font-size:12px;color:${i.audienciaNaAgenda ? '#027a48' : '#b54708'}">${i.audienciaNaAgenda ? '✓ já está na agenda do CRM' : '⚠ confira se entrou na agenda'}</span>`, '#1d4ed8'); }).join('')}
+      </ul>
+    </div>` : '';
   const cards = itens.map((i, k) => {
     const a = i.analise;
+    const aud = audDe.get(i.movementId);
     return `<div style="border:1px solid #e2ddd1;border-left:4px solid ${COR[a.categoria]};border-radius:6px;padding:14px;margin:0 0 14px">
       <div style="font-size:11px;color:#667085">${String(k + 1).padStart(2, '0')} ${badge(a)}</div>
       <div style="font-family:monospace;font-size:14px;font-weight:700;color:${NAVY};margin-top:4px">${esc(i.numero)}</div>
@@ -174,16 +223,20 @@ export function montarRelatorio(entrada: ItemRelatorio[], opts: { oab: string; d
         <td style="padding-right:18px"><div style="font-size:10px;color:#667085;font-weight:700">DATA LIMITE</div><strong>${a.termoFinal ? br(a.termoFinal) : 'REVISÃO HUMANA'}</strong></td>
         ${a.protocolarAte ? `<td><div style="font-size:10px;color:#667085;font-weight:700">PROTOCOLAR ATÉ</div><strong style="color:${COR.prazo}">${br(a.protocolarAte)}</strong></td>` : ''}
       </tr></table>
+      ${a.termoFinal ? `<div style="margin-top:6px;font-size:12px;color:#475467">${faltam(diasEntre(opts.dataReferencia, a.termoFinal))} (contados de ${dia})</div>` : ''}
+      ${aud ? `<div style="margin-top:10px;padding:8px 10px;background:#eef4ff;border-radius:6px;font-size:13px;color:#1d4ed8"><strong>Audiência em ${quandoAud(aud)}</strong>${aud.tipo ? ` · ${esc(aud.tipo)}` : ''}${aud.modalidade ? ` · ${aud.modalidade}` : ''} · ${faltam(diasEntre(opts.dataReferencia, aud.inicio.slice(0, 10)))}<br><span style="font-size:12px">${i.audienciaNaAgenda ? '✓ já está na agenda do CRM' : 'Confira se entrou na agenda do CRM.'}</span></div>` : ''}
       ${a.alertas.map((t) => `<div style="margin-top:8px;font-size:12px;color:#b54708">⚠ ${esc(t)}</div>`).join('')}
       <div style="margin-top:8px;font-size:11px;color:#667085;line-height:1.4">${esc(a.explicacao)}</div>
       ${i.link ? `<div style="margin-top:8px;font-size:12px"><a href="${esc(i.link)}" style="color:${NAVY}">Ver a publicação no tribunal</a></div>` : ''}
     </div>`;
   }).join('');
   const html = layout(`Intimações de ${dia}`, `
-    <p style="margin:0 0 12px;color:#667085;font-size:12px">OAB ${esc(opts.oab)} · publicações capturadas no DJEN</p>
+    <p style="margin:0 0 12px;color:#667085;font-size:12px">Critério: OAB ${esc(opts.oab)} · publicações capturadas no DJEN${itens.length ? ` (disponibilizadas de ${br(itens.map((i) => i.analise.disponibilizacao).sort()[0])} a ${br(itens.map((i) => i.analise.disponibilizacao).sort().pop())})` : ''}. Publicações já enviadas em relatórios anteriores não se repetem.</p>
     <table role="presentation" width="100%" style="border-collapse:collapse;margin-bottom:14px"><tr>
       ${tile(totais.publicacoes, 'PUBLICAÇÕES')}${tile(totais.processos, 'PROCESSOS')}${tile(totais.prazos, 'PRAZOS')}${tile(totais.revisao, 'PARA REVISAR')}
     </tr></table>
+    ${itens.length ? '' : `<p style="font-size:14px;color:${NAVY};margin:0 0 14px">Nenhuma publicação nova no DJEN para a OAB ${esc(opts.oab)} desde o último relatório. O CRM continua procurando todos os dias.</p>`}
+    ${resumoDia}
     ${quadro}
     ${itens.length ? `<h2 style="font-family:Georgia,serif;font-size:16px;color:${NAVY};margin:6px 0 10px">Análise de cada publicação</h2>${cards}` : ''}
     ${itens.length ? `<p style="font-size:12px;color:#667085">Anexos: relatório em PDF, planilha (CSV) para o Excel e recorte com o inteiro teor.</p>` : ''}
@@ -255,8 +308,10 @@ export function pdfRelatorio(rel: RelatorioIntimacoes): Promise<Buffer> {
       linha('CLIENTE NO CRM', i.cliente || 'processo ainda sem cliente vinculado');
       linha('DO QUE SE TRATA', i.resumo || umaLinha(i.texto, 400));
       linha('PROVIDÊNCIA', a.providencia);
+      const aud = extrairAudiencia(i.texto, new Date(rel.dataReferencia + 'T15:00:00Z'));
+      if (aud) linha('AUDIÊNCIA', `${quandoAud(aud)}${aud.tipo ? ` · ${aud.tipo}` : ''}${aud.modalidade ? ` · ${aud.modalidade}` : ''} · ${faltam(diasEntre(rel.dataReferencia, aud.inicio.slice(0, 10)))}${i.audienciaNaAgenda ? ' · já está na agenda do CRM' : ''}`);
       linha('PRAZO', a.categoria === 'prazo'
-        ? `${a.ato}: ${prazoTexto(a)} · publicação ${br(a.publicacao)} · DATA LIMITE ${br(a.termoFinal)} · PROTOCOLAR ATÉ ${br(a.protocolarAte)}`
+        ? `${a.ato}: ${prazoTexto(a)} · publicação ${br(a.publicacao)} · DATA LIMITE ${br(a.termoFinal)} (${faltam(diasEntre(rel.dataReferencia, a.termoFinal!))}) · PROTOCOLAR ATÉ ${br(a.protocolarAte)}`
         : `${prazoTexto(a)} · publicação ${br(a.publicacao)}${a.categoria === 'revisao' ? ' · REVISÃO HUMANA' : ''}`);
       for (const t of a.alertas) linha('ALERTA', t);
       garantir(30);

@@ -58,8 +58,14 @@ Uma vez confirmado ou descartado, o mesmo prazo não é recriado nas sincroniza�
 
 ### Relatório diário de intimações (desde 13/11/2026)
 
-Todo dia às **7h25**, depois da busca no DJEN das 7h, rotina `intimacoes:relatorio-diario`. Dia sem publicação nova: nada é enviado.
+Todo dia às **7h25**, depois da busca no DJEN das 7h, rotina `intimacoes:relatorio-diario`. **Dia útil sem publicação nova (desde 10/12/2026):** vai só um e-mail curto, "nenhuma publicação nova", para a equipe saber que a busca rodou; sem WhatsApp. Fim de semana e feriado nacional: nada. No recesso (20/12–20/01) o aviso continua, porque o DJEN continua.
 - **E-mail** para os usuários admin/advogado ativos com e-mail: resumo (publicações, processos, prazos, para revisar), quadro e a análise de cada publicação. Cada análise traz polo ativo e passivo, cliente no CRM, do que se trata (resumo da IA), providência, prazo, data limite, protocolar até, alertas, como a data foi contada e o link. Anexos: **relatório em PDF**, **planilha CSV** (Excel) e **recorte em PDF** (inteiro teor, sem análise).
+- **Melhorias de 10/12/2026** (ideias do relatório do Égide, adaptadas):
+  - **Resumo do dia** no topo: prazos agrupados por data limite e audiências designadas, com dia, hora, tipo e modalidade.
+  - **Faltam N dias corridos** em cada data limite e audiência, contados do dia do relatório.
+  - Cada audiência diz se **já está na agenda do CRM** (`audiencias_detectadas`) ou pede para conferir.
+  - Linha de critério e período (OAB e datas de disponibilização), avisando que publicação já enviada não se repete.
+  - Audiência na coluna "Data limite" do quadro, no PDF e no WhatsApp (bloco 🗓️ AUDIÊNCIAS); sai do bloco "sem prazo" para não repetir.
 - **WhatsApp** da Dra. e da Jessica: versão curta, com os prazos e as datas primeiro. Nunca vai para cliente.
 - Cada relatório traz só o que entrou depois do anterior (`relatorio_intimacoes_envios`).
 - A IA só escreve o "do que se trata"; prazo e data são sempre da regra fixa.
@@ -241,6 +247,7 @@ Em *Prazos & Tarefas*, o botão **Aguardando terceiro** marca a tarefa como trav
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 10/12/2026 | Claude | Relatório de intimações: resumo do dia (prazos por data e audiências), "faltam N dias", audiência "já na agenda", critério/período; e-mail "nenhuma publicação nova" em dia útil |
 | 04/12/2026 | Claude | Aba Andamentos → Partes contrárias: ranking por grupo econômico, decisões a favor/contra, taxa de êxito, valor em causa, áreas, tipos, juízos e lista dos processos. CRM completado com os 160 processos da OAB da Dra. (consulta nacional do CNJ): 5 cadastrados, classe/assuntos/órgão em 154, partes em 68 |
 | 28/11/2026 | Claude | Dra. Paula: petição juntada pela Dra. no TJES (pelo MNI) no dia do movimento passa a ser prova de cumprimento |
 | 18/11/2026 | Claude | Classificação (justiça, instância, classe, assuntos, área se vazia) e temperatura pelas decisões (quente/morno/frio); partes do tribunal em `process_parties`, cliente vinculado ou cadastrado pela OAB e partes contrárias no caso |
