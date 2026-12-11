@@ -99,3 +99,23 @@ export function lerPreferencias(texto) {
     return padrao;
   }
 }
+
+/**
+ * Atualização automática do programa (11/12/2026). O programa baixa a versão
+ * nova sozinho, do próprio servidor do CRM; isto decide quando reiniciar para
+ * aplicá-la sem atrapalhar quem está usando: só com a janela escondida (no
+ * relógio) e de madrugada (2h às 5h) ou quando a atualização já espera há mais
+ * de 24 h (notebook que fica desligado à noite). Com a janela aberta, nunca:
+ * aí ela entra ao sair ou pelo item "Reiniciar e atualizar" do ícone.
+ */
+export function podeAplicarAtualizacao({ janelaVisivel, agora = new Date(), baixadaEm }) {
+  if (janelaVisivel) return false;
+  const h = agora.getHours();
+  if (h >= 2 && h < 5) return true;
+  return baixadaEm != null && agora.getTime() - baixadaEm >= 24 * 60 * 60_000;
+}
+
+/** Endereço de onde o programa baixa as atualizações (o mesmo servidor do CRM). */
+export function enderecoDasAtualizacoes(crm) {
+  return `${String(crm).replace(/\/+$/, '')}/programa-windows/`;
+}

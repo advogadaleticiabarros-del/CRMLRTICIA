@@ -1,7 +1,7 @@
 {
   "name": "crm-juridico-desktop",
   "productName": "CRM Jurídico",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "CRM Jurídico para Windows: janela própria, ícone perto do relógio e a ponte do TJES.",
   "author": "Orbit Desenvolvimento",
@@ -11,7 +11,8 @@
     "preparar": "node -e \"require('fs').mkdirSync('ponte',{recursive:true});require('fs').copyFileSync('../scripts/ponte-escritorio/ponte.mjs','ponte/ponte.mjs')\"",
     "iniciar": "npm run preparar && electron .",
     "teste-rapido": "npm run preparar && electron . --teste-rapido",
-    "instalador": "npm run preparar && electron-builder --win nsis"
+    "instalador": "npm run preparar && electron-builder --win nsis",
+    "publicar": "node publicar.mjs"
   },
   "devDependencies": {
     "electron": "45.5.0",
@@ -55,6 +56,15 @@
       "installerHeader": "instalador/topo.bmp",
       "installerIcon": "icones/icon.ico",
       "uninstallerIcon": "icones/icon.ico"
-    }
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://crm.advogadaleticiabarros.com.br/programa-windows/"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

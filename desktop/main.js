@@ -6,18 +6,25 @@
  * - Ícone perto do relógio: fechar a janela só esconde; "Sair" encerra.
  * - Ponte do TJES dentro do programa, só no computador que tem a configuração
  *   da ponte (%USERPROFILE%\.crm-ponte-escritorio.json, o do escritório).
+ * - Atualização automática (11/12/2026): baixa a versão nova do próprio
+ *   servidor do CRM (/programa-windows/) e aplica sem reinstalar.
  */
 import { app, BrowserWindow, Menu, Tray, Notification, shell, session, nativeImage } from 'electron';
+import electronUpdater from 'electron-updater';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { CRM_PADRAO, dentroDoCrm, podeAbrirFora, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte } from './regras.js';
+import { CRM_PADRAO, dentroDoCrm, podeAbrirFora, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte, podeAplicarAtualizacao, enderecoDasAtualizacoes } from './regras.js';
+
+const { autoUpdater } = electronUpdater;
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const CRM = process.env.CRM_URL || CRM_PADRAO;
 const arqPrefs = () => path.join(app.getPath('userData'), 'preferencias.json');
 const arqPonte = path.join(os.homedir(), '.crm-ponte-escritorio.json');
+// Marca deixada antes de reiniciar para atualizar: o programa volta escondido no relógio.
+const arqVoltarOculto = () => path.join(app.getPath('userData'), 'voltar-oculto');
 
 let janela = null;
 let bandeja = null;
@@ -25,6 +32,7 @@ let saindo = false;
 let ponte = null;
 let estadoPonte = fs.existsSync(arqPonte) ? null : 'desligada';
 let prefs = { iniciarComWindows: true, ponteAtiva: true };
+let atualizacao = null; // { versao, baixadaEm } quando já baixou e espera reiniciar
 // Só avisa queda que dure 5 min (deploy e piscada do Wi-Fi não contam).
 const avisoDaPonte = criarAvisoDaPonte();
 
@@ -56,13 +64,18 @@ function mostrar() {
   janela.focus();
 }
 
-function criarJanela() {
+function abrirOculto() {
+  if (process.argv.includes('--oculto')) return true;
+  try { fs.unlinkSync(arqVoltarOculto()); return true; } catch { return false; }
+}
+
+function criarJanela(oculto = false) {
   janela = new BrowserWindow({
     width: 1360, height: 860, minWidth: 900, minHeight: 600,
     title: 'CRM Jurídico',
     icon: path.join(aqui, 'icones', 'icon.ico'),
     backgroundColor: '#231E1A',
-    show: !process.argv.includes('--oculto'),
+    show: !oculto,
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
   });
@@ -105,6 +118,8 @@ function montarBandeja() {
       click: (item) => { prefs.iniciarComWindows = item.checked; salvarPrefs(); aplicarInicioComWindows(); },
     },
     { type: 'separator' },
+    ...(atualizacao ? [{ label: `Reiniciar e atualizar (versão ${atualizacao.versao})`, click: () => aplicarAtualizacao(false) }] : []),
+    { label: `Versão ${app.getVersion()}`, enabled: false },
     { label: 'Sair (a ponte do TJES para)', click: () => { saindo = true; desligarPonte(); app.quit(); } },
   ]));
 }
@@ -142,6 +157,38 @@ function desligarPonte() {
   if (fs.existsSync(arqPonte)) mudarEstadoPonte('desligada');
 }
 
+// ── Atualização automática ────────────────────────────────────────────────
+function aplicarAtualizacao(voltarOculto) {
+  if (voltarOculto) { try { fs.writeFileSync(arqVoltarOculto(), '1'); } catch { /* volta com a janela */ } }
+  saindo = true;
+  desligarPonte();
+  autoUpdater.quitAndInstall(true, true); // sem perguntas e abre de novo
+}
+
+function conferirSeAplica() {
+  if (!atualizacao) return;
+  const janelaVisivel = !!janela && janela.isVisible();
+  if (podeAplicarAtualizacao({ janelaVisivel, baixadaEm: atualizacao.baixadaEm })) aplicarAtualizacao(true);
+}
+
+function ligarAtualizacoes() {
+  // Só no programa instalado (em desenvolvimento não há o que atualizar).
+  if (!app.isPackaged || process.argv.includes('--teste-rapido')) return;
+  autoUpdater.setFeedURL({ provider: 'generic', url: enderecoDasAtualizacoes(CRM) });
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true; // se sair pelo ícone, já sai atualizado
+  autoUpdater.on('update-downloaded', (info) => {
+    atualizacao = { versao: info.version, baixadaEm: Date.now() };
+    montarBandeja();
+    conferirSeAplica();
+  });
+  autoUpdater.on('error', (e) => console.error('atualização:', e?.message || e)); // tenta de novo depois
+  const procurar = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(procurar, 60_000).unref?.();
+  setInterval(procurar, 4 * 60 * 60_000).unref?.();
+  setInterval(conferirSeAplica, 10 * 60_000).unref?.();
+}
+
 app.whenReady().then(async () => {
   lerPrefs();
   aplicarInicioComWindows();
@@ -149,8 +196,9 @@ app.whenReady().then(async () => {
   // e o microfone para o assistente de voz. Câmera, localização e arquivos, nunca.
   session.defaultSession.setPermissionRequestHandler((_wc, permissao, responder, detalhes) => responder(permitir(permissao, detalhes, CRM)));
   session.defaultSession.setPermissionCheckHandler((_wc, permissao, origem, detalhes) => conferirPermissao(permissao, origem, detalhes, CRM));
-  criarJanela();
+  criarJanela(abrirOculto());
   montarBandeja();
+  ligarAtualizacoes();
   if (prefs.ponteAtiva) await ligarPonte();
   if (process.argv.includes('--teste-rapido')) {
     // Conferência automática: abre, espera o CRM carregar e fecha.

@@ -1,7 +1,7 @@
 // Programa "CRM Jurídico" para Windows (29/11/2026): regras de navegação e preferências.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dentroDoCrm, podeAbrirFora, PERMISSOES_LIBERADAS, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte } from '../desktop/regras.js';
+import { dentroDoCrm, podeAbrirFora, PERMISSOES_LIBERADAS, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte, podeAplicarAtualizacao, enderecoDasAtualizacoes } from '../desktop/regras.js';
 
 const CRM = 'https://crm.advogadaleticiabarros.com.br';
 
@@ -101,4 +101,20 @@ test('aviso da ponte: desligar a ponte de propósito não gera "voltou"', () => 
   assert.equal(aviso.avaliar('sem_contato'), 'caiu');
   assert.equal(aviso.avaliar('desligada'), null);
   assert.equal(aviso.avaliar('conectada'), null);
+});
+
+// 11/12/2026: atualização automática do programa, sem reinstalar.
+test('atualização só reinicia o programa com a janela escondida', () => {
+  const madrugada = new Date(2026, 11, 11, 3, 0);
+  const tarde = new Date(2026, 11, 11, 15, 0);
+  assert.equal(podeAplicarAtualizacao({ janelaVisivel: true, agora: madrugada, baixadaEm: 0 }), false, 'janela aberta nunca');
+  assert.equal(podeAplicarAtualizacao({ janelaVisivel: false, agora: madrugada, baixadaEm: madrugada.getTime() }), true, 'madrugada, escondida');
+  assert.equal(podeAplicarAtualizacao({ janelaVisivel: false, agora: tarde, baixadaEm: tarde.getTime() - 60_000 }), false, 'de dia, recém-baixada: espera');
+  assert.equal(podeAplicarAtualizacao({ janelaVisivel: false, agora: tarde, baixadaEm: tarde.getTime() - 25 * 3600_000 }), true, 'esperando há mais de 24 h');
+  assert.equal(podeAplicarAtualizacao({ janelaVisivel: false, agora: tarde }), false, 'nada baixado');
+});
+
+test('atualizações vêm do próprio servidor do CRM', () => {
+  assert.equal(enderecoDasAtualizacoes(CRM), `${CRM}/programa-windows/`);
+  assert.equal(enderecoDasAtualizacoes(`${CRM}/`), `${CRM}/programa-windows/`);
 });

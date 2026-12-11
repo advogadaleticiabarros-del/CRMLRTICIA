@@ -131,6 +131,14 @@ O nginx da VPS (`/etc/nginx/sites-available/crm`) aceita envios de até **25 MB*
 
 **Como sei que o backup de hoje foi feito?** Pelo aviso diário das 20h30 (WhatsApp + sino) e pelo painel de saúde da tela "Hoje".
 
+## Programa para Windows e as atualizações dele
+
+O programa "CRM Jurídico" (`desktop/`) abre o CRM do servidor numa janela própria. Por isso há **duas camadas de atualização**:
+- **Telas e funções do CRM:** chegam a cada deploy, sozinhas, como no navegador.
+- **O programa em si** (janela, ícone do relógio, ponte do TJES): desde a **0.3.0 (11/12/2026)** ele se atualiza sozinho. A cada 4 h procura `https://crm.advogadaleticiabarros.com.br/programa-windows/latest.yml`, baixa a versão nova em segundo plano e reinicia para aplicá-la **só com a janela escondida**, de madrugada (2h às 5h) ou quando a atualização já espera há mais de 24 h. Com a janela aberta, nunca reinicia: a versão nova entra ao sair pelo ícone ou pelo item "Reiniciar e atualizar".
+- A pasta `/home/crmapp/programa-windows` na VPS (fora do git, `PROGRAMA_WINDOWS_DIR`) é servida pelo próprio CRM, sem login (o instalador não tem segredo nenhum). É preenchida por `desktop/publicar.mjs`: primeiro o instalador e o blockmap, por último o `latest.yml`.
+- Desde a 0.3.0 o programa instala **só para o usuário**, sem pedir administrador; é o que deixa a atualização acontecer sem a janela de permissão do Windows.
+
 ## Links relacionados
 - [Monitoramento automático](10-monitoramento.md) — rotinas que rodam nesse servidor
 - [Usuários e acesso](12-usuarios.md) — segurança de login
