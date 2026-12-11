@@ -16,6 +16,12 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: leitura única não valia entre as ações de um cliente com ações protocoladas (11/12/2026)
+- **Sintoma:** duas ações do mesmo cliente, com os mesmos documentos, pagavam duas leituras pela IA. No teste do dossiê do Claude, a ação #137 viu 40 documentos e a #139 viu 32, e as duas saíram com `leituraReaproveitada: false`.
+- **Causa raiz:** `fontesDoCliente` (`src/services/esteiraPecaMysql.ts`) deixava fora as ações protocoladas ou concluídas, menos a de partida. Partindo de cada ação, o conjunto de documentos mudava, e a chave da leitura única (`chaveLeituraCliente`) também.
+- **Correção:** a escolha das ações virou a regra `acoesDaLeituraUnica` (`src/services/leituraUnica.ts`): todas as ações da mesma área que já entraram na produção, menos as recusadas, e o mesmo conjunto partindo de qualquer uma. Teste em `tests/leituraUnicaCliente.test.mjs`.
+- **Como reconhecer:** o dossiê ou a geração de peças do mesmo cliente demoram de novo, com `leituraReaproveitada: false`. Compare `chaveLeituraCliente` partindo de duas ações.
+
 ## Incidente: conector do Claude em laço na hora de autorizar (11/12/2026)
 - **Sintoma:** ao conectar o CRM no Claude (Conectores → `/mcp`), a tela "Autorizar o Claude" pedia login, o CRM abria e voltava para ela sem mostrar a tela de login, sem parar. No nginx: `/claude/autorizar` e `/api/claude-conector/pedido` com 401 se repetindo a cada 1 a 3 segundos.
 - **Causa raiz:** havia um login vencido guardado no navegador (`crm_token`). A tela de autorizar recebia 401 ("Token inválido ou expirado") e mandava para `/`. O CRM via o token guardado, abria sem conferir e devolvia para a tela de autorizar (`claude_voltar`).

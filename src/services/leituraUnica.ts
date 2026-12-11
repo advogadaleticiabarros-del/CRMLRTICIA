@@ -84,3 +84,22 @@ export function chaveLeituraCliente(clientId: number, fontes: Array<{ texto: str
   const textos = [...new Set(fontes.filter((f) => !f.muda).map((f) => String(f.texto || '').trim()).filter(Boolean))].sort();
   return `ficha${VERSAO_FICHA}:${clientId}:${sha1(textos.map((t) => `${t.length}:${t}`))}`;
 }
+
+/**
+ * Quais ações do cliente entram na leitura única (11/12/2026). Tem de ser o MESMO conjunto
+ * partindo de qualquer ação, senão a chave muda e o cliente é lido de novo pela IA. Antes,
+ * as ações protocoladas ficavam de fora (menos a de partida): cada ação de um cliente com
+ * várias já protocoladas via outro conjunto (40 documentos numa, 32 na outra) e pagava outra
+ * leitura. Agora: todas as ações da mesma área que já entraram na produção, menos as recusadas.
+ */
+export function acoesDaLeituraUnica(
+  casos: Array<{ id: number; legal_area: string | null; production_stage: string | null }>,
+  principal: { id: number; legal_area: string | null },
+): number[] {
+  const ids = casos
+    .filter((c) => c.id === principal.id || (
+      (c.legal_area ?? null) === (principal.legal_area ?? null)
+      && c.production_stage != null && c.production_stage !== 'recusado'))
+    .map((c) => c.id);
+  return [...new Set([principal.id, ...ids])].sort((a, b) => a - b);
+}

@@ -5,7 +5,7 @@ import { registrarAcaoAgente } from './usoIa';
 import { reusDoCaso, type CasoParaJuntar } from './pecaConsolidacao';
 import type { DepsEsteira, CasoEsteira } from './esteiraPeca';
 import type { Fonte, ItemCatalogo, ContratoFicha, FichaDeFatos } from './pecaDossie';
-import { lerUmaVez, refDoConteudo, emParalelo, type CacheLeitura } from './leituraUnica';
+import { lerUmaVez, refDoConteudo, emParalelo, acoesDaLeituraUnica, type CacheLeitura } from './leituraUnica';
 import { chaveContrato, type ContratoSalvo, type AcaoParaConferir } from './contratosDoCaso';
 import { indicesDoBacen } from './indicesEconomicosMysql';
 import { mesmoBanco, familiasDaAcao } from './contratosDoCaso';
@@ -179,11 +179,8 @@ async function fontes(caseIds: number[], principal: CasoEsteira): Promise<Fonte[
  * cada ação, ou a mesma pasta do Drive, entra uma vez na leitura.
  */
 async function fontesDoCliente(clientId: number, principal: CasoEsteira): Promise<Fonte[]> {
-  const [casos] = await db.query(
-    `SELECT id FROM cases WHERE client_id = ? AND id <> ? AND (legal_area <=> ?)
-        AND production_stage IS NOT NULL AND production_stage NOT IN ('protocolado', 'concluido', 'recusado') ORDER BY id`,
-    [clientId, principal.id, principal.legal_area]) as any;
-  const ids = [...new Set<number>([principal.id, ...casos.map((c: any) => Number(c.id))])];
+  const [casos] = await db.query('SELECT id, legal_area, production_stage FROM cases WHERE client_id = ? ORDER BY id', [clientId]) as any;
+  const ids = acoesDaLeituraUnica(casos.map((c: any) => ({ id: Number(c.id), legal_area: c.legal_area ?? null, production_stage: c.production_stage ?? null })), principal);
   const vistos = new Set<string>();
   return (await fontes(ids, principal)).filter((f) => {
     const t = String(f.texto || '').trim();

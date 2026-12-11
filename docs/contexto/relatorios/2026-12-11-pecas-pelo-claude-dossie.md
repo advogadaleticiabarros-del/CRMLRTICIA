@@ -24,7 +24,10 @@ Jessica: gastam muitos tokens lendo os mesmos documentos para iniciar peças. A 
 - Testes novos: briefing (3, inclusive "uma leitura serve às peças seguintes"), plano (5) e espera em segundo plano (4).
 - Os 39 testes antigos da esteira continuam passando.
 - `npm test`: 1950 testes, 0 falhas. `npm run lint`: 0 erros.
-- Teste com um caso real em produção: ver "Publicação".
+- Em produção, com dados reais:
+  - o plano de um cliente com 39 contratos e 6 ações separou os contratos por ação, apontou 17 contratos sem ação e uma ação sem contrato, sem IA;
+  - o dossiê de uma ação veio com 33 documentos, 1 contrato da ação, 25 fora, 91 descontos, os cálculos e 2 modelos, em 79 s na primeira leitura; o pedido tem cerca de 80 mil caracteres;
+  - **bug achado no teste:** a 2ª ação do mesmo cliente leu de novo. Causa e correção no runbook: ações protocoladas ficavam fora da leitura única.
 
 ## Decisões
 - As rotas prontas ficam dentro do conector, e não em skills locais, para valer em qualquer conta do Claude (decision log 17).

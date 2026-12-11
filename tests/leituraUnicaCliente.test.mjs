@@ -168,3 +168,23 @@ test('a redação de cada peça usa os documentos da própria peça', async () =
   assert.match(redacao, /caso #111/);
   assert.ok(!/caso #110/.test(redacao));
 });
+
+// 11/12/2026: cliente com várias ações já protocoladas pagava uma leitura por ação.
+import { acoesDaLeituraUnica } from '../dist/services/leituraUnica.js';
+test('leitura única: o mesmo conjunto de ações partindo de qualquer ação do cliente', () => {
+  const casos = [
+    { id: 136, legal_area: 'consumidor', production_stage: 'separacao_documentos' },
+    { id: 137, legal_area: 'consumidor', production_stage: 'protocolado' },
+    { id: 139, legal_area: 'consumidor', production_stage: 'protocolado' },
+    { id: 141, legal_area: 'consumidor', production_stage: 'concluido' },
+    { id: 150, legal_area: 'consumidor', production_stage: 'recusado' },
+    { id: 151, legal_area: 'previdenciario', production_stage: 'criacao_inicial' },
+    { id: 152, legal_area: 'consumidor', production_stage: null },
+  ];
+  const de137 = acoesDaLeituraUnica(casos, { id: 137, legal_area: 'consumidor' });
+  const de139 = acoesDaLeituraUnica(casos, { id: 139, legal_area: 'consumidor' });
+  const de136 = acoesDaLeituraUnica(casos, { id: 136, legal_area: 'consumidor' });
+  assert.deepEqual(de137, [136, 137, 139, 141]);
+  assert.deepEqual(de139, de137);
+  assert.deepEqual(de136, de137);
+});
