@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { carregarLote, arquivoDoKit, padronizarNomes, enviarVersaoFinal, pecaParaBaixar } from '../services/loteProducaoMysql';
 import { montarKit } from '../services/kitProtocolo';
 import { db } from '../config/database';
+import { paragrafosDoTexto } from '../services/papelTimbrado';
 
 /**
  * Card único do cliente na produção (30/10/2026). Montado em /api/lote (equipe).
@@ -35,7 +36,9 @@ router.get('/:clientId/acao/:caseId/kit', async (req: Request, res: Response) =>
 
 // A Dra. revisou: cola a peça na tela (vira .docx no papel timbrado) ou envia o Word/PDF. Vira a versão final da ação.
 router.post('/:clientId/acao/:caseId/versao-final', async (req: Request, res: Response) => {
-  const { paragrafos, file_base64, name, mime } = req.body || {};
+  const { file_base64, name, mime, texto } = req.body || {};
+  // Texto puro (o Claude pelo conector, 11/12/2026): uma linha por parágrafo; **x** = negrito.
+  const paragrafos = req.body?.paragrafos || (typeof texto === 'string' && texto.trim() ? paragrafosDoTexto(texto) : null);
   if (!paragrafos && !(file_base64 && name)) { res.status(400).json({ error: 'Cole a peça ou envie o arquivo' }); return; }
   const base = { clientId: Number(req.params.clientId), caseId: Number(req.params.caseId), userId: req.user!.id, autor: req.user!.name };
   try {

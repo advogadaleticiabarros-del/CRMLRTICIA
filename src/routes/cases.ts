@@ -711,6 +711,8 @@ router.patch('/:id/production-stage', async (req: Request, res: Response) => {
   }
 
   let credentials: { login: string; password: string } | null = null;
+  // Entrada da parceria lançada agora (o Claude conta à pessoa o que foi para o financeiro).
+  let entradaParceria: number | null = null;
 
   // Ao PROTOCOLAR: prepara aviso de WhatsApp ao CLIENTE (fila — envio em 1 clique)
   if (stage === 'protocolado' && c.client_id && c.production_stage !== 'protocolado') {
@@ -761,6 +763,7 @@ router.patch('/:id/production-stage', async (req: Request, res: Response) => {
       const [[partner]] = await db.query('SELECT * FROM partners WHERE id = ?', [c.partner_id]) as any;
       if (partner) {
         const entrada = await ajustarEntradaParceria(c.client_id, partner, Number(id), req.user!.id);
+        entradaParceria = entrada > 0 ? entrada : null;
         if (entrada > 0) {
           await logTimeline({
             clientId: c.client_id, caseId: Number(id), eventType: 'financeiro',
@@ -929,7 +932,7 @@ router.patch('/:id/production-stage', async (req: Request, res: Response) => {
       }).catch(() => {}));
   }
 
-  res.json({ success: true, production_stage: stage, case_number: finalCaseNumber, credentials, peticao: null, revisao: null });
+  res.json({ success: true, production_stage: stage, case_number: finalCaseNumber, credentials, peticao: null, revisao: null, entrada_parceria: entradaParceria });
   } catch (err: any) {
     console.error('Erro no production-stage:', err?.message || err);
     res.status(500).json({ error: err?.message || 'Erro ao mover a etapa de produção' });

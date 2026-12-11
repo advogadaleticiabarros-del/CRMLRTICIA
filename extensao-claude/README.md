@@ -7,7 +7,7 @@ Liga o Claude de cada pessoa da equipe ao CRM. Com ela, o Claude:
 - **registra no CRM o que você produz**: pasta para protocolo, protocolo, prazo cumprido, tarefas, movimentações, cadastro, e envia as peças e documentos do computador para a ficha do cliente;
 - faz no CRM tudo o que a sua tela faz, com as suas permissões.
 
-**Versão 0.2 (30/11/2026): lê e grava.**
+**Versão 0.3 (11/12/2026): lê, grava, prepara as peças e leva ao protocolo.**
 
 ## O que pede o seu "sim"
 O CRM recusa sem confirmação, e o Claude pergunta antes:
@@ -34,6 +34,16 @@ As ferramentas são as deste pacote (`FERRAMENTAS_CONECTOR`), rodando no servido
 
 O CRM lê os documentos do cliente uma vez só, e essa leitura serve para todas as ações dele. Se a primeira leitura passar de 45 s, a ferramenta responde "preparando" e o Claude chama de novo em cerca de 1 minuto.
 
+## Da peça pronta ao protocolo (desde 11/12/2026)
+- **Peça pronta**, dita de qualquer jeito ("pronta", "final", "pode protocolar"...): `crm_preparar_protocolo`.
+  - Guarda a versão final no papel timbrado, padroniza os nomes e move a ação para Aguardando protocolo.
+  - Na extensão, grava a pasta do kit em `Documentos\Protocolos\<cliente x réu>`, com os arquivos renomeados e na ordem.
+- **Print do protocolo:** `crm_registrar_protocolo`.
+  - Põe a ação em Protocolado, com o número, e guarda o comprovante no caso.
+  - O CRM lança a entrada da parceria quando houver e liga o monitoramento.
+  - O Claude informa quantas ações da mesa do cliente faltam.
+- **Pelo conector por login:** o kit fica no CRM para baixar, e o print vai como texto transcrito.
+
 ## Como instalar no Claude Desktop
 1. **No CRM:** Configurações → **Claude (extensão)** → dê um nome (ex.: "Claude do notebook") → **Gerar chave** → **Copiar**. A chave aparece uma vez só.
 2. **No Claude Desktop:** abra o arquivo `crm-juridico.mcpb` (dois cliques) e confirme a instalação.
@@ -53,7 +63,7 @@ Trocou de computador ou perdeu o notebook? Revogue a chave no CRM. Ela para de f
 
 ## Como funciona
 - `server/index.js`: servidor MCP local (stdio), aberto pelo Claude.
-- `server/ferramentas.js`: as ferramentas. Leitura: `crm_quem_sou`, `crm_minha_semana`, `crm_identificar_caso`, `crm_resumo_caso`, `crm_plano_do_cliente`, `crm_dossie_da_peca`, `crm_rotas` (mapa da API, com a trava de cada rota). Gravação: `crm_chamar` (qualquer rota da API) e `crm_enviar_arquivo` (arquivo do computador para os documentos do cliente).
+- `server/ferramentas.js`: as ferramentas. Leitura: `crm_quem_sou`, `crm_minha_semana`, `crm_identificar_caso`, `crm_resumo_caso`, `crm_plano_do_cliente`, `crm_dossie_da_peca`, `crm_rotas` (mapa da API, com a trava de cada rota). Gravação: `crm_chamar` (qualquer rota da API), `crm_preparar_protocolo`, `crm_registrar_protocolo` e `crm_enviar_arquivo` (arquivo do computador para os documentos do cliente).
 - `server/instrucoes.js`: o "manual do escritório" que o Claude segue (identificar o caso sozinho, registrar sem pedir, não inventar, pedir o sim antes do que é sensível).
 - `server/crm.js`: chama a API do CRM com a chave (`Authorization: Bearer crm_...`); manda `X-Claude-Confirmado: sim` só quando a pessoa confirmou.
 - No CRM:

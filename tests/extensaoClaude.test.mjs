@@ -65,7 +65,7 @@ test('ferramentas batem com o manifesto; as de consulta só leem', async () => {
   for (const f of FERRAMENTAS.filter((x) => x.somenteLeitura)) await f.executar(crm, { caso_id: 7, texto: 't', nome: 'n', grupo: 'cases' });
   assert.ok(chamadas.some((c) => c[1] === '/casos/7'));
   assert.ok(chamadas.some((c) => c[1] === '/rotas' && c[2].grupo === 'cases'));
-  assert.deepEqual(FERRAMENTAS.filter((x) => !x.somenteLeitura).map((x) => x.nome).sort(), ['crm_chamar', 'crm_enviar_arquivo']);
+  assert.deepEqual(FERRAMENTAS.filter((x) => !x.somenteLeitura).map((x) => x.nome).sort(), ['crm_chamar', 'crm_enviar_arquivo', 'crm_preparar_protocolo', 'crm_registrar_protocolo']);
   assert.equal(manifesto.user_config.chave.sensitive, true, 'a chave fica guardada como segredo no Claude Desktop');
 });
 
@@ -101,7 +101,7 @@ test('crm_enviar_arquivo: lê o arquivo do computador e guarda no cliente, ligad
 test('instruções: identificar o caso, não inventar, registrar sozinho e pedir o sim antes do que é sensível', () => {
   assert.match(INSTRUCOES, /crm_identificar_caso/);
   assert.match(INSTRUCOES, /nunca invente/i);
-  assert.match(INSTRUCOES, /aguardando_protocolo/);
+  assert.match(INSTRUCOES, /crm_preparar_protocolo/); assert.match(INSTRUCOES, /crm_registrar_protocolo/);
   assert.match(INSTRUCOES, /enviar mensagem a cliente/);
   assert.match(INSTRUCOES, /Nunca use confirmado = true por conta própria/);
 });

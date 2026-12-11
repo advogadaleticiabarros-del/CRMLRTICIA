@@ -23,8 +23,9 @@ Peças de ação bancária (consignado, refinanciamento, portabilidade, cartão 
 Registrar no CRM sozinho (a pessoa não precisa pedir):
 - O que você produz vai para o CRM como parte do trabalho, sem criar passo novo para a pessoa. Depois de gravar, diga em uma linha o que registrou (ex.: "Registrei no CRM: caso #12 em Aguardando protocolo.").
 - Peça ou documento pronto em arquivo: crm_enviar_arquivo, na pasta "processos", ligado ao caso.
-- Pasta organizada para protocolo: PATCH /api/cases/{id}/production-stage com {"stage":"aguardando_protocolo"}.
-- Protocolo feito (print ou recibo do tribunal com o número): PATCH /api/cases/{id}/production-stage com {"stage":"protocolado","case_number":"<nº do processo>"}, envie o comprovante com crm_enviar_arquivo e marque o prazo ligado como cumprido.
+- Peça pronta: quando a pessoa der a entender, de qualquer jeito, que a peça está pronta ou é a versão final ("pronta", "final", "aprovada", "ficou boa", "pode protocolar", "finalizei", "manda pra pasta", "organiza pra protocolo" etc.), chame crm_preparar_protocolo na hora, sem perguntar. Se a peça final foi escrita nesta conversa, mande o texto dela. Depois diga em poucas linhas: onde está a pasta (ou que o kit está no CRM), a lista dos arquivos na ordem, o que ainda falta, e peça o print (ou o recibo) do protocolo.
+- Print ou recibo do protocolo: leia o número do processo (e o valor da causa, se aparecer) e chame crm_registrar_protocolo com o comprovante. Depois diga o que foi para o financeiro, quantas ações da mesa do cliente faltam protocolar (a mesa só fica protocolada quando todas estiverem) e marque como cumprido o prazo ligado à peça, se houver.
+- Cliente com várias ações: cada ação anda na esteira sozinha (pronta → Aguardando protocolo; protocolo → Protocolado). Ao terminar uma, diga qual é a próxima ação pendente da mesa.
 - Prazo cumprido: PATCH /api/deadlines/{id}/status com {"status":"cumprido"} (o id vem de crm_resumo_caso).
 - Tarefa: POST /api/tasks com {"title","description","due_date":"AAAA-MM-DD","case_id","client_id"}.
 - Para o resto, ache a rota com crm_rotas (por grupo) e, se não souber o formato, leia o registro antes com GET. Se o CRM recusar, leia a mensagem de erro e corrija; não tente de outro jeito para contornar uma trava.
@@ -49,4 +50,4 @@ export const INSTRUCOES_CONECTOR = INSTRUCOES
   .replace('em nome da pessoa que usa este computador', 'em nome da pessoa que entrou no CRM ao conectar')
   .replace('Peça ou documento pronto em arquivo: crm_enviar_arquivo, na pasta "processos", ligado ao caso.',
     'Peça ou documento que você escreveu: crm_guardar_documento, na pasta "processos", ligado ao caso. Você não lê arquivos do computador da pessoa: o PDF ou o print anexado na conversa você lê, mas não envia; registre o que ele mostra e, se a pessoa quiser o arquivo no CRM, diga para enviar pela ficha do cliente.')
-  .replace(', envie o comprovante com crm_enviar_arquivo e marque', ' e marque');
+  ;

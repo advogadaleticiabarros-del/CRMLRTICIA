@@ -39,7 +39,29 @@ export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 
     return dados;
   }
 
+  /** Arquivo (ex.: o kit .zip): devolve os bytes e o nome que o CRM deu. */
+  async function baixar(caminho) {
+    if (!base || !k.startsWith('crm_')) return chamar(caminho); // mesma mensagem de configuração
+    let r;
+    try {
+      r = await f(`${base}${caminho}`, { headers: { Authorization: `Bearer ${k}`, 'User-Agent': 'extensao-claude-crm' }, signal: AbortSignal.timeout(timeoutMs * 2) });
+    } catch {
+      throw new Error('Não consegui baixar o arquivo do CRM agora. Tente de novo em instantes.');
+    }
+    if (!r.ok) {
+      let msg = `O CRM recusou o pedido (HTTP ${r.status}).`;
+      try { msg = (await r.json()).error || msg; } catch { /* sem JSON */ }
+      throw new Error(msg);
+    }
+    const disp = String(r.headers.get('content-disposition') || '');
+    const m = /filename\*=UTF-8''([^;]+)/i.exec(disp) || /filename="([^"]+)"/i.exec(disp);
+    let nome = 'arquivo';
+    try { nome = m ? decodeURIComponent(m[1]) : nome; } catch { nome = m[1]; }
+    return { nome, dados: Buffer.from(await r.arrayBuffer()) };
+  }
+
   return {
+    baixar,
     get: (caminho, consulta) => chamar(caminho, { consulta }),
     post: (caminho, corpo) => chamar(caminho, { metodo: 'POST', corpo }),
     /** Qualquer rota da API, com as permissões da pessoa e a trava do CRM. */

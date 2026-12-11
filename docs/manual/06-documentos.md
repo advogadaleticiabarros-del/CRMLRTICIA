@@ -407,10 +407,26 @@ Na esteira, a IA do servidor redige (`produzirPeticao`). Pelo conector, o Claude
 
 Para o cliente com vários bancos, `crm_plano_do_cliente` (`src/services/planoDoCliente.ts`) mostra antes quais contratos vão em cada ação e o que está sem ação. Ele usa os contratos já lidos, sem IA. O passo a passo está na skill do projeto `.claude/skills/peca-bancaria-pelo-claude/`.
 
+## Da peça pronta ao protocolo pelo Claude (11/12/2026)
+
+**Peça pronta.** Quando a pessoa diz no Claude, de qualquer jeito, que a peça está pronta, o Claude chama `crm_preparar_protocolo`. O CRM, pelas mesmas rotas da tela:
+- guarda a versão final no timbrado (`POST /api/lote/:c/acao/:k/versao-final` aceita também `texto`);
+- padroniza os nomes;
+- move a ação para Aguardando protocolo;
+- monta o kit. Na extensão do computador, ele vira a pasta `Documentos\Protocolos\<cliente x réu>`.
+
+**Print do protocolo.** Com o print, `crm_registrar_protocolo`:
+- põe a ação em Protocolado com o número e guarda o comprovante no caso;
+- devolve a entrada da parceria lançada, que a rota `production-stage` agora informa em `entrada_parceria`;
+- devolve a situação da mesa.
+
+Cada ação anda sozinha na esteira, e o card do cliente só fica protocolado quando todas estão (`etapaDoLote`). Passo a passo: skill do projeto `.claude/skills/protocolo-pelo-claude/`.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 11/12/2026 | Claude | Da peça pronta ao protocolo pelo Claude (pasta do kit, registro do protocolo, entrada da parceria e mesa); versão final aceita texto |
 | 11/12/2026 | Claude | Preparação da peça separada da redação (`prepararPeca`); o Claude redige pelo conector com o dossiê pronto, e o plano do cliente mostra os contratos de cada ação |
 | 30/11/2026 | Claude | Leitura da peça: os PDFs e imagens sem texto são transcritos pela IA 4 de cada vez (antes, um por vez: ~17 min numa pasta de 20 arquivos); cópias do mesmo arquivo vão uma vez só para a IA |
 | 30/11/2026 | Claude | Card do cliente: "Enviar uma pasta inteira" (com subpastas) para os documentos do cliente, que valem para todas as ações; pula lixo do sistema, formato não aceito, mais de 15 MB e cópia repetida, com progresso |
