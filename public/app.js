@@ -865,6 +865,21 @@ const ROLE_PT = { admin: 'Administrador', advogado: 'Advogado(a)', estagiario: '
 
 let bellTimer = null;
 let quickSearchInited = false;
+// Volta para "Autorizar o Claude" só com login que o servidor aceita (11/12/2026). Com login
+// vencido guardado, a tela de autorizar e o CRM se devolviam sem mostrar o login, em laço.
+async function voltarParaClaudeSeLoginValer(destino) {
+  let valido = true; // sem rede: a tela de autorizar mostra o erro, sem laço
+  try {
+    const r = await fetch(API + '/api/auth/me', { headers: { Authorization: `Bearer ${TOKEN}` } });
+    valido = r.ok;
+  } catch { /* sem rede */ }
+  if (valido) {
+    try { localStorage.removeItem('claude_voltar'); } catch { /* sem armazenamento */ }
+    location.href = destino;
+    return;
+  }
+  logout(); // mostra o login e mantém claude_voltar: depois de entrar, volta para autorizar
+}
 function showApp() {
   // Veio do painel da TV (/tv) ou de "Liberar a TV" (/tv/liberar) para entrar: volta
   // direto para lá (19/11/2026). Só caminhos /tv, nunca outro site.
@@ -878,8 +893,8 @@ function showApp() {
     // Veio da tela "Autorizar o Claude" (conector por login, 30/11/2026): volta para ela.
     const voltaClaude = localStorage.getItem('claude_voltar');
     if (voltaClaude) {
+      if (/^\/claude\/autorizar\?[^#]*$/.test(voltaClaude)) { voltarParaClaudeSeLoginValer(voltaClaude); return; }
       localStorage.removeItem('claude_voltar');
-      if (/^\/claude\/autorizar\?[^#]*$/.test(voltaClaude)) { location.href = voltaClaude; return; }
     }
   } catch { /* sem armazenamento */ }
   $('#login-view').classList.add('hidden');

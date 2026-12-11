@@ -6,7 +6,7 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
-- **11/12/2026: conector do Claude saiu do laço na hora de autorizar.** Com login vencido guardado no navegador, a tela de autorizar e o CRM se devolviam sem mostrar o login. Agora a tela apaga o login vencido e o CRM pede para entrar. Runbook atualizado. Pendente: a Jessica conectar e testar.
+- **11/12/2026: conector do Claude saiu do laço na hora de autorizar.** Com login vencido guardado no navegador, a tela de autorizar e o CRM se devolviam sem mostrar o login. Agora a tela apaga o login vencido e o CRM confere o login antes de devolver para autorizar (duas travas, com testes). Testado pela Jessica e funcionando.
 - **11/12 (2):** **esteira conferida com o tribunal; 9 ações já protocoladas saíram da esteira** (#116–#119, #139, #145, #146, #148, #149).
   - Feito pelo caminho do botão Protocolar, sem WhatsApp ao cliente.
   - Entrada de R$ 130 lançada para um cliente; os outros dois já tinham.

@@ -19,7 +19,7 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 ## Incidente: conector do Claude em laço na hora de autorizar (11/12/2026)
 - **Sintoma:** ao conectar o CRM no Claude (Conectores → `/mcp`), a tela "Autorizar o Claude" pedia login, o CRM abria e voltava para ela sem mostrar a tela de login, sem parar. No nginx: `/claude/autorizar` e `/api/claude-conector/pedido` com 401 se repetindo a cada 1 a 3 segundos.
 - **Causa raiz:** havia um login vencido guardado no navegador (`crm_token`). A tela de autorizar recebia 401 ("Token inválido ou expirado") e mandava para `/`. O CRM via o token guardado, abria sem conferir e devolvia para a tela de autorizar (`claude_voltar`).
-- **Correção:** ao receber 401, `public/claude-autorizar.html` apaga o login guardado (só se ainda for o mesmo token) antes de mandar para `/`, que então mostra a tela de login. Teste em `tests/claudeAutorizarLogin.test.mjs`.
+- **Correção:** ao receber 401, `public/claude-autorizar.html` apaga o login guardado (só se ainda for o mesmo token) antes de mandar para `/`, que então mostra a tela de login. Segunda trava: o CRM (`voltarParaClaudeSeLoginValer` em `public/app.js`) só devolve para a tela de autorizar depois de conferir o login em `/api/auth/me`; se estiver vencido, mostra o login e volta depois de entrar. Testes das duas pontas em `tests/claudeAutorizarLogin.test.mjs`.
 - **Se voltar a acontecer:** confira no nginx se o 401 é do `pedido`. Contorno imediato: clicar em Sair no CRM e entrar de novo antes de conectar o Claude.
 
 ## Incidente: prazos falsos de "Cumprir / manifestar" (10/12/2026)

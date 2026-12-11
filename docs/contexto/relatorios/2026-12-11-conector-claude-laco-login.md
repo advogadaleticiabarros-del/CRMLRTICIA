@@ -9,16 +9,17 @@ A Jessica não conseguia fazer o login do conector MCP do CRM no Claude: na hora
 - Teste novo `tests/claudeAutorizarLogin.test.mjs` (falha sem a correção, passa com ela).
 - Runbook (`docs/manual/14-runbook.md`) e espelho no Obsidian.
 
+- **Segunda trava (pedido da Jessica: "não deixe acontecer novamente"):** `public/app.js` só devolve para autorizar depois de conferir `/api/auth/me`; com login vencido, mostra o login e mantém a volta. Mais 3 testes.
+
 ## Verificado
-- `npm run lint`: 0 erros. `npm test`: 1929 testes, 0 falhas (os de banco pulados sem MySQL local).
+- `npm run lint`: 0 erros. `npm test`: 1932 testes, 0 falhas (os de banco pulados sem MySQL local).
 - Deploy acompanhado pelo `gh run watch`.
 
 ## Decisões
 - Correção mínima na tela de autorizar, sem mexer no início do CRM (`app.js`), por ser urgente e de menor risco.
 
 ## Pendente
-- A Jessica conectar e testar no Claude.
-- Melhoria possível: o CRM conferir o login com `/api/auth/me` antes de mandar de volta para autorizar.
+- Nada. A Jessica conectou e testou (11/12).
 
 ## Próxima sessão
 Conferir em Configurações → Claude se a conexão apareceu.
