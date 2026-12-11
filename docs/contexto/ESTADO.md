@@ -6,6 +6,8 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **11/12/2026: dossiê do Claude grava a planilha e o demonstrativo da peça.** Antes, pelo Claude o kit saía sem a planilha da peça (só a esteira gravava). Agora cada dossiê grava `Planilha de cálculos` (.xlsx mês a mês) e `Demonstrativo de descontos` (PDF por contrato) `(vN · Claude)` na ação. Instalador da extensão 0.3.0 em Downloads.
+
 - **11/12/2026: da peça pronta ao protocolo pelo Claude.** Qualquer sinal de "pronta" → `crm_preparar_protocolo`: versão final no timbrado, nomes padrão, Aguardando protocolo, pasta do kit em Documentos\\Protocolos (extensão 0.3) ou kit no CRM (conector). Print → `crm_registrar_protocolo`: Protocolado, comprovante no caso, entrada da parceria (agora devolvida pela rota) e situação da mesa (só fica protocolada com todas). Skill `protocolo-pelo-claude`. Também a correção da leitura única entre ações protocoladas.
 
 - **11/12/2026: peças bancárias pelo Claude gastando menos tokens.** Conector com `crm_plano_do_cliente` (quais contratos vão em cada ação, sem IA) e `crm_dossie_da_peca` (a peça preparada pelo CRM: o Claude só redige, sem reler os documentos; uma leitura por cliente serve a todas as ações). Esteira separada em `prepararPeca` + redação. Trabalho demorado fica em segundo plano (`preparando`, chamar de novo). Skill `peca-bancaria-pelo-claude`. **Próximo (pedido da Jessica):** peças protocoladas vão para o Obsidian e viram modelos.

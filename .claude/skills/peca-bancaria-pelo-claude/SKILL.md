@@ -26,6 +26,14 @@ O CRM lê os documentos do cliente **uma vez só** (leitura única, `documento_l
 - **Ferramentas e instruções do conector:** `extensao-claude/server/ferramentas.js` e `instrucoes.js`. Elas valem para o conector por login e para a extensão.
 - **Testes:** `tests/esteiraPeca.test.mjs` (briefing), `tests/planoDoCliente.test.mjs` e `tests/preparoEmSegundoPlano.test.mjs`.
 
+## Planilha e demonstrativo (desde 11/12/2026)
+Cada dossiê grava na ação a **planilha de cálculos** e o **demonstrativo de descontos** da própria peça (`src/services/calculosDaPecaClaude.ts`):
+- a planilha é um .xlsx, mês a mês, com correção e juros;
+- o demonstrativo é um PDF, por contrato;
+- os dois levam o nome `(vN · Claude)`, com a versão seguinte da ação.
+
+O kit leva esses dois, porque batem com os números da peça. O dossiê devolve em `anexosGravados` o que foi gravado. Um dossiê novo troca os anteriores do Claude.
+
 ## Custo
 - **Primeira leitura de um cliente:** usa a IA do servidor uma vez.
 - **Cada dossiê:** uma escolha de modelo e os fundamentos (pouco). O texto bruto dos documentos não vai para o Claude.

@@ -331,7 +331,11 @@ export async function produzirPeticao(caseId: number, deps: DepsEsteira): Promis
  * a maior parte dos tokens. `trechos` manda até `limite` caracteres das fontes, para citar provas.
  */
 export async function briefingDaPeca(caseId: number, deps: DepsEsteira, opcoes: { trechos?: boolean; limite?: number } = {}) {
-  const p = await prepararPeca(caseId, deps);
+  return briefingDaPreparada(await prepararPeca(caseId, deps), opcoes);
+}
+
+/** O pacote do Claude a partir da peça já preparada (a rota grava antes a planilha e o demonstrativo dela). */
+export function briefingDaPreparada(p: PecaPreparada, opcoes: { trechos?: boolean; limite?: number } = {}) {
   const limite = Math.max(0, Math.min(opcoes.limite ?? 20000, 60000));
   const fontesTexto = opcoes.trechos
     ? p.fontes.texto.slice(0, limite)

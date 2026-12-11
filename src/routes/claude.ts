@@ -105,7 +105,8 @@ router.get('/casos/:id/plano', async (req: Request, res: Response) => {
 router.get('/casos/:id/dossie', async (req: Request, res: Response) => {
   const id = idDoCaso(req, res); if (!id) return;
   const { depsEsteiraMysql } = await import('../services/esteiraPecaMysql');
-  const { briefingDaPeca } = await import('../services/esteiraPeca');
+  const { prepararPeca, briefingDaPreparada } = await import('../services/esteiraPeca');
+  const { guardarCalculosDaPeca } = await import('../services/calculosDaPecaClaude');
   const { preparoClaude } = await import('../services/preparoEmSegundoPlano');
   const trechos = req.query.trechos === '1' || req.query.trechos === 'true';
   const limite = Number(req.query.limite) || undefined;
@@ -113,7 +114,13 @@ router.get('/casos/:id/dossie', async (req: Request, res: Response) => {
   // Sem etapas de tela: o registro de progresso da esteira é só da tela de produção.
   const deps = { ...depsEsteiraMysql, etapa: undefined };
   try {
-    const r = await preparoClaude(`dossie:${id}:${trechos ? limite || 'sim' : 'nao'}`, () => briefingDaPeca(id, deps, { trechos, limite }), { novo });
+    const autor = req.user!.id;
+    const r = await preparoClaude(`dossie:${id}:${trechos ? limite || 'sim' : 'nao'}`, async () => {
+      const p = await prepararPeca(id, deps);
+      // A planilha (mês a mês) e o demonstrativo DESTA peça vão para a ação: o kit leva os que batem com ela.
+      const anexos = await guardarCalculosDaPeca(p, autor).catch(() => [] as string[]);
+      return { ...briefingDaPreparada(p, { trechos, limite }), anexosGravados: anexos };
+    }, { novo });
     if (!r.pronto) { res.json(preparando(r.segundos, 'preparando a peça (leitura dos documentos, contratos do banco, cálculos e modelo)')); return; }
     res.json(r.valor);
   } catch (e: any) {

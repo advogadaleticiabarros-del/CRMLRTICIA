@@ -403,7 +403,7 @@ A preparação da petição inicial (`prepararPeca`, em `src/services/esteiraPec
 - os cálculos e a planilha;
 - a escolha do modelo, os fundamentos e as regras da Dra.
 
-Na esteira, a IA do servidor redige (`produzirPeticao`). Pelo conector, o Claude recebe a peça preparada (`briefingDaPeca`, ferramenta `crm_dossie_da_peca`) sem o texto bruto dos documentos e redige ele mesmo.
+Na esteira, a IA do servidor redige (`produzirPeticao`). Pelo conector, o Claude recebe a peça preparada (`briefingDaPeca`, ferramenta `crm_dossie_da_peca`) sem o texto bruto dos documentos e redige ele mesmo. Cada dossiê grava na ação a planilha de cálculos e o demonstrativo de descontos da própria peça, `(vN · Claude)`, e são esses que vão no kit.
 
 Para o cliente com vários bancos, `crm_plano_do_cliente` (`src/services/planoDoCliente.ts`) mostra antes quais contratos vão em cada ação e o que está sem ação. Ele usa os contratos já lidos, sem IA. O passo a passo está na skill do projeto `.claude/skills/peca-bancaria-pelo-claude/`.
 
@@ -426,6 +426,7 @@ Cada ação anda sozinha na esteira, e o card do cliente só fica protocolado qu
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 11/12/2026 | Claude | O dossiê do Claude grava a planilha de cálculos e o demonstrativo da peça (o kit leva os que batem com ela) |
 | 11/12/2026 | Claude | Da peça pronta ao protocolo pelo Claude (pasta do kit, registro do protocolo, entrada da parceria e mesa); versão final aceita texto |
 | 11/12/2026 | Claude | Preparação da peça separada da redação (`prepararPeca`); o Claude redige pelo conector com o dossiê pronto, e o plano do cliente mostra os contratos de cada ação |
 | 30/11/2026 | Claude | Leitura da peça: os PDFs e imagens sem texto são transcritos pela IA 4 de cada vez (antes, um por vez: ~17 min numa pasta de 20 arquivos); cópias do mesmo arquivo vão uma vez só para a IA |

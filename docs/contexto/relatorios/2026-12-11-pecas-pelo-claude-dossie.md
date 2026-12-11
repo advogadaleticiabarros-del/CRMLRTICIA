@@ -33,6 +33,10 @@ Jessica: gastam muitos tokens lendo os mesmos documentos para iniciar peças. A 
 - As rotas prontas ficam dentro do conector, e não em skills locais, para valer em qualquer conta do Claude (decision log 17).
 - Sem o texto bruto dos documentos por padrão: é o que mais gasta, e a ficha de fatos já traz a fonte de cada dado.
 
+## Complemento (pergunta da Jessica: "incluiu os cálculos, a planilha de cada contrato e por quanto tempo?")
+- O dossiê já mandava ao Claude os números por contrato: período, quantos descontos, total descontado, em dobro, atualizado e juros abusivos.
+- **Lacuna corrigida:** a planilha .xlsx mês a mês e o demonstrativo PDF só eram gravados pela esteira do CRM. Agora o dossiê também grava os dois (`src/services/calculosDaPecaClaude.ts`), e o kit leva os da peça.
+
 ## Pendente
 - Peças protocoladas → Obsidian e modelos, pedido da Jessica nesta tarefa. O cofre já tem `Modelos de Peças/` com fichas por área, e a ponte já leva as fichas para o CRM. Falta o caminho de volta: a versão final protocolada vira ficha de modelo.
 - Teste com a Dra. ou um advogado no Claude Desktop.
