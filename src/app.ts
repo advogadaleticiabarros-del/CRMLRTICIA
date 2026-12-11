@@ -267,11 +267,12 @@ export function createApp() {
   // Atualizações do programa para Windows (11/12/2026): o programa instalado lê
   // latest.yml daqui e baixa a versão nova sozinho. A pasta fica fora do git
   // (instalador de ~120 MB), preenchida por `desktop/publicar.mjs`. Sem cache,
-  // para a versão nova aparecer na hora; 404 direto se o arquivo não existe.
+  // para a versão nova aparecer na hora; Arquivo que não existe: 404.
   app.use('/programa-windows', express.static(
     process.env.PROGRAMA_WINDOWS_DIR || '/home/crmapp/programa-windows',
-    { etag: true, maxAge: 0, index: false, dotfiles: 'deny', fallthrough: false },
+    { etag: true, maxAge: 0, index: false, dotfiles: 'deny' },
   ));
+  app.use('/programa-windows', (_req: Request, res: Response) => { res.status(404).end(); });
   // Assets com revalidação (ETag): maxAge 0 força o browser a SEMPRE perguntar
   // ao servidor antes de usar o cache — se nada mudou, o servidor responde 304
   // (barato, sem corpo), então continua evitando rebaixar ~175KB à toa.
