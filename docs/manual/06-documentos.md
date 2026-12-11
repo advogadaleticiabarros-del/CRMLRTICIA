@@ -395,10 +395,23 @@ API: `DELETE /api/propostas/:id`. Regra em `src/services/excluirProposta.ts` (te
 - [Dativo](05-dativo.md) — pastas específicas e upload por câmera
 - [Leads e comercial](02-leads.md) — propostas comerciais geradas aqui
 
+## Peça pelo Claude, sem reler documentos (11/12/2026)
+
+A preparação da petição inicial (`prepararPeca`, em `src/services/esteiraPeca.ts`) é a mesma para a esteira do CRM e para o Claude ligado pelo conector. Ela faz:
+- a leitura única dos documentos do cliente;
+- os contratos do banco e da tese da ação;
+- os cálculos e a planilha;
+- a escolha do modelo, os fundamentos e as regras da Dra.
+
+Na esteira, a IA do servidor redige (`produzirPeticao`). Pelo conector, o Claude recebe a peça preparada (`briefingDaPeca`, ferramenta `crm_dossie_da_peca`) sem o texto bruto dos documentos e redige ele mesmo.
+
+Para o cliente com vários bancos, `crm_plano_do_cliente` (`src/services/planoDoCliente.ts`) mostra antes quais contratos vão em cada ação e o que está sem ação. Ele usa os contratos já lidos, sem IA. O passo a passo está na skill do projeto `.claude/skills/peca-bancaria-pelo-claude/`.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 11/12/2026 | Claude | Preparação da peça separada da redação (`prepararPeca`); o Claude redige pelo conector com o dossiê pronto, e o plano do cliente mostra os contratos de cada ação |
 | 30/11/2026 | Claude | Leitura da peça: os PDFs e imagens sem texto são transcritos pela IA 4 de cada vez (antes, um por vez: ~17 min numa pasta de 20 arquivos); cópias do mesmo arquivo vão uma vez só para a IA |
 | 30/11/2026 | Claude | Card do cliente: "Enviar uma pasta inteira" (com subpastas) para os documentos do cliente, que valem para todas as ações; pula lixo do sistema, formato não aceito, mais de 15 MB e cópia repetida, com progresso |
 | 31/10/2026 | Claude | Dano moral padrão de R$ 10.000,00 nas peças de empréstimo consignado e cartão consignado (RMC/RCC): entra na peça, na planilha de cada banco e no valor da causa. Banco com o código na frente ("341 - BANCO ITAU SA") bate com o réu; extratos inteiros na leitura; descontos do histórico de créditos lidos em código |

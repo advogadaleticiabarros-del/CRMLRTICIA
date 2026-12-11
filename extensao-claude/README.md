@@ -24,6 +24,16 @@ No Claude (Desktop, navegador ou celular): Configurações → Conectores → **
 No Claude Code: `claude mcp add --transport http --scope user crm-juridico https://crm.advogadaleticiabarros.com.br/mcp` e depois `/mcp` para entrar.
 As ferramentas são as deste pacote (`FERRAMENTAS_CONECTOR`), rodando no servidor do CRM. A diferença: o conector não lê arquivos do computador. Ele guarda o texto das peças com `crm_guardar_documento`. Para mandar PDF, DOCX ou print do computador, use a extensão abaixo.
 
+## Peças bancárias sem reler documentos (desde 11/12/2026)
+- `crm_plano_do_cliente`: quais contratos do cliente vão em cada ação (um banco e uma tese por ação) e o que está sem ação. Não usa IA nem PDF.
+- `crm_dossie_da_peca`: a peça preparada pelo CRM, pronta para o Claude redigir. Traz:
+  - a ficha de fatos;
+  - só os contratos do banco e da tese da ação;
+  - os cálculos;
+  - o modelo, os fundamentos verificados e as regras da Dra.
+
+O CRM lê os documentos do cliente uma vez só, e essa leitura serve para todas as ações dele. Se a primeira leitura passar de 45 s, a ferramenta responde "preparando" e o Claude chama de novo em cerca de 1 minuto.
+
 ## Como instalar no Claude Desktop
 1. **No CRM:** Configurações → **Claude (extensão)** → dê um nome (ex.: "Claude do notebook") → **Gerar chave** → **Copiar**. A chave aparece uma vez só.
 2. **No Claude Desktop:** abra o arquivo `crm-juridico.mcpb` (dois cliques) e confirme a instalação.
@@ -43,7 +53,7 @@ Trocou de computador ou perdeu o notebook? Revogue a chave no CRM. Ela para de f
 
 ## Como funciona
 - `server/index.js`: servidor MCP local (stdio), aberto pelo Claude.
-- `server/ferramentas.js`: as ferramentas. Leitura: `crm_quem_sou`, `crm_minha_semana`, `crm_identificar_caso`, `crm_resumo_caso`, `crm_rotas` (mapa da API, com a trava de cada rota). Gravação: `crm_chamar` (qualquer rota da API) e `crm_enviar_arquivo` (arquivo do computador para os documentos do cliente).
+- `server/ferramentas.js`: as ferramentas. Leitura: `crm_quem_sou`, `crm_minha_semana`, `crm_identificar_caso`, `crm_resumo_caso`, `crm_plano_do_cliente`, `crm_dossie_da_peca`, `crm_rotas` (mapa da API, com a trava de cada rota). Gravação: `crm_chamar` (qualquer rota da API) e `crm_enviar_arquivo` (arquivo do computador para os documentos do cliente).
 - `server/instrucoes.js`: o "manual do escritório" que o Claude segue (identificar o caso sozinho, registrar sem pedir, não inventar, pedir o sim antes do que é sensível).
 - `server/crm.js`: chama a API do CRM com a chave (`Authorization: Bearer crm_...`); manda `X-Claude-Confirmado: sim` só quando a pessoa confirmou.
 - No CRM:

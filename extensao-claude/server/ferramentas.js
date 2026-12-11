@@ -59,6 +59,30 @@ export const FERRAMENTAS = [
     executar: (crm, a) => crm.get(`/casos/${encodeURIComponent(a.caso_id)}`),
   },
   {
+    nome: 'crm_plano_do_cliente',
+    titulo: 'Plano das ações do cliente',
+    descricao: 'Mostra, sem ler PDF, quais contratos do cliente (empréstimos, refinanciamentos, portabilidades, cartões RMC/RCC) entram em cada ação: uma ação por banco e por tese, ou o que a Dra. decidiu. Também lista os contratos que ainda não têm ação e os avisos (ação sem réu, ação sem contrato). Use antes de produzir as peças de um cliente com vários bancos. Se a resposta trouxer "preparando", o CRM está lendo os documentos pela primeira vez: espere cerca de 1 minuto e chame de novo.',
+    parametros: {
+      caso_id: { tipo: 'number', descricao: 'Qualquer caso do cliente (caso_id de crm_identificar_caso).' },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => crm.get(`/casos/${encodeURIComponent(a.caso_id)}/plano`),
+  },
+  {
+    nome: 'crm_dossie_da_peca',
+    titulo: 'Dossiê pronto para redigir a peça',
+    descricao: 'Traz do CRM a peça já preparada para você redigir, sem reler os documentos: a ficha de fatos com a fonte de cada dado, só os contratos deste banco e desta tese (os outros vêm listados como fora), os descontos e os cálculos feitos pelo sistema (indébito em dobro, juros, valor da causa, planilha), o modelo do escritório escolhido, os fundamentos verificados e as regras aprendidas com as correções da Dra. Os documentos do cliente são lidos uma vez só e servem para todas as ações dele. Use para petição inicial de ação bancária (consignado, RMC, RCC). Redija seguindo "pedidoDeRedacao" à risca e use os valores exatamente como vêm. Se a resposta trouxer "preparando", espere cerca de 1 minuto e chame de novo. Peça trechos = true só se precisar citar um trecho literal de documento.',
+    parametros: {
+      caso_id: { tipo: 'number', descricao: 'Caso da ação (uma ação = um banco e uma tese).' },
+      trechos: { tipo: 'boolean', descricao: 'Também mandar trechos do texto dos documentos (gasta mais). Padrão: não.', opcional: true },
+      novo: { tipo: 'boolean', descricao: 'Refazer a preparação (ex.: a Dra. mudou os contratos da ação). Padrão: não.', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => crm.get(`/casos/${encodeURIComponent(a.caso_id)}/dossie`, {
+      trechos: a.trechos ? '1' : undefined, novo: a.novo ? '1' : undefined,
+    }),
+  },
+  {
     nome: 'crm_rotas',
     titulo: 'Mapa da API do CRM',
     descricao: 'Mostra as rotas da API do CRM para achar a que faz o que a pessoa pediu. Sem "grupo": a lista dos grupos (cases, clients, deadlines, tasks, documents, financial...). Com "grupo": as rotas dele e a trava de cada uma ("livre" faz direto; "confirmar" pede o sim da pessoa antes; "bloqueado" o Claude não usa). Use antes de crm_chamar quando não souber a rota.',

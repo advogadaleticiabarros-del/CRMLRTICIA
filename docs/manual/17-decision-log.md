@@ -421,10 +421,21 @@ A regra do nome é rigorosa:
 
 Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. Nos dados reais de 30 dias, nenhuma passou no filtro. Cadastrar processo de outra pessoa seria pior do que pedir uma conferência.
 
+## 11/12/2026 — O Claude redige com a peça preparada pelo CRM, em vez de ler os documentos
+
+**Contexto:** os advogados produzem as peças no Claude Desktop, e cada peça custava muitos tokens com a leitura dos mesmos extratos, HISCON, HISCRE e contratos. O mesmo cliente costuma ter de 1 a 5 ações de bancos diferentes com os mesmos documentos.
+
+**Decisão:** o conector expõe a preparação que a esteira já fazia: leitura única por cliente, contratos do banco e da tese, cálculos em código, modelo, fundamentos e regras. O Claude só redige.
+
+**Por quê:** a leitura e as contas já existiam no servidor, testadas, e a leitura é feita uma vez por cliente. Mandar o Claude reler seria pagar duas vezes e arriscar números diferentes dos cálculos do sistema.
+
+**Alternativa descartada:** skills locais do Claude Code para cada tipo de peça. Funcionariam só no computador onde estão, e não em qualquer conta ligada ao CRM.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 11/12/2026 | Claude | O Claude redige com a peça preparada pelo CRM (dossiê e plano do cliente pelo conector) |
 | 10/12/2026 | Claude | Busca pelo nome não cadastra processo fora do CRM: vai para conferência |
 | 09/12/2026 | Claude | Todos os tribunais: robô do PJe-JT reaproveitado em vez de pedir credenciamento a cada TRT |
 | 23/11/2026 | Claude | Sessão por token_version; CSP mínima e aceite de termos exigido no servidor |

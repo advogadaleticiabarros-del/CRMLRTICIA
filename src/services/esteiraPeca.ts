@@ -207,7 +207,22 @@ async function calculoNaLeitura(clientId: number, cliente: string, ficha: FichaD
   return { porBanco: resumo, avisos: apurada.lacunas.slice(ficha.lacunas.length) };
 }
 
-export async function produzirPeticao(caseId: number, deps: DepsEsteira): Promise<ResultadoEsteira> {
+/**
+ * Tudo o que a peça precisa ANTES da redação (etapas 1 a 5 e as regras aprendidas): a mesma
+ * preparação serve à esteira do CRM (produzirPeticao, que redige com a IA do servidor) e ao
+ * Claude ligado pelo conector (briefingDaPeca, 11/12/2026), que redige ele mesmo sem reler
+ * os documentos.
+ */
+export interface PecaPreparada {
+  casos: CasoEsteira[]; caso: CasoEsteira; rotulos: string[]; relato: string;
+  ficha: FichaDeFatos; calculo: CalculoPeca; escolha: Escolha;
+  modelos: Array<{ titulo: string; conteudo: string | null }>; teses: Array<{ titulo: string; texto: string }>;
+  fundamentos: string; regras: string[]; partesContrarias: Parte[];
+  fora: Array<{ contrato: ContratoFicha; motivo: string }>;
+  fontes: ReturnType<typeof montarFontes>; leituraReaproveitada: boolean;
+}
+
+export async function prepararPeca(caseId: number, deps: DepsEsteira): Promise<PecaPreparada> {
   // Só junta o que a Dra. confirmou como UM processo (cases.unido_ao_caso).
   const casos = await casosDaPeca(caseId, deps);
   const caso = casos[0];
@@ -271,16 +286,28 @@ export async function produzirPeticao(caseId: number, deps: DepsEsteira): Promis
   // 5) Dra. Júlia: fundamentos que existem, com o texto oficial (ela registra a própria ação).
   deps.etapa?.('fundamentos');
   const fundamentos = await deps.fundamentos(`${rotulos.join('\n')}\n${escolha.estrategia || ''}\n${resumoDaFicha(ficha)}\n${relato.slice(0, 2000)}`, caso.legal_area).catch(() => '');
+  const regras = await deps.regras(caso.legal_area, casos.map((c) => c.id)).catch(() => []);
+
+  return {
+    casos, caso, rotulos, relato, ficha, calculo, escolha, modelos, teses, fundamentos, regras,
+    partesContrarias: juntarPartes(casos), fora: sep.fora, fontes, leituraReaproveitada: leitura.reaproveitada,
+  };
+}
+
+const dossieDe = (p: PecaPreparada, fontesTexto: string) => ({
+  qualificacao: p.caso.qualificacao, area: p.caso.legal_area, advogada: p.caso.advogada,
+  casos: p.casos.map((c) => ({ id: c.id, titulo: c.titulo })), partesContrarias: p.partesContrarias,
+  ficha: p.ficha, calculo: p.calculo, fontesTexto, escolha: p.escolha, modelos: p.modelos, teses: p.teses,
+  fundamentos: p.fundamentos, relato: p.relato, regras: p.regras, fora: p.fora,
+});
+
+export async function produzirPeticao(caseId: number, deps: DepsEsteira): Promise<ResultadoEsteira> {
+  const p = await prepararPeca(caseId, deps);
+  const { casos, caso, ficha, calculo, escolha, fontes } = p;
 
   // 6) Redação com raciocínio alto, seguindo as regras aprendidas, e conferência dos valores.
   deps.etapa?.('redacao');
-  const partesContrarias = juntarPartes(casos);
-  const regras = await deps.regras(caso.legal_area, casos.map((c) => c.id)).catch(() => []);
-  const prompt = montarPromptRedacao({
-    qualificacao: caso.qualificacao, area: caso.legal_area, advogada: caso.advogada,
-    casos: casos.map((c) => ({ id: c.id, titulo: c.titulo })), partesContrarias,
-    ficha, calculo, fontesTexto: fontes.texto, escolha, modelos, teses, fundamentos, relato, regras, fora: sep.fora,
-  });
+  const prompt = montarPromptRedacao(dossieDe(p, fontes.texto));
   const out = await deps.ia(prompt, 'redacao').catch((e) => ({ ok: false, message: e?.message, text: undefined }));
   if (!out.ok || !out.text) return { ok: false, message: out.message || 'A IA não devolveu a petição' };
   out.text = aplicarEnderecamento(out.text, caso.legal_area);
@@ -290,8 +317,40 @@ export async function produzirPeticao(caseId: number, deps: DepsEsteira): Promis
   const conferencia = conferirValores(out.text, calculo);
   const lista = casos.map((c) => ({ id: c.id, titulo: c.titulo }));
   return {
-    ok: true, peticao: out.text, cliente: caso.cliente, casos: lista, fontesLidas: fontes.lidas, ficha, calculo, escolha, conferencia, fora: sep.fora,
-    leituraReaproveitada: leitura.reaproveitada,
-    dossie: relatorioDossie({ cliente: caso.cliente, casos: lista, lidas: fontes.lidas, semTexto: fontes.semTexto, ficha, calculo, escolha, conferencia, fora: sep.fora }),
+    ok: true, peticao: out.text, cliente: caso.cliente, casos: lista, fontesLidas: fontes.lidas, ficha, calculo, escolha, conferencia, fora: p.fora,
+    leituraReaproveitada: p.leituraReaproveitada,
+    dossie: relatorioDossie({ cliente: caso.cliente, casos: lista, lidas: fontes.lidas, semTexto: fontes.semTexto, ficha, calculo, escolha, conferencia, fora: p.fora }),
+  };
+}
+
+/**
+ * Pacote para o Claude redigir a peça (conector MCP, 11/12/2026): o mesmo pedido que a esteira
+ * daria ao redator do servidor, com a ficha de fatos, os contratos SÓ deste banco e desta tese,
+ * os cálculos, o modelo, os fundamentos verificados e as regras da Dra. Os documentos já foram
+ * lidos pelo CRM (uma vez por cliente): por padrão o texto bruto deles não vai, o que economiza
+ * a maior parte dos tokens. `trechos` manda até `limite` caracteres das fontes, para citar provas.
+ */
+export async function briefingDaPeca(caseId: number, deps: DepsEsteira, opcoes: { trechos?: boolean; limite?: number } = {}) {
+  const p = await prepararPeca(caseId, deps);
+  const limite = Math.max(0, Math.min(opcoes.limite ?? 20000, 60000));
+  const fontesTexto = opcoes.trechos
+    ? p.fontes.texto.slice(0, limite)
+    : `[O CRM já leu os documentos (${p.fontes.lidas.length}): use a FICHA DE FATOS, que traz a fonte de cada dado. Para citar a prova, escreva "conforme <documento> anexo". Se faltar um trecho literal, peça o dossiê de novo com trechos.]`;
+  const lista = p.casos.map((c) => ({ id: c.id, titulo: c.titulo }));
+  return {
+    cliente: p.caso.cliente,
+    casos: lista,
+    leituraReaproveitada: p.leituraReaproveitada,
+    documentosLidos: p.fontes.lidas,
+    resumo: {
+      contratosDestaPeca: p.ficha.contratos.map((c) => `${c.tipo || 'contrato'} nº ${c.numero || 's/nº'} · ${c.banco || 'banco?'}`),
+      foraDestaPeca: p.fora.map((f) => `${f.contrato.numero || 's/nº'} (${f.contrato.banco || 'banco?'}): ${f.motivo}`),
+      descontos: p.calculo.descontos.length,
+      restituir: p.calculo.indebito.total.restituir,
+      valorDaCausa: p.calculo.valorDaCausa.total,
+      modelos: p.escolha.modelos,
+      lacunas: [...p.ficha.lacunas, ...p.calculo.avisos],
+    },
+    pedidoDeRedacao: montarPromptRedacao(dossieDe(p, fontesTexto)),
   };
 }

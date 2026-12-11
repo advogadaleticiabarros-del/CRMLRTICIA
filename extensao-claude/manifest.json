@@ -25,6 +25,8 @@
     { "name": "crm_minha_semana", "description": "Prazos e tarefas da pessoa até daqui a 7 dias, e os atrasados." },
     { "name": "crm_identificar_caso", "description": "Acha o caso pelo número do processo, CPF ou nome do cliente." },
     { "name": "crm_resumo_caso", "description": "Resumo do caso: processos, prazos abertos e últimas movimentações." },
+    { "name": "crm_plano_do_cliente", "description": "Quais contratos do cliente entram em cada ação (um banco e uma tese por ação) e o que ainda não tem ação." },
+    { "name": "crm_dossie_da_peca", "description": "Peça preparada pelo CRM para redigir sem reler os documentos: fatos, contratos do banco, cálculos, modelo e regras da Dra." },
     { "name": "crm_rotas", "description": "Mapa da API do CRM, com a trava de cada rota." },
     { "name": "crm_chamar", "description": "Lê ou grava no CRM pela API, com as permissões da pessoa." },
     { "name": "crm_enviar_arquivo", "description": "Envia ao CRM um arquivo do computador (peça, PDF, comprovante), ligado ao caso." }

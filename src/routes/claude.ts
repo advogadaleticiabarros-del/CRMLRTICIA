@@ -68,4 +68,57 @@ router.get('/casos/:id', async (req: Request, res: Response) => {
   res.json(r);
 });
 
+// ── Peças pelo Claude (11/12/2026): o CRM lê uma vez e prepara; o Claude só redige ────────
+
+const idDoCaso = (req: Request, res: Response): number | null => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) { res.status(400).json({ error: 'Caso inválido' }); return null; }
+  return id;
+};
+const preparando = (segundos: number, o_que: string) => ({
+  preparando: true,
+  mensagem: `O CRM está ${o_que} (há ${segundos} s). Isso acontece só na primeira vez para os documentos deste cliente. Chame a mesma ferramenta de novo em cerca de 1 minuto.`,
+});
+
+/** Plano do cliente: quais contratos entram em cada ação (banco + tese) e o que não tem ação. */
+router.get('/casos/:id/plano', async (req: Request, res: Response) => {
+  const id = idDoCaso(req, res); if (!id) return;
+  const { depsEsteiraMysql, contratosSalvos, acoesDoCliente } = await import('../services/esteiraPecaMysql');
+  const { planoDoCliente } = await import('../services/planoDoCliente');
+  const { levantarContratos } = await import('../services/esteiraPeca');
+  const { preparoClaude } = await import('../services/preparoEmSegundoPlano');
+  const caso = await depsEsteiraMysql.caso(id).catch(() => null);
+  if (!caso) { res.status(404).json({ error: 'Caso não encontrado' }); return; }
+  if (caso.client_id == null) { res.status(400).json({ error: 'O caso não tem cliente cadastrado' }); return; }
+  let salvos = await contratosSalvos(caso.client_id);
+  if (!salvos.length) {
+    // Nunca lidos: lê agora (uma vez para todas as ações do cliente).
+    const r = await preparoClaude(`leitura:${caso.client_id}`, () => levantarContratos(id, depsEsteiraMysql));
+    if (!r.pronto) { res.json(preparando(r.segundos, `lendo os documentos de ${caso.cliente}`)); return; }
+    if (!r.valor.ok) { res.status(422).json({ error: r.valor.message || 'A leitura dos documentos falhou' }); return; }
+    salvos = await contratosSalvos(caso.client_id);
+  }
+  res.json({ cliente: caso.cliente, ...planoDoCliente(salvos, await acoesDoCliente(caso.client_id)) });
+});
+
+/** Dossiê da peça: o pedido de redação pronto (ficha, contratos deste banco e tese, cálculos, modelo, regras). */
+router.get('/casos/:id/dossie', async (req: Request, res: Response) => {
+  const id = idDoCaso(req, res); if (!id) return;
+  const { depsEsteiraMysql } = await import('../services/esteiraPecaMysql');
+  const { briefingDaPeca } = await import('../services/esteiraPeca');
+  const { preparoClaude } = await import('../services/preparoEmSegundoPlano');
+  const trechos = req.query.trechos === '1' || req.query.trechos === 'true';
+  const limite = Number(req.query.limite) || undefined;
+  const novo = req.query.novo === '1' || req.query.novo === 'true';
+  // Sem etapas de tela: o registro de progresso da esteira é só da tela de produção.
+  const deps = { ...depsEsteiraMysql, etapa: undefined };
+  try {
+    const r = await preparoClaude(`dossie:${id}:${trechos ? limite || 'sim' : 'nao'}`, () => briefingDaPeca(id, deps, { trechos, limite }), { novo });
+    if (!r.pronto) { res.json(preparando(r.segundos, 'preparando a peça (leitura dos documentos, contratos do banco, cálculos e modelo)')); return; }
+    res.json(r.valor);
+  } catch (e: any) {
+    res.status(422).json({ error: `Não deu para preparar a peça: ${e?.message || 'erro'}` });
+  }
+});
+
 export default router;

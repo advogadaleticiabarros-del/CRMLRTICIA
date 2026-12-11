@@ -12,7 +12,7 @@ import {
   valorNumero, taxaNumero, parseFichaDeFatos, montarFontes, promptFichaDeFatos, parseEscolha,
   montarPromptRedacao, conferirValores, relatorioDossie, blocoCalculos,
 } from '../dist/services/pecaDossie.js';
-import { produzirPeticao, levantarContratos } from '../dist/services/esteiraPeca.js';
+import { produzirPeticao, levantarContratos, briefingDaPeca } from '../dist/services/esteiraPeca.js';
 import { auditarArquivos } from './helpers/schemaAudit.mjs';
 
 test('SQL da esteira, da gravação e da revisão não referencia tabela/coluna inexistente', () => {
@@ -551,4 +551,40 @@ test('montarFontes: documento pequeno entra inteiro e o espaço que sobra vai pa
   // O contrato (não é extrato) é o que fica com o resto e é cortado.
   assert.match(fontes.texto, /=== contrato\.pdf ===\nc+\n\[\.\.\. trecho cortado/);
   assert.ok(fontes.texto.length <= 165000 + 2000);
+});
+
+// Conector do Claude (11/12/2026): o Claude redige; o CRM entrega a peça preparada.
+test('briefingDaPeca: entrega o pedido de redação pronto, sem a IA do servidor redigir e sem o texto bruto dos documentos', async () => {
+  const { deps, chamadas } = depsItau();
+  const b = await briefingDaPeca(1, deps);
+  assert.ok(!chamadas.some((c) => c.nivel === 'redacao'), 'o servidor não redige');
+  assert.deepStrictEqual(b.resumo.contratosDestaPeca.length, 1);
+  assert.match(b.resumo.contratosDestaPeca[0], /ITA-1/);
+  assert.strictEqual(b.resumo.foraDestaPeca.length, 2);
+  assert.match(b.pedidoDeRedacao, /FICHA DE FATOS/);
+  assert.match(b.pedidoDeRedacao, /NÃO SÃO DESTA PEÇA/);
+  assert.match(b.pedidoDeRedacao, /O CRM já leu os documentos/);
+  assert.ok(!/conteúdo 1/.test(b.pedidoDeRedacao), 'sem o texto bruto das fontes');
+});
+
+test('briefingDaPeca: com trechos, manda as fontes até o limite', async () => {
+  const { deps } = depsItau();
+  const b = await briefingDaPeca(1, deps, { trechos: true, limite: 5000 });
+  assert.match(b.pedidoDeRedacao, /conteúdo 1/);
+});
+
+test('briefingDaPeca: as outras peças do mesmo cliente reaproveitam a leitura (uma leitura para 5 bancos)', async () => {
+  let guardada = null; let leituras = 0;
+  const { deps } = depsItau({
+    fontesDoCliente: async () => [{ nome: 'HISCON.pdf', texto: 'hiscon' }],
+    leituraGuardada: async () => guardada,
+    guardarLeitura: async (_k, f) => { guardada = f; },
+  });
+  const ia = deps.ia;
+  deps.ia = async (p, n) => { if (n === 'leitura') leituras++; return ia(p, n); };
+  const a = await briefingDaPeca(1, deps);
+  const b = await briefingDaPeca(1, deps);
+  assert.strictEqual(leituras, 1);
+  assert.strictEqual(a.leituraReaproveitada, false);
+  assert.strictEqual(b.leituraReaproveitada, true);
 });
