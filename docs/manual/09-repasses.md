@@ -41,10 +41,23 @@ Manter isso em módulos próprios (em vez de misturar com as parcelas dos seus p
 - [Agenda e compromissos](07-agenda.md) — audiências de correspondente sincronizadas
 - [Usuários e acesso](12-usuarios.md) — perfil `parceiro`/`parceiro_portal`
 
+## Baixa do recebimento da parceria (11/12/2026)
+
+Quando o parceiro paga as entradas, a baixa sai do relatório de recebimento, sem precisar abrir lançamento por lançamento:
+- O script `scripts/baixa-entrada-parceria.mjs` recebe a lista do que entrou (cliente e valor) e mostra o plano sem gravar nada.
+- Com `--aplicar`, ele dá baixa nas entradas pendentes com a data do recebimento.
+- Se o cliente pagou mais do que estava aberto, a diferença entra como "complemento recebido", já paga.
+- Se pagou menos, ou se o cliente não foi achado, o script não grava e pede decisão.
+- Rodar de novo na mesma data não duplica nada.
+- Antes de gravar, ele guarda uma cópia dos lançamentos e imprime o comando para desfazer.
+
+O passo a passo para a IA fica na skill do projeto `.claude/skills/baixa-recebimento-parceria/`.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 11/12/2026 | Claude | Baixa do recebimento da parceria pelo relatório (`scripts/baixa-entrada-parceria.mjs`), com complemento quando o recebido é maior |
 | 03/09/2026 | Claude | Criação do documento |
 | 04/09/2026 | Claude | Filtro de pagador do Correspondente virou multi-seleção com busca (era `<select multiple>` nativo, exigia Ctrl/Cmd+clique) |
 | 22/09/2026 | Claude | Ficha do parceiro ganha campo de telefone (WhatsApp), usado pra reconhecimento automático de conversa |

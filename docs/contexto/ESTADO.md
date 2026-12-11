@@ -6,6 +6,8 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **11/12/2026: baixa do recebimento da INFINITY LAW (R$ 1.250,00) e procedimento salvo.** 12 entradas baixadas com data de 11/12 e 2 complementos recebidos: um cliente com 2 processos +R$ 70 ("salve da forma que recebemos": R$ 100 por processo) e um cliente +R$ 100 (já estava paga desde 04/09; a Jessica mandou lançar como recebido). Continuam em aberto 2 entradas de R$ 100 que não estavam no relatório (vencem 16/12). Script `scripts/baixa-entrada-parceria.mjs` (confere, grava com `--aplicar`, não duplica) e skill `.claude/skills/baixa-recebimento-parceria`. **Regra nova:** todo processo vira skill do projeto e é aprimorado a cada uso (`CLAUDE.md`); também foi criada a skill `conectar-claude-ao-crm`. Cópia de antes: `/home/crmapp/backups/baixa-parceria-1796999731380.json`.
+
 - **11/12/2026: conector do Claude saiu do laço na hora de autorizar.** Com login vencido guardado no navegador, a tela de autorizar e o CRM se devolviam sem mostrar o login. Agora a tela apaga o login vencido e o CRM confere o login antes de devolver para autorizar (duas travas, com testes). Testado pela Jessica e funcionando.
 - **11/12 (2):** **esteira conferida com o tribunal; 9 ações já protocoladas saíram da esteira** (#116–#119, #139, #145, #146, #148, #149).
   - Feito pelo caminho do botão Protocolar, sem WhatsApp ao cliente.

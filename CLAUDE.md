@@ -4,6 +4,20 @@ Qualquer sessão ou perfil novo do Claude começa lendo **`docs/contexto/LEIA-PR
 
 **Ao terminar cada tarefa:** atualize `docs/contexto/ESTADO.md` (o que entrou, pendências novas ou resolvidas), escreva o **relatório da tarefa** em `docs/contexto/relatorios/AAAA-MM-DD-assunto.md` (skill `relatorio-final`: pedido, feito, verificado, decisões, pendente, próxima sessão; sem dados pessoais) e faça **commit + push automáticos**. O push publica na VPS sozinho; acompanhe com `gh run watch`. Acessos à VPS: arquivo local `C:\Users\prosy\CLAUDE.md`, fora do git.
 
+## Todo processo vira skill do projeto (regra desde 11/12/2026, pedido da Jessica)
+
+"Tudo que formos fazer aqui precisa ser construído uma skill, para não ficar refazendo e relendo processos que já têm rotas prontas."
+- **Antes de começar:** confira se já existe skill em `.claude/skills/` para o pedido, e siga a skill em vez de investigar do zero.
+- **Ao terminar uma tarefa que é um processo repetível** (operação no CRM, consulta, relatório, correção de dado, rotina com a Dra. ou o parceiro): crie a skill do processo em `.claude/skills/<nome>/SKILL.md`. Ela traz:
+  - quando usar;
+  - onde fica cada informação (tabela, rota, serviço);
+  - o passo a passo com os comandos;
+  - o que pede o "sim" da Jessica;
+  - como conferir.
+  Se o processo tiver várias etapas ou mexer no banco, deixe um script ou uma rota pronta para a skill chamar.
+- **Aprimore a cada uso:** ao fazer de novo uma atividade que já tem skill, atualize a skill com o que mudou ou faltou, na mesma tarefa: caso novo, decisão da Jessica, erro encontrado.
+- A skill entra no mesmo commit e é citada no relatório da tarefa.
+
 ## Uso obrigatório das skills
 
 Antes de iniciar qualquer tarefa, analise quais skills instaladas são realmente aplicáveis. Ative somente as necessárias para a tarefa atual. Não use todas simultaneamente.
