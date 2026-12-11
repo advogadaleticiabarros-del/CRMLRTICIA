@@ -27,7 +27,19 @@ Cada ação anda na esteira; a mesa só fica protocolada com todas as ações pr
 - Encadear as rotas existentes, em vez de uma rota nova "faz tudo": continuam valendo as travas do Claude, o histórico e as automações do protocolo (parceria, monitoramento, aviso ao parceiro, mensagem ao cliente na fila).
 - A pasta no computador só pela extensão: o conector roda no servidor e não grava no disco da pessoa.
 
+- **De ponta a ponta, com o servidor e o banco** (`tests/protocoloPeloClaudeHttp.test.mjs`, MySQL 8.0 descartável no Docker, como no CI): a extensão de verdade, com uma chave do Claude, num cliente de parceria com 2 ações.
+  - Peça final no timbrado, nomes padrão e Aguardando protocolo.
+  - Pasta gravada com a peça e a procuração renomeadas.
+  - Protocolo da 1ª ação: entrada de R$ 100, mesa aberta.
+  - Protocolo da 2ª: +R$ 30, total de R$ 130, mesa completa.
+  - Protocolar de novo não lança outra entrada.
+- Bateria inteira contra esse banco: 1959 testes, 0 falhas, 0 pulados.
+- **Instalador 0.3.0** (`crm-juridico.mcpb`, 3,1 MB):
+  - o manifesto foi validado;
+  - aberto e ligado pelo stdio, o servidor responde como `crm-juridico 0.3.0`, com 11 ferramentas e as instruções de protocolo, e sem chave dá o aviso certo;
+  - o servidor agora lê a versão do `package.json`, porque estava escrita à mão como 0.2.0.
+  - Cópia em Downloads: `crm-juridico-0.3.0.mcpb`. O `.mcpb` fica fora do git (`.gitignore`).
+
 ## Pendente
-- **Teste real:** uma peça pronta e um protocolo no Claude Code da Jessica com a extensão. É preciso reabrir o Claude Code para carregar a 0.3.
-- Gerar o `.mcpb` 0.3 para quem usa o Claude Desktop (`npm run pack` em `extensao-claude`).
+- **Uso real:** a primeira peça pronta e o primeiro protocolo de verdade no Claude da Jessica. Reabrir o Claude Code ou instalar o `.mcpb` 0.3 no Desktop.
 - **Obsidian:** peças protocoladas viram modelos candidatos. Aguarda o "sim" da Jessica para o CRM escrever em `Modelos de Peças/Protocoladas (do CRM)/`.

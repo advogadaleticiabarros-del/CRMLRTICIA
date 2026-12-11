@@ -49,3 +49,6 @@ _*.mjs
 
 # Modelo de voz em português do assistente (32 MB, baixado no servidor; ver docs/manual/19-assistente-de-voz.md)
 public/vendor/vosk/
+
+# Instalador da extensão do Claude (gerado com npm run pack)
+extensao-claude/*.mcpb

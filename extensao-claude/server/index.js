@@ -4,6 +4,7 @@
  * Serve ao Claude Desktop (arquivo .mcpb) e ao Claude Code (claude mcp add).
  * Lê o endereço do CRM e a chave da pessoa das variáveis CRM_URL e CRM_CHAVE.
  */
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -12,7 +13,8 @@ import { FERRAMENTAS } from './ferramentas.js';
 import { INSTRUCOES } from './instrucoes.js';
 
 const crm = criarCrm({ url: process.env.CRM_URL, chave: process.env.CRM_CHAVE });
-const server = new McpServer({ name: 'crm-juridico', version: '0.2.0' }, { instructions: INSTRUCOES });
+const { version: VERSAO } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const server = new McpServer({ name: 'crm-juridico', version: VERSAO }, { instructions: INSTRUCOES });
 
 function campo(p) {
   if (p.tipo === 'number') return z.number().int().positive();
