@@ -16,6 +16,12 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: conector do Claude em laço na hora de autorizar (11/12/2026)
+- **Sintoma:** ao conectar o CRM no Claude (Conectores → `/mcp`), a tela "Autorizar o Claude" pedia login, o CRM abria e voltava para ela sem mostrar a tela de login, sem parar. No nginx: `/claude/autorizar` e `/api/claude-conector/pedido` com 401 se repetindo a cada 1 a 3 segundos.
+- **Causa raiz:** havia um login vencido guardado no navegador (`crm_token`). A tela de autorizar recebia 401 ("Token inválido ou expirado") e mandava para `/`. O CRM via o token guardado, abria sem conferir e devolvia para a tela de autorizar (`claude_voltar`).
+- **Correção:** ao receber 401, `public/claude-autorizar.html` apaga o login guardado (só se ainda for o mesmo token) antes de mandar para `/`, que então mostra a tela de login. Teste em `tests/claudeAutorizarLogin.test.mjs`.
+- **Se voltar a acontecer:** confira no nginx se o 401 é do `pedido`. Contorno imediato: clicar em Sair no CRM e entrar de novo antes de conectar o Claude.
+
 ## Incidente: prazos falsos de "Cumprir / manifestar" (10/12/2026)
 
 **Sintoma:** o relatório de 10/12 dizia 7 prazos, e o Égide, 3. Vários eram de 3 dias, em processos dos Juizados de Cariacica que só tinham audiência marcada. Na lista de prazos da Dra. havia prazos "Cumprir / manifestar" vencendo sem motivo. Um deles estava ao contrário: o prazo da Elizangela, de 5 dias para falar sobre o laudo, estava anotado para 16/02. Os 30 dias eram do INSS.

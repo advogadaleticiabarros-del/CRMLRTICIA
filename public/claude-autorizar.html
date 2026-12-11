@@ -76,7 +76,15 @@
       function mostrar(id) { $('carregando').hidden = true; $(id).hidden = false; }
       function erro(texto) { $('carregando').hidden = true; var e = $('erro'); e.textContent = texto; e.hidden = false; }
       function pedirLogin() {
-        try { localStorage.setItem('claude_voltar', location.pathname + location.search); } catch (e) { /* sem armazenamento */ }
+        try {
+          // Login guardado vencido (11/12/2026): sem apagar, o CRM via o token, abria direto e
+          // devolvia para cá sem mostrar a tela de login, num laço. Só apaga se ainda for o mesmo.
+          if (token && localStorage.getItem('crm_token') === token) {
+            localStorage.removeItem('crm_token');
+            localStorage.removeItem('crm_user');
+          }
+          localStorage.setItem('claude_voltar', location.pathname + location.search);
+        } catch (e) { /* sem armazenamento */ }
         mostrar('semLogin');
       }
       $('irLogin').onclick = function () { location.href = '/'; };
