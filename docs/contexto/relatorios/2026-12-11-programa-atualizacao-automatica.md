@@ -47,6 +47,11 @@ Outro escritório (cliente do SaaS) teria o próprio CRM e veria só o que é de
   - um ciclo real de atualização (0.3.0 → 0.3.1) num computador.
 - Volume de avisos por tipo em produção: não consultado.
 
+## Publicação (11/12, "publique agora")
+- O deploy automático do `3f8d74e` falhou 2x com `dial tcp :22 i/o timeout` (GitHub → VPS); a VPS estava no ar, sem banimento no fail2ban e com a 22 liberada. Publicado à mão deste computador com os mesmos passos do workflow (sem migration nova).
+- 0.3.0 enviada com `npm run publicar`: `/programa-windows/latest.yml` responde `version: 0.3.0`.
+- Correção `b014fb9`: arquivo inexistente na pasta respondia 500; agora 404. Esse deploy automático passou (a queda de rede foi passageira).
+
 ## Decisões e porquês
 - **Fonte das atualizações:** a própria VPS, e não o GitHub Releases. O repositório é privado, e o programa precisaria de um token.
 - **Instalação por usuário, e não para todos:** a instalação para todos pede administrador a cada atualização.
@@ -58,7 +63,6 @@ Outro escritório (cliente do SaaS) teria o próprio CRM e veria só o que é de
   2. instalar a 0.3.0.
 
   Depois disso, nenhuma reinstalação.
-- Publicar a 0.3.0 na pasta da VPS (`npm run publicar`), para servir de base às próximas versões.
 - Certificado de assinatura de código: opcional, só tira o aviso do Windows no primeiro instalador.
 
 ## Próxima sessão

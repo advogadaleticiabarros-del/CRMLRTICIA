@@ -8,7 +8,7 @@
 - **11/12:** **Programa para Windows se atualiza sozinho** (Jessica: "não pode ser instalado ou reinstalado a cada atualização").
   - **0.3.0**: procura versão nova no próprio CRM (`/programa-windows/`) a cada 4 h, baixa e reinicia só com a janela escondida (2h–5h ou após 24 h esperando). Menu do ícone mostra a versão e "Reiniciar e atualizar".
   - Instala só para o usuário (sem administrador), senão cada atualização pediria permissão do Windows.
-  - Publicar versão nova: `npm run instalador` e `npm run publicar` em `desktop/` (ver README).
+  - **Publicado** (11/12): servidor e 0.3.0 no ar em `/programa-windows/`. Versão nova: `npm run instalador` e `npm run publicar` em `desktop/` (ver README).
   - Respondido também: quais avisos sobem no Windows de cada pessoa (no relatório).
   - **Pendente (Jessica):** a 0.3.0 é a última instalação manual. Em cada computador: desinstalar a versão antiga se foi "para todos os usuários" e instalar a 0.3.0 (`desktop/dist/CRM-Juridico-Instalador-0.3.0.exe`). Substitui o pendente de instalar a 0.2.1.
   - Relatório: `docs/contexto/relatorios/2026-12-11-programa-atualizacao-automatica.md`.
