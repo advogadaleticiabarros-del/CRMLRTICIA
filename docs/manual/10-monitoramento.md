@@ -134,7 +134,7 @@ Aba **Termômetro** em Andamentos nos tribunais. Para cada processo ativo (fora 
 - **Fase**, com "conferir: parece X" quando a fase sugerida pelos andamentos (`suggested_phase`) é outra. O CRM **não troca a fase sozinho**.
 - **Sistema do tribunal**, pelo número CNJ: TJES 1º grau, TJES 2º grau (origem 0000), eproc JFES, TRT17 (pelo site, login do 1º grau) e os de fora do ES. Para cada um, a situação do login: ligado, falta o login ou sem ligação direta.
 
-No topo ficam a **temperatura** (% dos ativos que andaram nos últimos 60 dias), a barra por faixa (clicar filtra) e as fases. Embaixo, a tabela de logins por sistema e a lista com busca, filtro por sistema e "só fase a conferir". Regras em `src/services/termometroCasos.ts`; rota `GET /api/andamentos/termometro` (equipe).
+No topo ficam a **temperatura** (% dos ativos que andaram nos últimos 60 dias), a barra por faixa (clicar filtra) e as fases. Logo abaixo, a **Visão geral** (desde 12/12/2026): linhas horizontais finas, cada uma dividida em partes — Decisões (a favor / sem decisão / contra), Movimentação (faixas de dias parados) e Decisões por área. Passar o mouse mostra a quantidade e a porcentagem de cada parte; clicar aplica o mesmo filtro na lista e desce até ela (na área, filtra área + decisão). Calculado no navegador com os mesmos dados da rota, sem consulta nova (`graficoGeralTermometro` em `public/app.js`). Embaixo, a tabela de logins por sistema e a lista com busca, filtro por sistema e "só fase a conferir". Regras em `src/services/termometroCasos.ts`; rota `GET /api/andamentos/termometro` (equipe).
 
 ## Ficha do cliente completada pelo tribunal (desde 18/11/2026)
 

@@ -195,7 +195,7 @@ Rotina `processos:classificar` (5h20 e 14h20; regras em `src/services/classifica
 - **Temperatura pelas decisões**: quente (a nosso favor), frio (contra), morno (sem decisão de mérito). Lê o nome oficial das movimentações (TPU): procedência total ou parcial, acordo homologado e cumprimento de sentença iniciado = favor; improcedência, inicial indeferida e extinção sem mérito = contra. Recurso: quem recorre costuma ser quem perdeu, então "não provido" mantém e "provido" inverte (confiança média, aparece "conferir"). Se a cliente é ré (`polo_cliente = passivo`), inverte. "Antecipação de tutela" e "Liminar" não contam (o nome é o mesmo para concedida e negada). Polo desconhecido = considera autora, confiança média.
 - Primeiro teste em produção (18/11): 41 quentes, 24 frios e 100 mornos, de 165 processos.
 
-Onde aparece: janela do processo (quadro com temperatura, justiça, instância, classe, assuntos, valor da causa e partes) e Andamentos → Termômetro (quadro "Como estão as decisões", coluna Decisões, filtro por área).
+Onde aparece: janela do processo (quadro com temperatura, justiça, instância, classe, assuntos, valor da causa e partes) e Andamentos → Termômetro (gráfico "Visão geral", com decisões no geral e por área e porcentagem ao passar o mouse; quadro "Como estão as decisões", coluna Decisões, filtro por área).
 
 ## Partes vindas do tribunal (desde 18/11/2026)
 

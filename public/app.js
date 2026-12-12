@@ -4792,6 +4792,7 @@ async function andamentosTermometro(box) {
       <div class="sub" style="font-size:12px;margin-top:10px">Fases dos ativos: ${Object.entries(t.por_fase).map(([f, n]) => `${esc(FASE[f] || f)} ${n}`).join(' · ')}
         · ${t.encerrados} encerrados/arquivados fora da conta · <strong>${t.fases_a_conferir}</strong> com fase a conferir.</div>
     </div>
+    ${graficoGeralTermometro(t, FAIXAS, AREA_PT)}
     <div class="card" style="padding:16px 20px;margin-bottom:14px">
       <h4 style="margin:0 0 4px">Como estão as decisões</h4>
       <p class="sub" style="font-size:12px;margin:0 0 10px">Pela última decisão de mérito de cada processo ativo: quente = a nosso favor, frio = contra, morno = ainda sem decisão. "Conferir" quando depende de recurso ou do polo da cliente.${t.valor_em_causa ? ` Valor em causa nos ativos: <strong>${money(t.valor_em_causa)}</strong>.` : ''}</p>
@@ -4850,7 +4851,98 @@ async function andamentosTermometro(box) {
     box.querySelectorAll('[data-decisao]').forEach((x) => { const on = x.dataset.decisao === filtro.decisao; x.setAttribute('aria-pressed', on ? 'true' : 'false'); x.style.boxShadow = on ? 'inset 0 0 0 2px var(--navy)' : ''; });
     desenhar();
   });
+  // Gráfico geral: clicar numa parte aplica o mesmo filtro dos botões e leva até a tabela.
+  ligarGraficoGeralTermometro(box, (d) => {
+    if (d.gFaixa && filtro.faixa !== d.gFaixa) box.querySelector(`#term-faixas [data-faixa="${d.gFaixa}"]`).click();
+    if (d.gDecisao && filtro.decisao !== d.gDecisao) box.querySelector(`#term-decisoes [data-decisao="${d.gDecisao}"]`).click();
+    if (d.gArea || d.gDecisao) { const s = $('#term-area'); const a = d.gArea || ''; if (s.value !== a) { s.value = a; s.dispatchEvent(new Event('change')); } }
+    $('#term-tab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   desenhar();
+}
+
+// Gráfico geral do Termômetro (12/12/2026, pedido da Jessica): linhas horizontais finas,
+// cada uma dividida em partes. Passar o mouse mostra quantidade e porcentagem; clicar filtra a tabela.
+function graficoGeralTermometro(t, FAIXAS, AREA_PT) {
+  const DEC = [['quente', 'A nosso favor'], ['morno', 'Sem decisão'], ['frio', 'Contra nós']];
+  const ORDEM_FAIXA = ['em_dia', 'atencao', 'alerta', 'parado', 'sem_movimento'];
+  const pd = t.por_decisao || {};
+  const pct = (n, tot) => (tot ? `${((n / tot) * 100).toFixed(n / tot < 0.1 ? 1 : 0).replace('.', ',')}%` : '0%');
+  // partes: [{ n, cor, rotulo, attrs }]
+  const linha = (titulo, partes, total) => {
+    const tot = partes.reduce((s, p) => s + p.n, 0);
+    return `<div class="tg-linha">
+      <span class="tg-rot" title="${esc(titulo)}">${esc(titulo)}</span>
+      <span class="tg-barra" role="group" aria-label="${esc(titulo)}">
+        ${tot ? partes.filter((p) => p.n).map((p) => `<button type="button" class="tg-parte" ${p.attrs}
+          style="flex:${p.n};background:${p.cor}" data-tip="${esc(`${p.rotulo}: ${p.n} de ${tot} (${pct(p.n, tot)})`)}"
+          aria-label="${esc(`${titulo}, ${p.rotulo}: ${p.n} de ${tot}, ${pct(p.n, tot)}`)}"></button>`).join('') : ''}
+      </span>
+      <span class="tg-num">${total ?? tot}</span>
+    </div>`;
+  };
+
+  const decisoes = linha('Decisões', DEC.map(([k, r]) => ({ n: pd[k] || 0, cor: TEMP_PROC[k][2], rotulo: r, attrs: `data-g-decisao="${k}"` })), t.total_ativos);
+  const movim = linha('Movimentação', ORDEM_FAIXA.map((f) => ({ n: t.por_faixa[f] || 0, cor: FAIXAS[f][1], rotulo: FAIXAS[f][0], attrs: `data-g-faixa="${f}"` })), t.total_ativos);
+
+  const areas = {};
+  for (const p of t.processos) {
+    const a = p.judicial_area || 'outro';
+    const k = p.temperatura_decisao_tipo || 'morno';
+    areas[a] = areas[a] || { quente: 0, morno: 0, frio: 0, total: 0 };
+    areas[a][k] = (areas[a][k] || 0) + 1; areas[a].total++;
+  }
+  const porArea = Object.entries(areas).sort((x, y) => y[1].total - x[1].total)
+    .map(([a, v]) => linha(AREA_PT[a] || a, DEC.map(([k, r]) => ({ n: v[k], cor: TEMP_PROC[k][2], rotulo: r, attrs: `data-g-area="${esc(a)}" data-g-decisao="${k}"` })), v.total)).join('');
+
+  const legDec = DEC.map(([k, r]) => `<span><i style="background:${TEMP_PROC[k][2]}"></i>${r}</span>`).join('');
+  const legFaixa = ORDEM_FAIXA.map((f) => `<span><i style="background:${FAIXAS[f][1]}"></i>${esc(FAIXAS[f][0])}</span>`).join('');
+
+  return `
+    <style>
+      .tg-card{padding:14px 20px;margin-bottom:14px}
+      .tg-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+      .tg-linha{display:grid;grid-template-columns:118px 1fr 40px;align-items:center;gap:10px;padding:3px 0}
+      .tg-rot{font-size:13px;color:var(--text-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .tg-barra{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:var(--border-soft)}
+      .tg-parte{border:0;padding:0;margin:0;min-width:3px;cursor:pointer;transition:filter .15s,transform .15s}
+      .tg-parte:hover,.tg-parte:focus-visible{filter:brightness(1.18);outline:none}
+      .tg-parte:focus-visible{box-shadow:inset 0 0 0 2px #fff}
+      .tg-num{font-size:12px;color:var(--text-muted);text-align:right;font-variant-numeric:tabular-nums}
+      .tg-sep{border-top:1px solid var(--border-soft);margin:8px 0 6px;padding-top:6px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+      .tg-leg{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:6px}
+      .tg-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+      #tg-tip{position:fixed;z-index:9999;pointer-events:none;background:#1b2433;color:#fff;font-size:12px;padding:5px 9px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;opacity:0;transition:opacity .1s}
+    </style>
+    <div class="card tg-card">
+      <div class="tg-cab"><h4 style="margin:0">Visão geral</h4>
+        <span class="sub" style="font-size:12px">${t.total_ativos} processos ativos · passe o mouse para ver a porcentagem, clique para filtrar</span></div>
+      ${decisoes}${movim}
+      <div class="tg-leg">${legDec}</div>
+      <div class="tg-leg">${legFaixa}</div>
+      ${porArea ? `<div class="tg-sep">Decisões por área</div>${porArea}` : ''}
+    </div>`;
+}
+
+// Liga a dica do mouse e o clique de filtro nas partes do gráfico geral.
+function ligarGraficoGeralTermometro(box, aoClicar) {
+  let tip = document.getElementById('tg-tip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'tg-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+  const mostrar = (el, x, y) => {
+    tip.textContent = el.dataset.tip;
+    const w = tip.offsetWidth;
+    tip.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2))}px`;
+    tip.style.top = `${Math.max(8, y - 36)}px`;
+    tip.style.opacity = '1';
+  };
+  const esconder = () => { tip.style.opacity = '0'; };
+  box.querySelectorAll('.tg-parte').forEach((el) => {
+    el.addEventListener('pointermove', (e) => mostrar(el, e.clientX, e.clientY));
+    el.addEventListener('pointerleave', esconder);
+    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); mostrar(el, r.left + r.width / 2, r.top); });
+    el.addEventListener('blur', esconder);
+    el.addEventListener('click', () => { esconder(); aoClicar(el.dataset); });
+  });
 }
 
 // Partes contrárias (04/12/2026): contra quem temos mais processos e onde mais ganhamos.
