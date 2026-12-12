@@ -1222,6 +1222,31 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - [Processos e prazos](04-processos.md)
 - [Ferramentas e acessos](16-ferramentas-acessos.md)
 
+### Peça gravada pelo Claude não aparece no protocolo ("esta ação ainda não tem peça") — 11/12/2026
+- **Sintoma:** a Dra., pelo Claude com o MCP, gravou a peça pela API e veio:
+  - `POST /api/documents` recusava `title` ("O nome é obrigatório");
+  - sem `folder`, a peça caía em "outros";
+  - o `crm_preparar_protocolo` dizia que a ação não tinha peça.
+
+  Ela trocou a pasta para "processos" e regravou, e funcionou.
+- **Causa raiz:** a pasta não era o problema, porque o kit não olha pasta. Havia três causas:
+  1. a rota só lia `name`;
+  2. a peça subiu como **arquivo .md** (sem `content`), e o kit só monta a peça a partir de Word, PDF ou texto;
+  3. o kit só reconhecia nomes começando com "Petição Inicial", e as minutas do Claude se chamavam "Inicial - Cliente x Banco (minuta…)".
+
+  A regravação que funcionou mandou o texto em `content`.
+- **Correção:**
+  - `title` vale como `name`;
+  - sem pasta válida, petição, peça e minuta vão para "processos" (`pastaPadrao`);
+  - arquivo .md/.txt também vira `content` (`textoDoArquivo`);
+  - o kit monta a peça de um arquivo de texto (`loteProducaoMysql.ts`);
+  - "Inicial - …" é petição (`classificarDocumento`).
+
+  Testes em `tests/documentosPeloClaude.test.mjs` e no ponta a ponta `tests/protocoloPeloClaudeHttp.test.mjs`.
+- **Se acontecer de novo:**
+  1. veja o documento no banco (`name`, `folder`, `mime`, `content` nulo?);
+  2. o caminho certo é `crm_preparar_protocolo` com `texto`.
+
 ## Changelog
 
 | Data | Autor | Mudança |

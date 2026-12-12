@@ -82,7 +82,7 @@ test('compararJuros: usa a parcela do contrato quando ela é conhecida', () => {
   assert.strictEqual(j.pagoAMais, 40);
 });
 
-test('calcularPeca: soma indébito e juros; sem dano moral informado, avisa em vez de inventar', () => {
+test('calcularPeca: juros acima da média são argumento, não entram no valor da causa (Dra., 11/12/2026); sem dano moral informado, avisa', () => {
   const c = calcularPeca({
     contratos: [
       { numero: 'A', tipo: 'rmc', valor_liberado: null, n_parcelas: null, taxa_mensal: null, taxa_media_mercado: null },
@@ -95,7 +95,8 @@ test('calcularPeca: soma indébito e juros; sem dano moral informado, avisa em v
   assert.strictEqual(c.juros.length, 1);
   assert.strictEqual(c.juros[0].contrato, 'E1');
   assert.strictEqual(c.valorDaCausa.danoMoral, null);
-  assert.strictEqual(c.valorDaCausa.total, Math.round((400 + c.juros[0].pagoAMais) * 100) / 100);
+  assert.strictEqual(c.valorDaCausa.jurosPagosAMais, 0, 'sem revisão de juros');
+  assert.strictEqual(c.valorDaCausa.total, 400);
   assert.ok(c.avisos.some((a) => /dano moral/i.test(a)));
 });
 

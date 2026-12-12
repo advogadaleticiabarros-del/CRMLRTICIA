@@ -36,7 +36,7 @@ test('contrato antigo ainda ativo: só os últimos 5 anos entram; o resto vai pa
   assert.equal(a.situacao, 'ativo');
   assert.equal(a.prescricao, 'parcial');
   assert.ok(r.analise.pedidos.some((p) => /Tutela de urgência: suspender/.test(p)));
-  assert.ok(r.analise.pedidos.some((p) => /vincendas/.test(p)));
+  assert.ok(r.analise.pedidos.some((p) => /Restituição em dobro.*dos que forem descontados no curso do processo/.test(p)));
   assert.ok(r.analise.pedidos.some((p) => /Dano moral de R\$ 10\.000,00/.test(p)));
 });
 
@@ -61,12 +61,12 @@ test('refinanciamento que não acaba: a cadeia vai até o contrato de origem, me
   assert.equal(r.analise.cadeias.length, 1);
   assert.deepEqual(r.analise.cadeias[0].elos, ['A1', 'A2', 'A3']);
   assert.equal(r.analise.cadeias[0].ativa, true);
-  assert.ok(r.analise.pedidos.some((p) => /nulidade de toda a cadeia de refinanciamentos A1 → A2 → A3/.test(p)));
+  assert.ok(r.analise.pedidos.some((p) => /Declaração de inexistência de relação jurídica, perante o Réu, quanto a: todos os contratos da cadeia de refinanciamento A1 → A2 → A3/.test(p)));
   assert.ok(r.analise.alertas.some((a) => /Refinanciamento que não acaba/.test(a)));
-  assert.ok(r.analise.alertas.some((a) => /A1: encerrado em 05\/2020.*origem da cadeia/.test(a)));
+  assert.ok(r.analise.alertas.some((a) => /A1: encerrado em 05\/2020.*entra só no pedido de declaração de inexistência/.test(a)));
   // Só A2 (01/2022 a 03/2023) e A3 entram.
   assert.equal(r.indebito.total.descontado, 15 * 120 + 44 * 150);
-  assert.ok(r.analise.pedidos.some((p) => /não fazer novos descontos, refinanciamentos/.test(p)));
+  assert.ok(r.analise.pedidos.some((p) => /Tutela de urgência: suspender em 5 dias.*contrato nº A3.*novos descontos ou averbações/.test(p)));
   // A nulidade isolada só sai para o contrato de origem; os elos vão pela cadeia.
   assert.ok(!r.analise.pedidos.some((p) => /inexistência\/nulidade do contrato nº A3/.test(p)));
 });
@@ -100,7 +100,8 @@ test('juros: o pago a mais conta só as parcelas dos últimos 5 anos', () => {
   assert.equal(parcelasNaJanela({ parcelas_pagas: 24 }, '2022-01', HOJE), null);
   const r = calcularPeca({ contratos: [{ numero: 'J1', valor_liberado: 10000, n_parcelas: 84, parcela: 300, parcelas_pagas: 60, taxa_mensal: 4, taxa_media_mercado: 2, inicio_desconto: '2020-01' }], descontos: [], hoje: HOJE, jaApurados: true });
   assert.equal(r.juros[0].parcelasPagas, 36);
-  assert.ok(r.analise.pedidos.some((p) => /Revisar os juros do contrato J1/.test(p)));
+  assert.ok(!r.analise.pedidos.some((p) => /revis/i.test(p)), 'sem pedido de revisão');
+  assert.ok(r.analise.alertas.some((a) => /J1: taxa de 4% a\.m\..*argumento de prática abusiva; NÃO peça revisão/.test(a)));
 });
 
 test('teto do Juizado: 40 salários mínimos do ano; acima dele, a Dra. decide', () => {
@@ -153,7 +154,7 @@ test('Meu INSS: contrato antes de 17/04/2023 fica indisponível, não se pede à
   assert.equal(r.contratos[0].documento, 'indisponivel');
   assert.equal(r.contratos[1].documento, 'disponivel');
   assert.ok(r.alertas.some((a) => /M1: anteriores a 17\/04\/2023.*Não pedir de novo à advogada/.test(a)));
-  assert.ok(r.pedidos.some((p) => /exibir o contrato.*em especial M1, anteriores a 17\/04\/2023.*HISCON/.test(p)));
+  assert.ok(r.pedidos.some((p) => /Inversão do ônus da prova.*em especial dos contratos M1, anteriores a 17\/04\/2023.*HISCON/.test(p)));
 });
 
 test('conta do crédito: na conta do benefício avisa e pede o extrato; em outra conta aponta fraude', () => {
@@ -202,4 +203,14 @@ test('dados reais do HISCON: excluído antes do 1º desconto e excluído antes d
   assert.equal(n2.situacao, 'encerrado');
   assert.equal(n2.fim, null, 'o fim previsto (2031) não é o fim real');
   assert.equal(n2.prescricao, 'nenhuma');
+});
+
+test('pedidos: só a lista fechada da Dra., na ordem, sem subsidiário que admita o contrato', () => {
+  const c = { numero: '111', tipo: 'emprestimo_consignado', banco: 'Banco Alfa', parcela: 50, inicio_desconto: '2023-03', fim_desconto: '2029-02', n_parcelas: 72 };
+  const r = calcularPeca({ contratos: [c], descontos: descontos('111', '2023-03', '2026-11', 50), hoje: HOJE, jaApurados: true, danoMoral: 10000 });
+  const inicio = r.analise.pedidos.map((p) => p.split(/[ :(]/)[0]);
+  assert.deepEqual(inicio, ['Gratuidade', 'Tutela', 'Citação', 'Inversão', 'Declaração', 'Restituição', 'Dano', 'Condenação']);
+  for (const p of r.analise.pedidos) assert.doesNotMatch(p, /revis|compensa|ainda que|subsidi|nulidade/i);
+  const prompt = blocoCalculos(r);
+  assert.doesNotMatch(prompt, /pago a mais em/);
 });

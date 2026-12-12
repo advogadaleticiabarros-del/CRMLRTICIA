@@ -248,7 +248,9 @@ export function calcularPeca(e: EntradaCalculo): CalculoPeca {
     juros.push(compararJuros({ contrato: nome, valorLiberado: c.valor_liberado, nParcelas: c.n_parcelas, taxaContratadaMensal: c.taxa_mensal, taxaMediaMensal: c.taxa_media_mercado, parcelaContratada: c.parcela, parcelasPagas: pagas ?? c.parcelas_pagas }));
     if (!c.parcelas_pagas) avisos.push(`Contrato ${nome}: sem o número de parcelas já pagas; o valor pago a mais ficou zerado.`);
   }
-  const jurosPagosAMais = r2(juros.reduce((s, j) => s + j.pagoAMais, 0));
+  // Revisão de juros não é pedida (Dra. Letícia, 11/12/2026: nada que admita a validade do contrato):
+  // a comparação com a taxa média fica só como argumento e não entra no valor da causa.
+  const jurosPagosAMais = 0;
   const danoMoral = e.danoMoral ?? null;
   if (danoMoral == null) avisos.push('Dano moral sem valor definido: a peça deixa [valor do dano moral] e o valor da causa precisa somá-lo.');
   const analise = analisarContratos({ contratos: e.contratos || [], descontos: unicos, hoje, juros, danoMoral, contexto: e.contexto });

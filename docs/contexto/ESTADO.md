@@ -6,6 +6,10 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **11/12/2026: pedidos da peça bancária na lista fechada da Dra. e peça gravada pelo Claude chegando ao protocolo.**
+  - **Pedidos:** só gratuidade, tutela, citação, inversão do ônus, declaração de inexistência, restituição em dobro, dano moral e custas/honorários em caso de recurso. Nenhum pedido subsidiário (revisão, compensação). Os juros acima da média viram só argumento e saíram do valor da causa. As regras do Claude, que mandavam incluir subsidiários, foram corrigidas.
+  - **MCP:** `POST /api/documents` aceita `title`; a petição sem pasta vai para "processos"; um arquivo .md/.txt vira texto, e o kit monta a peça a partir dele; "Inicial - …" é reconhecida como petição. Registrado no runbook.
+
 - **11/12/2026: MCP com as regras do escritório para ação bancária** (texto da Jessica, 14 seções). Ferramenta nova `crm_regras_acao_bancaria` (extensão e conector); as instruções mandam o Claude ler antes de analisar contratos, redigir, montar o kit ou protocolar. O kit da extensão agora vai para `Downloads\Protocolo - <cliente> x <banco>`, sem ponto no fim. Extensão **0.3.1** em `Downloads\crm-juridico-0.3.1.mcpb` (o conector por login atualiza sozinho com o deploy). **Pendente:** instalar a 0.3.1 no Claude Desktop de cada computador; decidir a regra 14 (audiência do print) x monitoramento automático. Relatório: `docs/contexto/relatorios/2026-12-11-regras-acao-bancaria-no-mcp.md`.
 - **11/12/2026: peça bancária com análise crítica e só os últimos 5 anos.**
   - **Prescrição:** o cálculo usa só os descontos dos últimos 60 meses (art. 27 do CDC), mesmo com o contrato ativo. Os anteriores ficam como "prescritos" e não são pedidos.

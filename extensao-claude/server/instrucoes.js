@@ -22,7 +22,8 @@ Peças de ação bancária (consignado, refinanciamento, portabilidade, cartão 
 - Ação contra banco é de consumidor, no Juizado Especial Cível: a responsabilidade é objetiva do banco (art. 14 do CDC; Súmulas 297 e 479 do STJ). Nunca vara cível. Valor acima de 40 salários mínimos: a Dra. decide (renúncia ao excedente).
 - Se vier "preparando", espere cerca de 1 minuto e chame de novo a mesma ferramenta; não leia os PDFs enquanto isso.
 - Só leia um documento anexado na conversa se ele for novo (não está entre os documentosLidos do dossiê) ou se a pessoa pedir.
-- Ao terminar a peça, guarde-a no caso (pasta "processos") e diga em uma linha o que registrou.
+- Ao terminar a peça, guarde-a no caso: o jeito certo é crm_preparar_protocolo com o texto (versão final). Pela API, POST /api/documents com client_id, case_id, name "Petição Inicial — <cliente> x <banco>", folder "processos" e o texto em content (não só como arquivo .md). Diga em uma linha o que registrou.
+- Pedidos da peça bancária: só gratuidade, tutela, citação, inversão do ônus, declaração de inexistência, restituição em dobro, dano moral e custas/honorários em caso de recurso. Nunca pedido subsidiário que admita o contrato (revisão, compensação) nem "ainda que se considerasse…".
 
 Registrar no CRM sozinho (a pessoa não precisa pedir):
 - O que você produz vai para o CRM como parte do trabalho, sem criar passo novo para a pessoa. Depois de gravar, diga em uma linha o que registrou (ex.: "Registrei no CRM: caso #12 em Aguardando protocolo.").

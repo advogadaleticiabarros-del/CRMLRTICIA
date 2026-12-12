@@ -12,8 +12,9 @@ import { mesmoBanco } from './contratosDoCaso';
  *  - cadeia de refinanciamento: um contrato que termina e outro do mesmo banco que começa
  *    no mesmo mês (ou com o nº de origem escrito) é o mesmo débito rolado; a nulidade
  *    precisa alcançar o contrato de origem;
- *  - pedidos que os dados exigem (suspensão, vincendas, nulidade da cadeia, revisão dos
- *    juros) e alertas para a equipe conferir antes de protocolar.
+ *  - os pedidos, só os da lista fechada da Dra. (11/12/2026: gratuidade, tutela, citação,
+ *    inversão do ônus, declaração de inexistência, restituição em dobro, dano moral e custas/
+ *    honorários em caso de recurso), e alertas para a equipe conferir antes de protocolar.
  * Relação de consumo e Juizado Especial (Jessica, 11/12/2026): a responsabilidade é sempre
  * do banco; o valor da causa é conferido contra o teto de 40 salários mínimos.
  * Também (Jessica, 11/12/2026):
@@ -290,28 +291,22 @@ export function analisarContratos(e: {
   const naCadeia = new Map<string, Cadeia>();
   for (const c of cadeias) for (const n of c.elos) naCadeia.set(n, c);
 
-  // Pedidos por contrato (o que ainda pode ser pedido).
+  // O que cada contrato pede; a lista de pedidos é montada no fim, na ordem fixa da Dra.
+  const declarar: string[] = [], restituir: string[] = [], suspender: string[] = [];
   for (const [i, a] of contratos.entries()) {
     const l = linhas[i];
     if (l.nuncaDescontou) continue;
     const cad = naCadeia.get(a.contrato);
     if (a.prescricao === 'total') {
       alertas.push(cad
-        ? `Contrato ${a.contrato}: encerrado em ${mesBr(a.fim!)}, há mais de 5 anos. Os descontos dele estão prescritos e não entram no cálculo, mas ele é origem da cadeia de refinanciamento ${cad.texto}: cite-o para pedir a nulidade da cadeia.`
+        ? `Contrato ${a.contrato}: encerrado em ${mesBr(a.fim!)}, há mais de 5 anos. Os descontos dele estão prescritos e não entram no cálculo, mas ele é da cadeia de refinanciamento ${cad.texto}: entra só no pedido de declaração de inexistência.`
         : `Contrato ${a.contrato}: encerrado em ${mesBr(a.fim!)}, há mais de 5 anos. Todos os descontos estão prescritos (art. 27 do CDC): não entra no cálculo nem nos pedidos.`);
       continue;
     }
-    const nomeTipo = ehCartao(a.tipo) ? `o cartão consignado (${String(a.tipo).toUpperCase()}) nº ${a.contrato}` : `o contrato nº ${a.contrato}`;
-    if (!cad || cad.elos[0] === a.contrato) {
-      pedidos.push(ehCartao(a.tipo)
-        ? `Declarar a nulidade d${nomeTipo} e cancelar a reserva de margem consignável no benefício.`
-        : `Declarar a inexistência/nulidade d${nomeTipo}.`);
-    }
-    if (a.dentro.meses) pedidos.push(`Restituir em dobro os descontos d${nomeTipo} de ${a.dentro.periodo} (${a.dentro.meses} desconto(s), ${brl(a.dentro.valor)} descontados) — art. 42, parágrafo único, do CDC.`);
-    if (a.situacao === 'ativo') {
-      pedidos.push(`Tutela de urgência: suspender já os descontos d${nomeTipo}, que continua descontando${l.c.parcela ? ` ${brl(l.c.parcela)} por mês` : ''} no benefício, sob multa diária.`);
-      pedidos.push(`Restituir em dobro também as parcelas d${nomeTipo} descontadas durante o processo (vincendas), até a suspensão efetiva.`);
-    }
+    const nomeTipo = ehCartao(a.tipo) ? `cartão consignado (${String(a.tipo).toUpperCase()}) nº ${a.contrato}` : `contrato nº ${a.contrato}`;
+    if (!cad) declarar.push(nomeTipo);
+    if (a.dentro.meses) restituir.push(`${nomeTipo}: ${a.dentro.periodo} (${a.dentro.meses} desconto(s), ${brl(a.dentro.valor)} descontados)`);
+    if (a.situacao === 'ativo') suspender.push(`${nomeTipo}${l.c.parcela ? ` (${brl(l.c.parcela)} por mês)` : ''}`);
     if (a.prescricao === 'parcial' && a.prescritos.meses) {
       alertas.push(`Contrato ${a.contrato}: ${a.prescritos.meses} desconto(s) de ${a.prescritos.periodo} (${brl(a.prescritos.valor)}) têm mais de 5 anos e ficaram fora do cálculo (prescrição quinquenal). Entram só os de ${mesBr(corte)} em diante.`);
     } else if (a.prescricao === 'parcial') {
@@ -323,11 +318,8 @@ export function analisarContratos(e: {
   }
 
   for (const cad of cadeias) {
-    pedidos.push(`Declarar a nulidade de toda a cadeia de refinanciamentos ${cad.elos.join(' → ')}, desde o contrato de origem ${cad.elos[0]}: o refinanciamento só rolou a mesma dívida, que nunca foi contratada.`);
-    alertas.push(`Refinanciamento${cad.ativa ? ' que não acaba' : ''}: ${cad.texto}. ${cad.ativa ? 'O banco renova o contrato antes de terminar e o desconto continua: a peça precisa atacar a origem e pedir que o banco não refinancie nem averbe outro contrato. ' : ''}Os descontos de todos os elos nos últimos 5 anos estão no cálculo.`);
-  }
-  if (contratos.some((a) => a.situacao === 'ativo')) {
-    pedidos.push('Obrigar o banco a não fazer novos descontos, refinanciamentos ou averbações no benefício sem autorização expressa do(a) autor(a), sob multa.');
+    declarar.push(`todos os contratos da cadeia de refinanciamento ${cad.elos.join(' → ')}, desde o de origem (${cad.elos[0]}), inclusive os já prescritos ou excluídos`);
+    alertas.push(`Refinanciamento${cad.ativa ? ' que não acaba' : ''}: ${cad.texto}. ${cad.ativa ? 'O banco renova o contrato antes de terminar e o desconto continua: a declaração de inexistência alcança a cadeia desde a origem, e a tutela proíbe novos descontos e averbações. ' : ''}Os descontos de todos os elos nos últimos 5 anos estão no cálculo.`);
   }
 
   // Conferências críticas.
@@ -374,11 +366,22 @@ export function analisarContratos(e: {
     }
   }
 
-  for (const j of e.juros || []) {
-    if (j.razao >= 1.5) pedidos.push(`Revisar os juros do contrato ${j.contrato || 's/nº'}: ${j.taxaContratadaMensal}% a.m. contra a média do Bacen de ${j.taxaMediaMensal}% a.m. (${String(j.razao).replace('.', ',')} vezes), devolvendo o pago a mais.`);
+  // Pedidos: SÓ estes, nesta ordem (Dra. Letícia, 11/12/2026). Nada de pedido subsidiário que
+  // admita a validade do contrato (revisão de juros, compensação) nem "ainda que se considerasse…".
+  // Taxa acima da média, portabilidade com refinanciamento e seguro embutido são argumento direto.
+  if (contratos.length) {
+    pedidos.push('Gratuidade da justiça.');
+    if (suspender.length) pedidos.push(`Tutela de urgência: suspender em 5 dias, sob multa diária, os descontos ainda ativos no benefício (${suspender.join('; ')}) e proibir o Réu de fazer novos descontos ou averbações referentes a eles.`);
+    pedidos.push('Citação do Réu.');
+    pedidos.push(`Inversão do ônus da prova (art. 6º, VIII, do CDC), com a apresentação pelo Réu do contrato assinado, dos registros da biometria e da assinatura eletrônica, do dossiê de cada contratação e dos comprovantes de crédito (TED) e de utilização dos valores${indisponiveis.length ? `, em especial dos contratos ${indisponiveis.join(', ')}, anteriores a 17/04/2023, que o Meu INSS não fornece e cuja existência está provada pelo extrato de empréstimos do INSS (HISCON)` : ''}.`);
+    if (declarar.length) pedidos.push(`Declaração de inexistência de relação jurídica, perante o Réu, quanto a: ${declarar.join('; ')}, com o cancelamento dos descontos e das averbações.`);
+    if (restituir.length) pedidos.push(`Restituição em dobro (art. 42, parágrafo único, do CDC) dos descontos dos últimos 5 anos — ${restituir.join('; ')} —${suspender.length ? ' e dos que forem descontados no curso do processo,' : ''} com correção e juros.`);
+    if (e.danoMoral) pedidos.push(`Dano moral de ${brl(e.danoMoral)}.`);
+    pedidos.push('Condenação em custas e honorários em caso de recurso.');
   }
-  if (e.danoMoral) pedidos.push(`Dano moral de ${brl(e.danoMoral)}: desconto indevido em verba alimentar (benefício do INSS).`);
-  if (contratos.length) pedidos.push(`Inverter o ônus da prova (art. 6º, VIII, do CDC) e obrigar o banco a exibir o contrato assinado e o comprovante do crédito (TED) de cada contrato${indisponiveis.length ? `, em especial ${indisponiveis.join(', ')}, anteriores a 17/04/2023, que o Meu INSS não fornece e cuja existência está provada pelo extrato de empréstimos do INSS (HISCON)` : ''}.`);
+  for (const j of e.juros || []) {
+    if (j.razao >= 1.5) alertas.push(`Contrato ${j.contrato || 's/nº'}: taxa de ${j.taxaContratadaMensal}% a.m., ${String(j.razao).replace('.', ',')} vezes a média do Bacen (${j.taxaMediaMensal}% a.m.). Use como argumento de prática abusiva; NÃO peça revisão (regra da Dra.: nada que admita a validade do contrato).`);
+  }
 
   const semRestituicao = contratos.length > 0 && contratos.every((a) => a.prescricao === 'total');
   if (semRestituicao) alertas.unshift(`ATENÇÃO: todos os contratos desta ação terminaram antes de ${mesBr(corte)}. Não há desconto dos últimos 5 anos para restituir: decidir com a Dra. se a ação segue.`);

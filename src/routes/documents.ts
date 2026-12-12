@@ -158,10 +158,30 @@ router.get('/:id', async (req: Request, res: Response) => {
   res.json({ ...doc, pending_count: count, pending_examples: exemplos });
 });
 
+/**
+ * Pasta de um documento novo sem pasta válida (11/12/2026, gravado pelo Claude via API):
+ * petição/peça/minuta vai para "processos", como as peças da esteira; o resto, "outros".
+ */
+export function pastaPadrao(folder: unknown, name: string, type: unknown): string {
+  if (FOLDERS.includes(String(folder))) return String(folder);
+  const n = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return type === 'peca' || /^(peticao|inicial\b|peca\b|minuta|contestacao|replica|recurso|apelacao|embargos)/.test(n) ? 'processos' : 'outros';
+}
+
+/** Arquivo de texto (.md/.txt) também vira o texto do documento: o kit monta a peça a partir dele. */
+export function textoDoArquivo(data: Buffer | null, mime: unknown, name: string): string | null {
+  if (!data) return null;
+  if (!/^text\//i.test(String(mime || '')) && !/\.(md|txt|markdown)$/i.test(name)) return null;
+  return data.toString('utf8');
+}
+
 router.post('/', async (req: Request, res: Response) => {
-  const { client_id, case_id, dative_case_id, name, folder, type, file_url, status, content, file_base64, mime } = req.body;
+  const { client_id, case_id, dative_case_id, folder, type, file_url, status, file_base64, mime } = req.body;
+  // "title" vale como "name" (o Claude pelo MCP manda "title", 11/12/2026).
+  const name = req.body.name ?? req.body.title;
+  let content = req.body.content;
   if (!client_id) { res.status(400).json({ error: 'client_id é obrigatório' }); return; }
-  if (!name || !String(name).trim()) { res.status(400).json({ error: 'O nome é obrigatório' }); return; }
+  if (!name || !String(name).trim()) { res.status(400).json({ error: 'O nome é obrigatório (campo "name" ou "title")' }); return; }
 
   // Upload de arquivo (ex.: PDF/foto do documento assinado) — mesmo padrão
   // já usado pra minuta do acordo extrajudicial: base64 em JSON (sem multer
@@ -172,12 +192,13 @@ router.post('/', async (req: Request, res: Response) => {
     const MAX = 15 * 1024 * 1024;
     if (data.length > MAX) { res.status(400).json({ error: 'Arquivo maior que 15MB' }); return; }
   }
+  if (content == null) content = textoDoArquivo(data, mime, String(name));
 
   const [r] = await db.query(
     `INSERT INTO documents (client_id, case_id, dative_case_id, name, type, folder, file_url, content, data, mime, status, created_by)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [client_id, case_id ?? null, dative_case_id ?? null, name.trim(), type ?? null,
-     FOLDERS.includes(folder) ? folder : 'outros', file_url ?? null, content ?? null,
+    [client_id, case_id ?? null, dative_case_id ?? null, String(name).trim(), type ?? null,
+     pastaPadrao(folder, String(name), type), file_url ?? null, content ?? null,
      data, data ? (mime || 'application/octet-stream') : null,
      STATUSES.includes(status) ? status : 'recebido', req.user!.id]
   ) as any;

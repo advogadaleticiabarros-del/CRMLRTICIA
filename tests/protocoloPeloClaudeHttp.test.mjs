@@ -89,8 +89,17 @@ PROCURAÇÃO AD JUDICIA outorgante Cliente Fictícia Protocolo', ?, 'application
     assert.equal(reg1.mesa.todasProtocoladas, false);
     assert.deepEqual(reg1.mesa.pendentes.map((x) => x.id), [a2]);
 
-    // 3) A 2ª ação: pronta (versão já no CRM não é exigida: manda o texto) e protocolo → +R$ 30, mesa completa.
-    await prepararProtocolo(crm, { cliente_id: ids.client, caso_id: a2, texto: 'EXCELENTÍSSIMO\n\nDOS FATOS\nOutro banco.' }, null);
+    // 3) A 2ª ação: a peça gravada como o Claude da Dra. gravou (11/12/2026): "title" em vez de
+    // "name", sem "folder" e como arquivo .md. Vai para "processos" com o texto, e o kit a acha.
+    const gravada = await crm.api('POST', '/api/documents', { corpo: {
+      client_id: ids.client, case_id: a2, title: 'Inicial - Cliente Fictícia x Banco Beta (minuta v1).md',
+      file_base64: Buffer.from('AO DOUTO JUÍZO\n\nDOS FATOS\nOutro banco.').toString('base64'), mime: 'text/markdown',
+    } });
+    assert.equal(gravada.folder, 'processos');
+    const local2 = fs.mkdtempSync(path.join(os.tmpdir(), 'protocolo-'));
+    const prep2 = await prepararProtocolo(crm, { cliente_id: ids.client, caso_id: a2 }, { pasta: local2 });
+    assert.ok(prep2.arquivos.some((n) => /^00 - Petição inicial.*\.docx$/.test(n)), `peça .md no kit: ${prep2.arquivos.join(', ')}`);
+    fs.rmSync(local2, { recursive: true, force: true });
     const reg2 = await registrarProtocolo(crm, { cliente_id: ids.client, caso_id: a2, numero_processo: numeros[1] });
     assert.match(reg2.financeiro, /R\$ 30,00/);
     assert.equal(reg2.mesa.todasProtocoladas, true);

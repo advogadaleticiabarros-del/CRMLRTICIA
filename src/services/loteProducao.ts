@@ -99,7 +99,8 @@ export function classificarDocumento(d: Pick<DocLote, 'name' | 'content' | 'type
   const nome = String(d.name || '');
   const n = semAcento(nome);
   let tipo: TipoDoc | null = null;
-  if (/^peticao inicial/.test(n)) tipo = 'peticao';
+  // "Inicial - Cliente x Banco (minuta…)": como o Claude costuma nomear a peça (11/12/2026).
+  if (/^(peticao inicial|inicial\b)/.test(n)) tipo = 'peticao';
   else if (/^planilha de calculos/.test(n)) tipo = 'planilha';
   else if (/^demonstrativo de descontos/.test(n)) tipo = 'demonstrativo';
   else if (/^(dossie da peca|revisao da peticao|analise do caso|relato|parecer|resumo)/.test(n) || (d.type === 'ia' && !/^(contrato|procuracao|declaracao)/.test(n))) tipo = 'interno';

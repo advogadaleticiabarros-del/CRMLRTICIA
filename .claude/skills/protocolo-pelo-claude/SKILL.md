@@ -5,6 +5,13 @@ description: Do "a peça está pronta" ao protocolo pelo Claude ligado ao CRM. A
 
 # Protocolo pelo Claude
 
+## Guardar a peça pela API (11/12/2026)
+O caminho certo é `crm_preparar_protocolo` com `texto`. Se gravar por `POST /api/documents`:
+- mande `name` (ou `title`), `case_id` e `folder: "processos"`;
+- mande o texto em `content`.
+
+Desde 11/12/2026 o CRM também aceita `title`, põe a petição sem pasta em "processos", lê o texto de um .md/.txt e reconhece o nome "Inicial - …". Ver o runbook.
+
 ## Gatilhos
 O gatilho não é uma frase fixa. Qualquer sinal de que a peça está pronta ou é a final vale: "pronta", "final", "aprovada", "ficou boa", "pode protocolar", "finalizei", "manda pra pasta", "organiza pra protocolo". Chame `crm_preparar_protocolo` na hora, sem perguntar.
 

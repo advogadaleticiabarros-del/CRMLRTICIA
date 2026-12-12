@@ -41,6 +41,7 @@ O dossiê traz `resumo.analise` (contratos, refinanciamentos, pedidos) e `resumo
 - **Refinanciamento em cadeia:** pedir a nulidade desde o contrato de origem, mesmo que ele esteja prescrito. Refinanciamento sem a origem nos documentos: pedir o HISCON completo (com os excluídos).
 - **Área:** é consumidor, no Juizado Especial Cível, com responsabilidade objetiva do banco (art. 14 do CDC; Súmulas 297 e 479 do STJ). Nunca vara cível.
 - **Teto do Juizado:** 40 salários mínimos, R$ 64.840,00 em 2026. Atualize `SALARIO_MINIMO` todo janeiro, pela série 1619 do Bacen. Acima do teto, a Dra. decide.
+- **Pedidos (lista fechada da Dra., 11/12/2026):** só gratuidade, tutela, citação, inversão do ônus, declaração de inexistência, restituição em dobro, dano moral e custas/honorários em caso de recurso. Nunca pedido subsidiário (revisão, compensação) nem "ainda que se considerasse…". As práticas abusivas e a taxa acima da média são argumento, e os juros não entram no valor da causa.
 - **Meu INSS:** contrato anterior a 17/04/2023 não está no Meu INSS ("Documento não disponível"). Nunca o peça de novo à advogada: ele fica registrado como indisponível, e a inicial pede que o banco o apresente (existência provada pelo HISCON).
 - **Conta do crédito:** se o crédito caiu na conta do próprio benefício, avise a Dra. (o banco vai alegar recebimento) e peça o extrato dessa conta no período. Em outra conta: confirme com o cliente se a conta é dele.
 - **Margem:** relate à Dra. a "Declaração de retenção de portabilidade" ou bancos averbando na mesma época.

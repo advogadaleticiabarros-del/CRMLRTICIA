@@ -48,12 +48,12 @@ Da chegada dos documentos ao protocolo
   1. Da responsabilidade objetiva do Réu.
   2. Da ausência de prova de contratação válida.
   3. Do ônus da prova.
-  4. Das práticas abusivas. (quando houver portabilidade com refinanciamento, seguro embutido etc.)
+  4. Das práticas abusivas. (quando houver portabilidade com refinanciamento, seguro embutido, taxa acima da média etc.) — argumento direto, sem condicionar à validade do contrato.
   5. Da repetição do indébito em dobro.
   6. Do dano moral.
 - IV — DOS CÁLCULOS (tabela: Contrato | Período | Nº | Total descontado | Em dobro | Atualizado até MM/AAAA, com linha de total; depois, os critérios de correção e juros)
 - V — DA TUTELA DE URGÊNCIA (probabilidade do direito pelas inconsistências dos documentos e pelo ônus do Réu; suspensão dos descontos em 5 dias, sob multa diária)
-- VI — DOS PEDIDOS ("Ante o exposto, requer:" com recuo; alíneas a, b, c… sem recuo). Sempre incluir os pedidos subsidiários da seção 6.
+- VI — DOS PEDIDOS ("Ante o exposto, requer:" com recuo; alíneas a, b, c… sem recuo). Só os pedidos da lista fechada da seção 6.
 - VII — DO VALOR DA CAUSA (parágrafo com recuo)
 - Fecho centralizado: "Nestes termos, pede deferimento." / "{Cidade}/{UF}, {data do dia por extenso}." / "LETÍCIA ELIAS BARROS" (negrito) / "OAB/ES nº 39.948" (linha de baixo)
 
@@ -68,9 +68,9 @@ Da chegada dos documentos ao protocolo
 6. CONTRATOS E PEDIDOS
 - Pedir a declaração de inexistência de relação jurídica de TODOS os contratos do Réu na cadeia (novo, portabilidade e refinanciamento), "perante o Réu", com cancelamento dos descontos e das averbações.
 - Contratos excluídos ou sem desconto no HISCRE entram só no pedido declaratório, fora da tabela de restituição.
-- Pedidos subsidiários obrigatórios:
-  • caso alguma contratação seja considerada válida: revisão das condições abusivas (ex.: exclusão do acréscimo de dívida dos refinanciamentos) e restituição em dobro de seguro prestamista ou outro produto embutido;
-  • caso se comprove que algum valor foi efetivamente disponibilizado e utilizado pelo autor: devolução por compensação com os valores a restituir.
+- Os pedidos são SÓ estes (Dra. Letícia, 11/12/2026): gratuidade da justiça; tutela de urgência; citação; inversão do ônus da prova; declaração de inexistência de relação jurídica; restituição em dobro; dano moral; custas e honorários em caso de recurso.
+- NÃO incluir pedidos subsidiários que admitam a validade do contrato (revisão, compensação ou similares) nem frases como "ainda que se considerasse alguma das operações".
+- Práticas abusivas (portabilidade com refinanciamento, seguro embutido) entram como argumento direto em DO DIREITO, sem condicionar à validade do contrato.
 - Na inversão do ônus, pedir que o Réu apresente: registros completos da biometria facial (imagem, data, hora, dados técnicos), registros das assinaturas eletrônicas, dossiê técnico de cada contratação e comprovantes de crédito e de utilização dos valores.
 
 7. FORMATAÇÃO

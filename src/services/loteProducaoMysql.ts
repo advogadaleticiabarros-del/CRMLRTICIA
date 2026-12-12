@@ -121,8 +121,10 @@ export async function pecaParaBaixar(clientId: number, caseId: number): Promise<
   if (!d) return null;
   const base = `Petição inicial - ${lote.cliente} x ${a.reu || 'caso ' + a.id} (v${a.peca.versao}${a.peca.final ? ' final' : ''})`.replace(/[\\/:*?"<>|]+/g, ' ');
   if (d.data && (d.mime === MIME_DOCX || d.mime === 'application/pdf')) return { data: d.data, mime: d.mime, nome: `${base}.${d.mime === MIME_DOCX ? 'docx' : 'pdf'}` };
-  if (!d.content) return null;
-  return { data: await docxNoTimbrado(formatarPeca(paragrafosDoTexto(d.content))), mime: MIME_DOCX, nome: `${base}.docx` };
+  // Peça gravada como arquivo de texto (.md/.txt, ex.: pelo Claude): vira o .docx no timbrado.
+  const texto = d.content || (d.data && /^text\//i.test(String(d.mime || '')) ? Buffer.from(d.data).toString('utf8') : null);
+  if (!texto) return null;
+  return { data: await docxNoTimbrado(formatarPeca(paragrafosDoTexto(texto))), mime: MIME_DOCX, nome: `${base}.docx` };
 }
 
 /** Dá o nome padrão aos documentos do cliente; o nome de chegada fica em nome_original. */
