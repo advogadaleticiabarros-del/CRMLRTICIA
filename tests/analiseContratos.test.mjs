@@ -190,3 +190,16 @@ test('a leitura traz a conta do crédito, o banco pagador do benefício e os eve
   assert.equal(f.pagamento_beneficio[0].desde, '2021-01');
   assert.equal(f.eventos_margem[0].bancos[0], 'Banco Beta');
 });
+
+test('dados reais do HISCON: excluído antes do 1º desconto e excluído antes do fim previsto', () => {
+  const r = analisarContratos({ contratos: [
+    { numero: 'N1', banco: 'Banco Alfa', parcela: 50, inicio_desconto: '2025-10', fim_desconto: '2025-09', situacao: 'excluido' },
+    { numero: 'N2', banco: 'Banco Alfa', parcela: 80, inicio_desconto: '2024-03', fim_desconto: '2031-02', situacao: 'excluido' },
+  ], descontos: [], hoje: HOJE });
+  assert.ok(r.alertas.some((a) => /N1: averbado e excluído antes do 1º desconto/.test(a)));
+  assert.ok(!r.pedidos.some((p) => /N1/.test(p)), 'nada descontado, nada a pedir');
+  const n2 = r.contratos.find((c) => c.contrato === 'N2');
+  assert.equal(n2.situacao, 'encerrado');
+  assert.equal(n2.fim, null, 'o fim previsto (2031) não é o fim real');
+  assert.equal(n2.prescricao, 'nenhuma');
+});

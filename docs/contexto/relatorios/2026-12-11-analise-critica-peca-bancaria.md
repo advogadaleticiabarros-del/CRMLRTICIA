@@ -40,6 +40,16 @@ Durante a tarefa, ela acrescentou: "todos os processos desse âmbito são consum
 - Testes antigos com descontos de 2021 passaram a fixar a data do cálculo em 2025, quando esses descontos ainda estavam nos 5 anos. Os valores esperados não mudaram.
 - `npm test`: 1941 passaram, nenhum falhou (36 pulados, que precisam do banco). `npm run lint`: 0 erros. `tsc`: sem erros.
 
+- **Conferido em produção, só leitura:** a análise rodou sobre os contratos já lidos de 4 clientes, com 24 a 44 contratos cada. Saíram:
+  - prescrição total, parcial e nenhuma, coerentes com as datas;
+  - cadeias de refinanciamento de 2 elos;
+  - contratos anteriores a 17/04/2023 marcados como indisponíveis no Meu INSS.
+
+  A conferência mostrou dois casos do HISCON, corrigidos com teste na mesma tarefa:
+  - **Excluído antes do 1º desconto** (fim um mês antes do início): agora gera só um alerta, sem pedido e sem entrar em cadeia.
+  - **Excluído com fim previsto no futuro e sem desconto lido:** o fim fica sem data, em vez de usar o previsto.
+  - `npm test`: 1942 passaram, nenhum falhou.
+
 ## Decisões
 - **Prescrição:** a regra antiga dizia que, com o desconto ativo, tudo entrava. A nova é a conservadora, por ordem da Jessica: 60 meses, contando o mês do cálculo. Registrada no decision log.
 - **Cadeia de refinanciamento:** só é ligada com sinal de refinanciamento, para não juntar dois empréstimos independentes do mesmo banco.

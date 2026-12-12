@@ -165,7 +165,7 @@ const ehCartao = (tipo: string | null | undefined) => /^(rmc|rcc)$/i.test(String
 const ehRefin = (c: ContratoAnalise) => /refin/i.test(`${c.tipo || ''} ${c.origem || ''}`);
 const ehPortabilidade = (c: ContratoAnalise) => /portab/i.test(`${c.tipo || ''} ${c.origem || ''}`);
 
-interface Linha { c: ContratoAnalise; nome: string; ini: string | null; fim: string | null; fimPrevisto: string | null; situacao: ContratoAnalisado['situacao']; descontos: DescontoAnalise[] }
+interface Linha { c: ContratoAnalise; nome: string; ini: string | null; fim: string | null; fimPrevisto: string | null; situacao: ContratoAnalisado['situacao']; descontos: DescontoAnalise[]; nuncaDescontou: boolean }
 
 function linhaDoContrato(c: ContratoAnalise, todos: DescontoAnalise[], ultimoFechado: string): Linha {
   const nome = nomeDoContrato(c);
@@ -181,10 +181,16 @@ function linhaDoContrato(c: ContratoAnalise, todos: DescontoAnalise[], ultimoFec
   else if (fimPrevisto) situacao = fimPrevisto >= ultimoFechado ? 'ativo' : 'encerrado';
   else if (ultimoDesconto) situacao = difMeses(ultimoDesconto, ultimoFechado) <= 2 ? 'ativo' : 'encerrado';
   else situacao = 'sem_dados';
-  // Encerrado antes do previsto (refinanciado, liquidado): vale o último desconto.
+  // HISCON com o fim antes do início: excluído antes do 1º desconto (nada foi descontado).
+  const fimEscrito = comp(c.fim_desconto);
+  const nuncaDescontou = !descontos.length && !!fimEscrito && !!comp(c.inicio_desconto) && fimEscrito < comp(c.inicio_desconto)!;
+  if (nuncaDescontou) situacao = 'encerrado';
+  // Encerrado antes do previsto (refinanciado, liquidado): vale o último desconto. Sem desconto
+  // lido, o "fim" escrito no futuro é o previsto, não o real: fica sem data.
   const fim = situacao === 'ativo' ? null
-    : [ultimoDesconto, comp(c.fim_desconto)].filter((x): x is string => !!x).sort()[0] ?? fimPrevisto;
-  return { c, nome, ini, fim, fimPrevisto, situacao, descontos };
+    : ultimoDesconto && (!fimEscrito || ultimoDesconto <= fimEscrito) ? ultimoDesconto
+      : fimEscrito && fimEscrito <= ultimoFechado ? fimEscrito : null;
+  return { c, nome, ini, fim, fimPrevisto, situacao, descontos, nuncaDescontou };
 }
 
 const resumo = (l: DescontoAnalise[]) => ({
@@ -202,7 +208,7 @@ function montarCadeias(linhas: Linha[]): Map<Linha, Linha> {
     const origemEscrita = String(b.c.contrato_origem || '').trim();
     let a = origemEscrita ? linhas.find((x) => x !== b && String(x.c.numero || '').trim() === origemEscrita) : undefined;
     if (!a) {
-      const candidatos = linhas.filter((x) => x !== b && !usados.has(x) && x.situacao === 'encerrado' && x.fim && x.ini && x.ini < b.ini!
+      const candidatos = linhas.filter((x) => x !== b && !usados.has(x) && !x.nuncaDescontou && x.situacao === 'encerrado' && x.fim && x.ini && x.ini < b.ini!
         && Math.abs(difMeses(x.fim, b.ini!)) <= 2 && mesmoBanco(x.c.banco, b.c.banco) && ehCartao(x.c.tipo) === ehCartao(b.c.tipo)
         // Só é refinanciamento com sinal disso: o novo diz que é, o antigo saiu por refin, ou acabou antes do previsto.
         && (ehRefin(b.c) || /refin/i.test(String(x.c.motivo_exclusao || '')) || (!!x.fimPrevisto && difMeses(x.fim, x.fimPrevisto) > 1)));
@@ -287,6 +293,7 @@ export function analisarContratos(e: {
   // Pedidos por contrato (o que ainda pode ser pedido).
   for (const [i, a] of contratos.entries()) {
     const l = linhas[i];
+    if (l.nuncaDescontou) continue;
     const cad = naCadeia.get(a.contrato);
     if (a.prescricao === 'total') {
       alertas.push(cad
@@ -333,6 +340,10 @@ export function analisarContratos(e: {
     const mesContrato = mesDaData(l.c.data);
     if (mesContrato && l.ini && difMeses(l.ini, mesContrato) > 1) alertas.push(`Contrato ${l.nome}: o desconto começou (${mesBr(l.ini)}) antes da data do contrato (${mesBr(mesContrato)}). Conferir a leitura; se estiver certo, é desconto sem contrato.`);
     if (l.c.parcelas_pagas && l.c.n_parcelas && l.c.parcelas_pagas > l.c.n_parcelas) alertas.push(`Contrato ${l.nome}: ${l.c.parcelas_pagas} parcelas pagas para um contrato de ${l.c.n_parcelas}: conferir a leitura (ou o banco cobrou além do contrato).`);
+    if (l.nuncaDescontou) {
+      alertas.push(`Contrato ${l.nome}: averbado e excluído antes do 1º desconto (início ${mesBr(l.ini!)}, fim ${mesBr(comp(l.c.fim_desconto)!)}). Nada foi descontado: não há o que restituir; vale só como sinal de contratação em série ou fraude.`);
+      continue;
+    }
     if (l.situacao !== 'sem_dados' && (l.fim == null || l.fim >= corte)) {
       const msg = conferirCredito(l, mesContrato, e.contexto?.pagamentoBeneficio || []);
       if (msg) alertas.push(msg);
