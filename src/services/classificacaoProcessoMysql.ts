@@ -6,7 +6,7 @@
  */
 import { db } from '../config/database';
 import { consultarProcessoDataJud } from './datajud';
-import { areaPeloProcesso, instanciaMaisAlta, justicaPeloNumero, temperaturaPelasDecisoes } from './classificacaoProcesso';
+import { areaPeloProcesso, instanciaMaisAlta, justicaPeloNumero, temperaturaComRevisao, temperaturaPelasDecisoes } from './classificacaoProcesso';
 
 /** DataJud manda a data como ISO ("2025-03-10T...") ou compacta ("20250310143311"). */
 export function dataDataJud(v: unknown): string | null {
@@ -34,6 +34,8 @@ export async function classificarProcessos(opts: { datajud?: boolean; pausaMs?: 
   const [ps] = await db.query(
     `SELECT lp.id, lp.process_number, lp.court_alias, lp.judicial_area, lp.distribution_date, lp.polo_cliente,
             lp.classe, lp.assuntos, c.polo_cliente AS polo_caso,
+            lp.temperatura, lp.temperatura_confianca, lp.temperatura_decisao, lp.temperatura_motivo,
+            DATE_FORMAT(lp.temperatura_decisao_em, '%Y-%m-%d') AS temperatura_decisao_em,
             (lp.datajud_classificado_em IS NULL OR lp.datajud_classificado_em < NOW() - INTERVAL 7 DAY) AS precisa_datajud
        FROM legal_processes lp LEFT JOIN cases c ON c.id = lp.case_id
       WHERE lp.process_number IS NOT NULL
@@ -75,7 +77,10 @@ export async function classificarProcessos(opts: { datajud?: boolean; pausaMs?: 
     if (area) resumo.areasPreenchidas++;
 
     const [movs] = await db.query('SELECT movement_date, title FROM process_movements WHERE process_id = ?', [p.id]) as any;
-    const t = temperaturaPelasDecisoes(movs, p.polo_cliente || p.polo_caso || null);
+    const t = temperaturaComRevisao(
+      { temperatura: p.temperatura, confianca: p.temperatura_confianca, decisao: p.temperatura_decisao, decisao_em: p.temperatura_decisao_em, motivo: p.temperatura_motivo },
+      temperaturaPelasDecisoes(movs, p.polo_cliente || p.polo_caso || null),
+    );
     resumo[t.temperatura]++;
 
     await db.query(

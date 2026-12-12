@@ -73,3 +73,27 @@ test('temperatura: recurso sem sentença conhecida fica morno; ordem é pela dat
   assert.equal(temperaturaPelasDecisoes(fora, 'ativo').temperatura, 'quente');
   assert.equal(temperaturaPelasDecisoes(fora, null).confianca, 'media');
 });
+
+// 12/12/2026: temperatura revisada pela equipe (confiança "manual") não é
+// sobrescrita pela rotina de classificação, que roda 2x por dia.
+test('temperatura revisada à mão é mantida; sem revisão vale a calculada', async () => {
+  const { temperaturaComRevisao } = await import('../dist/services/classificacaoProcesso.js');
+  const calculada = temperaturaPelasDecisoes([m('2026-03-01', 'Improcedência')], 'ativo');
+  const revisada = { temperatura: 'quente', confianca: 'manual', decisao: 'Acórdão: recurso provido em parte', decisao_em: '2026-05-13', motivo: 'Revisada pela equipe. Chance de êxito: alta.' };
+  assert.deepEqual(temperaturaComRevisao(revisada, calculada), revisada);
+  assert.deepEqual(temperaturaComRevisao({ ...revisada, confianca: 'alta' }, calculada), calculada);
+  assert.deepEqual(temperaturaComRevisao({ ...revisada, temperatura: null }, calculada), calculada);
+  assert.deepEqual(temperaturaComRevisao(null, calculada), calculada);
+});
+
+test('temperatura revisada cede quando sai decisão mais nova que a revisada', async () => {
+  const { temperaturaComRevisao } = await import('../dist/services/classificacaoProcesso.js');
+  const revisada = { temperatura: 'frio', confianca: 'manual', decisao: 'Sentença: improcedência', decisao_em: '2026-10-14', motivo: 'Revisada. Chance de êxito: baixa.' };
+  const nova = temperaturaPelasDecisoes([m('2026-10-14', 'Improcedência'), m('2027-02-01', 'Provimento')], 'ativo');
+  assert.equal(temperaturaComRevisao(revisada, nova).temperatura, 'quente');
+  const mesma = temperaturaPelasDecisoes([m('2026-10-14', 'Improcedência')], 'ativo');
+  assert.equal(temperaturaComRevisao(revisada, mesma).confianca, 'manual');
+  const semData = { ...revisada, temperatura: 'morno', decisao: null, decisao_em: null };
+  assert.equal(temperaturaComRevisao(semData, mesma).temperatura, 'frio');
+  assert.equal(temperaturaComRevisao(semData, temperaturaPelasDecisoes([], 'ativo')).confianca, 'manual');
+});

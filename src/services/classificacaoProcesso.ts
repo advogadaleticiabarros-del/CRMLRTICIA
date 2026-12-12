@@ -77,7 +77,8 @@ export function areaPeloProcesso(p: { justica: Justica | null; classe?: string |
 export interface MovParaDecisao { movement_date: string | Date | null; title: string | null; description?: string | null }
 export interface ResultadoTemperatura {
   temperatura: Temperatura;
-  confianca: 'alta' | 'media' | null;
+  /** 'manual' = revisada pela equipe (12/12/2026): a rotina não sobrescreve. */
+  confianca: 'alta' | 'media' | 'manual' | null;
   decisao: string | null;
   decisao_em: string | null;
   motivo: string;
@@ -134,5 +135,29 @@ export function temperaturaPelasDecisoes(movs: MovParaDecisao[], poloCliente: st
       viaRecurso ? '(depois de recurso: quem recorre costuma ser quem perdeu)' : '',
       passivo ? '— cliente é ré' : poloCliente ? '' : '— polo da cliente não informado, considerado autora',
     ].filter(Boolean).join(' '),
+  };
+}
+
+/**
+ * Temperatura revisada pela equipe (12/12/2026): quando a equipe lê a decisão
+ * e grava a temperatura com confiança 'manual' (ex.: recurso provido em parte
+ * que a regra automática lê como derrota), a rotina mantém o que está gravado.
+ * Vale até sair decisão de mérito mais nova que a revisada (data maior que
+ * `decisao_em`, ou qualquer decisão se a revisão não tem data): aí o cálculo
+ * automático volta. Para voltar já, troque a confiança para NULL.
+ */
+export function temperaturaComRevisao(
+  atual: { temperatura: string | null; confianca: string | null; decisao: string | null; decisao_em: string | null; motivo: string | null } | null,
+  calculada: ResultadoTemperatura,
+): ResultadoTemperatura {
+  if (!atual || atual.confianca !== 'manual' || !['quente', 'frio', 'morno'].includes(String(atual.temperatura))) return calculada;
+  const novaDecisao = calculada.decisao_em && (!atual.decisao_em || calculada.decisao_em > atual.decisao_em);
+  if (novaDecisao) return calculada;
+  return {
+    temperatura: atual.temperatura as Temperatura,
+    confianca: 'manual',
+    decisao: atual.decisao,
+    decisao_em: atual.decisao_em,
+    motivo: atual.motivo || 'Revisada pela equipe.',
   };
 }

@@ -194,6 +194,7 @@ Rotina `processos:classificar` (5h20 e 14h20; regras em `src/services/classifica
 - **Área** (`judicial_area`) pela justiça + classe + assuntos, **só quando estiver vazia** (nunca troca o que a equipe escolheu).
 - **Temperatura pelas decisões**: quente (a nosso favor), frio (contra), morno (sem decisão de mérito). Lê o nome oficial das movimentações (TPU): procedência total ou parcial, acordo homologado e cumprimento de sentença iniciado = favor; improcedência, inicial indeferida e extinção sem mérito = contra. Recurso: quem recorre costuma ser quem perdeu, então "não provido" mantém e "provido" inverte (confiança média, aparece "conferir"). Se a cliente é ré (`polo_cliente = passivo`), inverte. "Antecipação de tutela" e "Liminar" não contam (o nome é o mesmo para concedida e negada). Polo desconhecido = considera autora, confiança média.
 - Primeiro teste em produção (18/11): 41 quentes, 24 frios e 100 mornos, de 165 processos.
+- **Temperatura revisada pela equipe (desde 12/12/2026):** quem leu a decisão grava `temperatura_confianca = 'manual'`, com a decisão, a data (`temperatura_decisao_em`) e o motivo. A **chance de êxito** fica escrita no motivo, que aparece na janela do processo. A rotina mantém a revisão até sair decisão de mérito com data **mais nova** que a revisada; aí o cálculo automático volta. Para voltar já, troque a confiança para vazio (NULL). Motivo: a regra automática erra em casos como recurso provido em parte depois de improcedência (lê como derrota) e cliente marcada como ré só porque a empresa recorreu. Função `temperaturaComRevisao` em `classificacaoProcesso.ts`.
 
 Onde aparece: janela do processo (quadro com temperatura, justiça, instância, classe, assuntos, valor da causa e partes) e Andamentos → Termômetro (gráfico "Visão geral", com decisões no geral e por área e porcentagem ao passar o mouse; quadro "Como estão as decisões", coluna Decisões, filtro por área).
 
@@ -272,6 +273,7 @@ Em *Prazos & Tarefas*, o botão **Aguardando terceiro** marca a tarefa como trav
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 12/12/2026 | Claude | Temperatura revisada pela equipe (`temperatura_confianca = 'manual'`) não é sobrescrita pela rotina até sair decisão mais nova; chance de êxito no motivo. Aplicada aos 29 processos trabalhistas da OAB conferidos no DJEN |
 | 10/12/2026 | Claude | Prazo escrito só vale se dirigido à nossa parte (outra parte, condicional e relato antigo ficam de fora); processo suspenso e audiência passada; relatório e anexos refeitos em linguagem simples |
 | 10/12/2026 | Claude | Relatório: botão "Abrir o processo no CRM" (endereço direto `#monitor?processo=ID`), publicações achadas pelo nome e seção para conferir |
 | 10/12/2026 | Claude | Relatório de intimações: resumo do dia (prazos por data e audiências), "faltam N dias", audiência "já na agenda", critério/período; e-mail "nenhuma publicação nova" em dia útil |
