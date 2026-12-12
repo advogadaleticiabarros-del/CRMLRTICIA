@@ -15,7 +15,7 @@ export const MARCO_LEI_14905 = '2024-08';
 
 export const CRITERIOS = [
   'Devolução em dobro de todos os descontos (art. 42, parágrafo único, do CDC; STJ, Tema 929, Corte Especial, 2026: a devolução em dobro não depende de má-fé e não tem mais o marco de 30/03/2021).',
-  'Prescrição: cinco anos (art. 27 do CDC), contados do último desconto indevido no benefício, segundo o entendimento das Turmas de Direito Privado do STJ; com os descontos ainda ativos, todos entram no cálculo.',
+  'Prescrição quinquenal (art. 27 do CDC): entram só os descontos dos últimos cinco anos (60 meses) até a data do cálculo; os anteriores ficam de fora, mesmo com o contrato ainda descontando.',
   'Correção monetária desde cada desconto (Súmula 43 do STJ), pelos índices do mês seguinte ao desconto até a data-base: INPC até 08/2024 e IPCA a partir de 09/2024 (art. 389, parágrafo único, do Código Civil, na redação da Lei 14.905/2024). Índice negativo não reduz o valor original.',
   'Juros de mora simples desde cada desconto (Súmula 54 do STJ; art. 398 do Código Civil), sobre o valor corrigido: 1% ao mês até 08/2024 (art. 406 do Código Civil, redação anterior, c/c art. 161, § 1º, do CTN) e, a partir de 09/2024, a Taxa Legal mensal publicada pelo Banco Central (art. 406, §§ 1º a 3º, do Código Civil, e Resolução CMN 5.171/2024: Selic deduzida a inflação, nunca negativa), somada mês a mês (juros simples, art. 6º da Resolução).',
   'Fonte dos índices: Banco Central do Brasil, SGS — INPC (série 188), IPCA (série 433) e Taxa Legal (série 29543). Sem a Taxa Legal publicada para algum mês, usa-se a Selic acumulada no mês (série 4390) menos o IPCA, com aviso.',

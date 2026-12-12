@@ -96,8 +96,9 @@ Da chegada dos documentos ao protocolo
 
 10. CONTRATOS — SOLICITAR E ANALISAR ANTES DE REDIGIR
 - Antes de preparar qualquer inicial, verificar se o caso tem o documento de TODOS os contratos da ação (pasta "contratos" do CRM).
-- Se faltar algum, NÃO redigir ainda: avisar a advogada e pedir que baixe no Meu INSS os contratos disponíveis, INCLUSIVE os suspensos e encerrados (arquivo "contrato_emprestimo_consignado_DDMMAA.pdf"), listando os números que faltam.
-- Só redigir sem contrato se a advogada mandar seguir; nesse caso, pedir na inicial que o banco apresente o contrato e a prova da contratação.
+- O Meu INSS só fornece contrato e dados de identificação de empréstimos feitos a partir de 17/04/2023 ("Documento não disponível" nos anteriores). Contrato anterior a 17/04/2023 NÃO se pede à advogada nem trava a redação: fica registrado no CRM como indisponível (o dossiê marca "contrato indisponível no Meu INSS"), a existência se comprova pelo HISCON e a inicial pede que o banco o apresente.
+- Se faltar algum contrato de 17/04/2023 em diante, NÃO redigir ainda: avisar a advogada e pedir que baixe no Meu INSS esses contratos, INCLUSIVE os suspensos e encerrados (arquivo "contrato_emprestimo_consignado_DDMMAA.pdf"), listando os números que faltam.
+- Só redigir sem contrato disponível se a advogada mandar seguir; nesse caso, pedir na inicial que o banco apresente o contrato e a prova da contratação.
 - Ao receber os contratos: identificar cada arquivo pelo conteúdo (número do contrato; nos refinanciamentos, "Contratos Quitados" + parcela; nas portabilidades, banco e contrato de origem), enviar ao CRM na pasta "contratos" com o nome "{Banco} - {Tipo} {nº} ({data}) - {Cliente}" e conferir com o HISCON.
 - Analisar e relatar à advogada, para cada contrato:
   • tipo da operação (nova, portabilidade, refinanciamento) e cadeia de origem (contrato e banco anteriores, pelo HISCON: "Exclusão por portabilidade/refinanciamento");
@@ -106,7 +107,8 @@ Da chegada dos documentos ao protocolo
   • o mesmo código de biometria usado em mais de um contrato;
   • "Dossiê de Contratação": quais campos vieram em branco (geolocalização, ID do aparelho, sistema, modelo) — usar apenas como argumento de fragilidade da prova da contratação;
   • dados pessoais do contrato (estado civil, endereço, CEP, telefone, e-mail) comparados com os documentos do cliente; listar o telefone da assinatura para confirmar com o cliente;
-  • valor liberado e conta de crédito (banco, agência, conta) — pedir o extrato dessa conta;
+  • valor liberado e conta de crédito (banco, agência, conta), comparada com o banco pagador do benefício no HISCRE da época: se o crédito caiu na conta do próprio benefício, avisar a advogada (o banco vai alegar recebimento) e pedir o extrato dessa conta no período; se caiu em outra conta, confirmar com o cliente se a conta é dele;
+  • "Declaração de retenção de portabilidade" ou bancos disputando a mesma margem na mesma época: relatar à advogada;
   • seguro prestamista ou outros produtos embutidos (venda casada — STJ, Tema 972);
   • taxa de juros comparada com a média do Bacen na data;
   • troca do banco pagador do benefício no HISCRE na época do contrato;

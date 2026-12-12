@@ -21,8 +21,13 @@ export function enderecamentoTrabalhista(cidade?: string | null, uf?: string | n
   return `AO DOUTO JUÍZO DA ___ VARA DO TRABALHO DE ${c} – ${e}`;
 }
 
+export const ehAreaConsumidor = (area: string | null | undefined) => /consum/i.test(String(area || ''));
+
 /** Linha para o prompt da redação da petição inicial. */
 export function regraEnderecamento(area: string | null | undefined): string {
+  if (ehAreaConsumidor(area)) {
+    return 'ENDEREÇAMENTO (regra fixa do escritório para consumidor, 11/12/2026): ação de consumidor vai ao Juizado Especial, nunca à vara cível. A 1ª linha da peça é "AO DOUTO JUÍZO DO ___º JUIZADO ESPECIAL CÍVEL DA COMARCA DE (CIDADE)/(UF)", em maiúsculas; troque (CIDADE) e (UF) pelo domicílio do(a) autor(a) se constar das fontes. Justiça Comum só quando a advogada indicar. Nunca use "EXCELENTÍSSIMO SENHOR JUIZ".';
+  }
   if (!ehAreaTrabalhista(area)) {
     return 'ENDEREÇAMENTO (regra fixa do escritório): a 1ª linha da peça começa com "AO DOUTO JUÍZO", em maiúsculas, seguido do juízo competente (ex.: "AO DOUTO JUÍZO DA ___ VARA CÍVEL DA COMARCA DE (CIDADE) – (ESTADO)", "AO DOUTO JUÍZO DO JUIZADO ESPECIAL FEDERAL DE (CIDADE) – (ESTADO)"). Nunca use "EXCELENTÍSSIMO SENHOR JUIZ".';
   }
@@ -54,7 +59,9 @@ export function aplicarEnderecamento(texto: string, area: string | null | undefi
   const pareceEnderecamento = i >= 0 && primeira.length <= 250 && PARECE_ENDERECAMENTO.test(primeira);
 
   if (!ehAreaTrabalhista(area)) {
-    const nova = pareceEnderecamento ? abrirComDouto(primeira) : null;
+    let nova = pareceEnderecamento ? abrirComDouto(primeira) : null;
+    // Consumidor é Juizado (Jessica, 11/12/2026): "VARA CÍVEL" vira "JUIZADO ESPECIAL CÍVEL".
+    if (nova && ehAreaConsumidor(area)) nova = nova.replace(/\bD[AO]\s+(?:_+\s+|\d+\s*[ªaº]?\s+)?VARA\s+C[ÍI]VEL\b/i, 'DO ___º JUIZADO ESPECIAL CÍVEL');
     if (!nova) return t;
     linhas[i] = nova;
     return linhas.join('\n');

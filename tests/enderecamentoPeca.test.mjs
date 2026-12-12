@@ -19,7 +19,7 @@ test('cabeçalho trabalhista: vara em branco; cidade e estado quando se sabe, se
 
 test('regra no prompt: cabeçalho fixo na trabalhista; "AO DOUTO JUÍZO" nas outras áreas', () => {
   assert.match(regraEnderecamento('trabalhista'), /AO DOUTO JUÍZO DA ___ VARA DO TRABALHO DE \(CIDADE\) – \(ESTADO\)/);
-  assert.match(regraEnderecamento('consumidor'), /começa com "AO DOUTO JUÍZO"/);
+  assert.match(regraEnderecamento('familia'), /começa com "AO DOUTO JUÍZO"/);
   assert.match(regraEnderecamento(null), /AO DOUTO JUÍZO/);
 });
 
@@ -58,7 +58,7 @@ test('cível: "AO JUÍZO DE UMA DAS VARAS CÍVEIS" vira "AO DOUTO JUÍZO", mante
 });
 
 test('outras áreas: "EXCELENTÍSSIMO SENHOR JUIZ DE DIREITO" e "EXMO. SR. DR. JUIZ FEDERAL" viram "AO DOUTO JUÍZO"', () => {
-  assert.strictEqual(aplicarEnderecamento('EXCELENTÍSSIMO SENHOR DOUTOR JUIZ DE DIREITO DA 1ª VARA CÍVEL DE VITÓRIA/ES\n\nTexto.', 'consumidor'),
+  assert.strictEqual(aplicarEnderecamento('EXCELENTÍSSIMO SENHOR DOUTOR JUIZ DE DIREITO DA 1ª VARA CÍVEL DE VITÓRIA/ES\n\nTexto.', 'familia'),
     'AO DOUTO JUÍZO DA 1ª VARA CÍVEL DE VITÓRIA/ES\n\nTexto.');
   assert.strictEqual(aplicarEnderecamento('**EXMO. SR. DR. JUIZ FEDERAL DO JUIZADO ESPECIAL FEDERAL DE VITÓRIA/ES**\n\nTexto.', 'previdenciario'),
     'AO DOUTO JUÍZO DO JUIZADO ESPECIAL FEDERAL DE VITÓRIA/ES\n\nTexto.');
@@ -79,6 +79,6 @@ test('outras áreas: já no padrão ou sem endereçamento na 1ª linha, o texto 
 });
 
 test('negrito com sublinhado sai, mas o "___" da vara fica', () => {
-  assert.strictEqual(aplicarEnderecamento('__AO JUÍZO DA ___ VARA CÍVEL DE SERRA/ES__\n\nTexto.', 'consumidor'),
+  assert.strictEqual(aplicarEnderecamento('__AO JUÍZO DA ___ VARA CÍVEL DE SERRA/ES__\n\nTexto.', 'familia'),
     'AO DOUTO JUÍZO DA ___ VARA CÍVEL DE SERRA/ES\n\nTexto.');
 });

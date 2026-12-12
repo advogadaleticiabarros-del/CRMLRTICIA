@@ -10,6 +10,7 @@
  */
 
 import type { PlanilhaAtualizada } from './planilhaCalculos';
+import { analisarContratos, corteDaPrescricao, type AnaliseContratos, type ContaBancaria, type ContextoAnalise } from './analiseContratos';
 
 export interface Desconto { competencia: string; valor: number; contrato?: string | null; fonte?: string | null }
 
@@ -19,6 +20,10 @@ export interface ContratoCalculo {
   taxa_mensal?: number | null; taxa_media_mercado?: number | null;
   /** "aaaa-mm": 1º e último mês de desconto no benefício (extrato do INSS). */
   inicio_desconto?: string | null; fim_desconto?: string | null;
+  /** Para a análise crítica (analiseContratos.ts). */
+  banco?: string | null; data?: string | null; situacao?: string | null;
+  origem?: string | null; motivo_exclusao?: string | null; contrato_origem?: string | null;
+  conta_credito?: ContaBancaria | null;
 }
 
 export interface EntradaCalculo {
@@ -28,6 +33,8 @@ export interface EntradaCalculo {
   hoje?: Date;
   /** Descontos já apurados pelo Calculista na leitura (contabilista.ts): não estima de novo. */
   jaApurados?: boolean;
+  /** Banco pagador do benefício, outros contratos do cliente e eventos de margem, para a análise crítica. */
+  contexto?: ContextoAnalise;
 }
 
 const somarMeses = (c: string, n: number) => {
@@ -189,31 +196,67 @@ export interface CalculoPeca {
   descontos: Desconto[];
   /** Planilha com correção e juros (Calculista, planilhaCalculos.ts); null enquanto não atualizada. */
   atualizacao?: PlanilhaAtualizada | null;
+  /** Descontos com mais de 5 anos, fora do cálculo (art. 27 do CDC; regra da Jessica, 11/12/2026). */
+  prescricao?: Prescritos;
+  /** Análise crítica: situação, cadeias de refinanciamento, pedidos e alertas (analiseContratos.ts). */
+  analise?: AnaliseContratos;
+}
+
+export interface Prescritos {
+  /** 1º mês que ainda entra no cálculo ("aaaa-mm"). */
+  corte: string; meses: number; descontado: number;
+  porContrato: Array<{ contrato: string; meses: number; periodo: string; descontado: number }>;
+}
+
+/** Parcelas pagas que caem nos últimos 5 anos: as anteriores ao corte estão prescritas. */
+export function parcelasNaJanela(c: ContratoCalculo, corte: string, hoje: Date): number | null {
+  if (!c.parcelas_pagas) return c.parcelas_pagas ?? null;
+  if (!c.inicio_desconto || !/^\d{4}-\d{2}$/.test(c.inicio_desconto)) return null;
+  const ultimoFechado = somarMeses(`${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`, -1);
+  const ultimaPaga = [somarMeses(c.inicio_desconto, c.parcelas_pagas - 1), ultimoFechado].sort()[0];
+  const ini = c.inicio_desconto > corte ? c.inicio_desconto : corte;
+  if (ultimaPaga < ini) return 0;
+  const t = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  return t(ultimaPaga) - t(ini) + 1;
 }
 
 export function calcularPeca(e: EntradaCalculo): CalculoPeca {
   const avisos: string[] = [];
-  const est = e.jaApurados ? { descontos: [] as Desconto[], estimados: [] as string[] } : estimarDescontos(e.contratos || [], e.descontos || [], e.hoje || new Date());
+  const hoje = e.hoje || new Date();
+  const est = e.jaApurados ? { descontos: [] as Desconto[], estimados: [] as string[] } : estimarDescontos(e.contratos || [], e.descontos || [], hoje);
   for (const n of est.estimados) avisos.push(`Contrato ${n}: descontos mês a mês estimados pela parcela e pelo período do contrato — conferir com o extrato do benefício.`);
   const todos = [...(e.descontos || []), ...est.descontos];
-  const indebito = calcularIndebito(todos);
+  // Prescrição quinquenal (art. 27 do CDC): só os últimos 60 meses entram, mesmo com o contrato ativo.
+  const corte = corteDaPrescricao(hoje);
+  const indebito = calcularIndebito(todos.filter((d) => d.competencia >= corte));
   if (indebito.repetidosIgnorados) avisos.push(`${indebito.repetidosIgnorados} desconto(s) apareceram em mais de um documento e foram contados uma vez só.`);
+  const unicos = descontosUnicos(todos).descontos;
+  const antigos = calcularIndebito(unicos.filter((d) => d.competencia < corte));
+  const prescricao: Prescritos = {
+    corte, meses: antigos.porContrato.reduce((s, c) => s + c.meses, 0), descontado: antigos.total.descontado,
+    porContrato: antigos.porContrato.map((c) => ({ contrato: c.contrato, meses: c.meses, periodo: c.periodo, descontado: c.descontado })),
+  };
+  if (prescricao.meses) avisos.push(`${prescricao.meses} desconto(s) anteriores a ${mesBr(corte)} (${brl(prescricao.descontado)}) ficaram fora do cálculo: mais de 5 anos, prescritos (art. 27 do CDC).`);
   const juros: ComparacaoJuros[] = [];
   for (const c of e.contratos || []) {
     if (!c.taxa_mensal) continue;
     const nome = c.numero || c.tipo || 'sem número';
     if (!c.taxa_media_mercado) { avisos.push(`Contrato ${nome}: tem taxa de ${c.taxa_mensal}% a.m., mas falta a taxa média do Bacen da data do contrato para comparar.`); continue; }
     if (!c.valor_liberado || !c.n_parcelas) { avisos.push(`Contrato ${nome}: falta o valor liberado ou o número de parcelas para recalcular os juros.`); continue; }
-    juros.push(compararJuros({ contrato: nome, valorLiberado: c.valor_liberado, nParcelas: c.n_parcelas, taxaContratadaMensal: c.taxa_mensal, taxaMediaMensal: c.taxa_media_mercado, parcelaContratada: c.parcela, parcelasPagas: c.parcelas_pagas }));
+    const pagas = parcelasNaJanela(c, corte, hoje);
+    if (pagas == null && c.parcelas_pagas) avisos.push(`Contrato ${nome}: sem o início do desconto, não deu para tirar as parcelas com mais de 5 anos do pago a mais nos juros — conferir.`);
+    juros.push(compararJuros({ contrato: nome, valorLiberado: c.valor_liberado, nParcelas: c.n_parcelas, taxaContratadaMensal: c.taxa_mensal, taxaMediaMensal: c.taxa_media_mercado, parcelaContratada: c.parcela, parcelasPagas: pagas ?? c.parcelas_pagas }));
     if (!c.parcelas_pagas) avisos.push(`Contrato ${nome}: sem o número de parcelas já pagas; o valor pago a mais ficou zerado.`);
   }
   const jurosPagosAMais = r2(juros.reduce((s, j) => s + j.pagoAMais, 0));
   const danoMoral = e.danoMoral ?? null;
   if (danoMoral == null) avisos.push('Dano moral sem valor definido: a peça deixa [valor do dano moral] e o valor da causa precisa somá-lo.');
+  const analise = analisarContratos({ contratos: e.contratos || [], descontos: unicos, hoje, juros, danoMoral, contexto: e.contexto });
   return {
     indebito, juros,
     valorDaCausa: { restituicao: indebito.total.restituir, jurosPagosAMais, danoMoral, total: r2(indebito.total.restituir + jurosPagosAMais + (danoMoral || 0)) },
-    avisos,
-    descontos: descontosUnicos(todos).descontos,
+    avisos: [...avisos, ...analise.alertas],
+    descontos: unicos.filter((d) => d.competencia >= corte),
+    prescricao, analise,
   };
 }

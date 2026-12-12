@@ -106,7 +106,7 @@ test('calcularPeca: contrato com taxa mas sem a taxa média vira aviso, não nú
 });
 
 test('calcularPeca: contrato só com parcela e início do desconto vira meses estimados, com aviso', () => {
-  const c = calcularPeca({ contratos: [{ numero: 'R1', tipo: 'rmc', parcela: 50, inicio_desconto: '2021-02', n_parcelas: 4 }], descontos: [], hoje: new Date('2026-10-21') });
+  const c = calcularPeca({ contratos: [{ numero: 'R1', tipo: 'rmc', parcela: 50, inicio_desconto: '2021-02', n_parcelas: 4 }], descontos: [], hoje: new Date('2025-10-21') });
   assert.strictEqual(c.indebito.total.descontado, 200);
   assert.strictEqual(c.indebito.total.restituir, 400, 'Tema 929: 2021 também em dobro');
   assert.ok(c.avisos.some((a) => /R1/.test(a) && /estimad/i.test(a)));
@@ -115,7 +115,7 @@ test('calcularPeca: contrato só com parcela e início do desconto vira meses es
 test('calcularPeca: sem fim nem número de parcelas, o desconto vai até o mês atual; com descontos lidos, não estima', () => {
   const c = calcularPeca({ contratos: [{ numero: 'R2', parcela: 10, inicio_desconto: '2026-08' }], descontos: [], hoje: new Date('2026-10-21') });
   assert.strictEqual(c.indebito.porContrato[0].meses, 3);
-  const d = calcularPeca({ contratos: [{ numero: 'R3', parcela: 10, inicio_desconto: '2020-01' }], descontos: [{ competencia: '2020-01', valor: 10, contrato: 'R3' }], hoje: new Date('2026-10-21') });
+  const d = calcularPeca({ contratos: [{ numero: 'R3', parcela: 10, inicio_desconto: '2020-01' }], descontos: [{ competencia: '2020-01', valor: 10, contrato: 'R3' }], hoje: new Date('2024-10-21') });
   assert.strictEqual(d.indebito.porContrato[0].meses, 1);
 });
 

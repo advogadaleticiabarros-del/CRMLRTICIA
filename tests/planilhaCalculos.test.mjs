@@ -203,6 +203,8 @@ test('atualizarIndebito: totais por contrato e geral, linhas em ordem de contrat
 
 // ── integração com o cálculo da peça ────────────────────────────────────────
 
+// Descontos de 2021: o cálculo da peça é feito em 01/2025, quando ainda estavam nos 5 anos.
+const ANTES_DA_PRESCRICAO = new Date(2025, 0, 15);
 const DESCONTOS = [
   { competencia: '2021-02', valor: 100, contrato: '123' },
   { competencia: '2021-02', valor: 100, contrato: '123' }, // repetido em outro documento
@@ -210,7 +212,7 @@ const DESCONTOS = [
 ];
 
 test('atualizarCalculo: usa os descontos sem repetição e o valor da causa passa a ser o atualizado', () => {
-  const nominal = calcularPeca({ contratos: [], descontos: DESCONTOS, danoMoral: 5000, hoje: HOJE });
+  const nominal = calcularPeca({ contratos: [], descontos: DESCONTOS, danoMoral: 5000, hoje: ANTES_DA_PRESCRICAO });
   assert.strictEqual(nominal.valorDaCausa.restituicao, 400, 'dois descontos únicos, em dobro');
   const c = atualizarCalculo(nominal, indicesFixos(), HOJE);
   assert.strictEqual(c.atualizacao.linhas.length, 2);
@@ -226,7 +228,7 @@ test('atualizarCalculo sem descontos não cria planilha', () => {
 });
 
 test('blocoCalculos e conferência citam o total atualizado e a planilha anexa', () => {
-  const c = atualizarCalculo(calcularPeca({ contratos: [], descontos: DESCONTOS, hoje: HOJE }), indicesFixos(), HOJE);
+  const c = atualizarCalculo(calcularPeca({ contratos: [], descontos: DESCONTOS, hoje: ANTES_DA_PRESCRICAO }), indicesFixos(), HOJE);
   const b = blocoCalculos(c);
   assert.match(b, /planilha de cálculos anexa/i);
   assert.match(b, /09\/2026/);
@@ -238,7 +240,7 @@ test('blocoCalculos e conferência citam o total atualizado e a planilha anexa',
 const CAB = { cliente: 'Cliente Teste', reus: ['Banco Fictício S.A.'], casos: [{ id: 1, titulo: 'RMC' }] };
 
 test('planilhaMarkdown: tabela mês a mês, critérios e resumo do valor da causa', () => {
-  const c = atualizarCalculo(calcularPeca({ contratos: [], descontos: DESCONTOS, hoje: HOJE }), indicesFixos(), HOJE);
+  const c = atualizarCalculo(calcularPeca({ contratos: [], descontos: DESCONTOS, hoje: ANTES_DA_PRESCRICAO }), indicesFixos(), HOJE);
   const md = planilhaMarkdown(c, CAB);
   assert.match(md, /^# Planilha de cálculos — Cliente Teste/);
   assert.match(md, /\| Competência \| Contrato \|/);
@@ -252,7 +254,7 @@ test('planilhaMarkdown: tabela mês a mês, critérios e resumo do valor da caus
 });
 
 test('planilhaXlsx: arquivo .xlsx válido com fórmulas, totais e aba de índices', async () => {
-  const c = atualizarCalculo(calcularPeca({ contratos: [], descontos: DESCONTOS, hoje: HOJE }), indicesFixos(), HOJE);
+  const c = atualizarCalculo(calcularPeca({ contratos: [], descontos: DESCONTOS, hoje: ANTES_DA_PRESCRICAO }), indicesFixos(), HOJE);
   const buf = await planilhaXlsx(c, CAB);
   assert.ok(Buffer.isBuffer(buf));
   const zip = await JSZip.loadAsync(buf);

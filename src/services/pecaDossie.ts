@@ -1,6 +1,7 @@
 import { brl, mesBr, type CalculoPeca } from './pecaCalculos';
 import type { Parte } from './pecaConsolidacao';
 import { regraEnderecamento } from './enderecamentoPeca';
+import { avisoTetoJuizado, TEXTO_DOCUMENTO, type ContaBancaria, type PagamentoBeneficio, type EventoMargem } from './analiseContratos';
 
 /**
  * Regras puras da esteira da petição inicial: a ficha de fatos que a Dra. Helena
@@ -14,6 +15,10 @@ export interface ContratoFicha extends ComFonte {
   valor_liberado: number | null; parcela: number | null; n_parcelas: number | null; parcelas_pagas: number | null;
   taxa_mensal: number | null; taxa_media_mercado: number | null;
   inicio_desconto: string | null; fim_desconto: string | null; situacao: string | null;
+  /** HISCON (11/12/2026): origem da averbação, motivo da exclusão e nº do contrato refinanciado, quando o extrato mostra. */
+  origem?: string | null; motivo_exclusao?: string | null; contrato_origem?: string | null;
+  /** Conta em que caiu o valor do contrato (dados de identificação do empréstimo, contrato, TED). */
+  conta_credito?: ContaBancaria | null;
 }
 export interface FichaDeFatos {
   reus: Array<{ nome: string; cnpj: string | null; endereco: string | null } & ComFonte>;
@@ -22,6 +27,10 @@ export interface FichaDeFatos {
   descontos: Array<{ competencia: string; valor: number; contrato: string | null; banco?: string | null; rubrica?: string | null; origem?: 'extrato' | 'estimado' } & ComFonte>;
   /** Meses ("aaaa-mm") que algum extrato de pagamento do benefício (HISCRE) cobre: mês coberto sem desconto não é estimado. */
   competencias_extrato?: string[];
+  /** Banco/agência/conta que pagava o benefício, por período (HISCRE). */
+  pagamento_beneficio?: PagamentoBeneficio[];
+  /** Retenção de portabilidade, disputa de margem entre bancos (documentos e conversa). */
+  eventos_margem?: EventoMargem[];
   fatos: Array<{ data: string | null; texto: string } & ComFonte>;
   valores: Array<{ descricao: string; valor: number | null; data: string | null } & ComFonte>;
   vinculo: Record<string, string | null> | null;
@@ -83,12 +92,19 @@ export function fichaVazia(lacuna?: string): FichaDeFatos {
   return { reus: [], contratos: [], descontos: [], fatos: [], valores: [], vinculo: null, triagem: {}, pedidos_do_cliente: [], lacunas: lacuna ? [lacuna] : [] };
 }
 
+function conta(v: any): ContaBancaria | null {
+  const banco = txt(v?.banco, 120);
+  return banco ? { banco, agencia: txt(v?.agencia, 20), conta: txt(v?.conta, 30) } : null;
+}
+
 export function parseContratos(v: unknown): ContratoFicha[] {
   return lista(v).map((c) => ({
     numero: txt(c?.numero, 80), tipo: txt(c?.tipo, 40)?.toLowerCase() || null, banco: txt(c?.banco, 255), data: txt(c?.data, 20),
     valor_liberado: valorNumero(c?.valor_liberado), parcela: valorNumero(c?.parcela), n_parcelas: inteiro(c?.n_parcelas), parcelas_pagas: inteiro(c?.parcelas_pagas),
     taxa_mensal: taxaNumero(c?.taxa_mensal), taxa_media_mercado: taxaNumero(c?.taxa_media_mercado),
-    inicio_desconto: competencia(c?.inicio_desconto), fim_desconto: competencia(c?.fim_desconto), situacao: txt(c?.situacao, 60), fonte: txt(c?.fonte, 255),
+    inicio_desconto: competencia(c?.inicio_desconto), fim_desconto: competencia(c?.fim_desconto), situacao: txt(c?.situacao, 60),
+    origem: txt(c?.origem, 60), motivo_exclusao: txt(c?.motivo_exclusao, 120), contrato_origem: txt(c?.contrato_origem, 80),
+    conta_credito: conta(c?.conta_credito), fonte: txt(c?.fonte, 255),
   }));
 }
 
@@ -102,6 +118,8 @@ export function parseFichaDeFatos(texto: string): FichaDeFatos {
     .map((d) => ({ competencia: competencia(d?.competencia), valor: valorNumero(d?.valor), contrato: txt(d?.contrato, 80), ...(txt(d?.banco, 255) ? { banco: txt(d?.banco, 255) } : {}), ...(txt(d?.rubrica, 120) ? { rubrica: txt(d?.rubrica, 120) } : {}), fonte: txt(d?.fonte, 255) }))
     .filter((d): d is FichaDeFatos['descontos'][number] => !!d.competencia && d.valor != null && d.valor > 0);
   f.competencias_extrato = [...new Set(lista(o.competencias_extrato).map((c) => competencia(c)).filter((c): c is string => !!c))].sort();
+  f.pagamento_beneficio = lista(o.pagamento_beneficio).map((p) => ({ ...(conta(p) || { banco: null }), desde: competencia(p?.desde), ate: competencia(p?.ate), fonte: txt(p?.fonte, 255) })).filter((p) => p.banco);
+  f.eventos_margem = lista(o.eventos_margem).map((x) => ({ tipo: txt(x?.tipo, 40) || 'disputa_margem', data: txt(x?.data, 20), bancos: lista(x?.bancos).map((b) => txt(b, 120)).filter((b): b is string => !!b), texto: txt(x?.texto, 400) || '', fonte: txt(x?.fonte, 255) })).filter((x) => x.texto);
   f.fatos = lista(o.fatos).map((x) => ({ data: txt(x?.data, 20), texto: txt(x?.texto, 1000) || '', fonte: txt(x?.fonte, 255) })).filter((x) => x.texto);
   f.valores = lista(o.valores).map((x) => ({ descricao: txt(x?.descricao, 255) || '', valor: valorNumero(x?.valor), data: txt(x?.data, 20), fonte: txt(x?.fonte, 255) })).filter((x) => x.descricao);
   if (o.vinculo && typeof o.vinculo === 'object') f.vinculo = Object.fromEntries(Object.entries(o.vinculo).map(([k, v]) => [k, txt(v, 255)]));
@@ -168,9 +186,11 @@ ${ctx.casos.map((c) => `- ${c}`).join('\n')}
 
 Responda SOMENTE com JSON neste formato:
 {"reus":[{"nome":"...","cnpj":"...","endereco":"...","fonte":"nome da fonte"}],
- "contratos":[{"numero":"...","tipo":"emprestimo_consignado|emprestimo_pessoal|rmc|rcc|cartao_comum|refinanciamento|portabilidade|outro","banco":"...","data":"dd/mm/aaaa","valor_liberado":0,"parcela":0,"n_parcelas":0,"parcelas_pagas":0,"taxa_mensal":0,"taxa_media_mercado":0,"inicio_desconto":"mm/aaaa","fim_desconto":"mm/aaaa","situacao":"ativo|excluido|encerrado|suspenso","fonte":"..."}],
+ "contratos":[{"numero":"...","tipo":"emprestimo_consignado|emprestimo_pessoal|rmc|rcc|cartao_comum|refinanciamento|portabilidade|outro","banco":"...","data":"dd/mm/aaaa","valor_liberado":0,"parcela":0,"n_parcelas":0,"parcelas_pagas":0,"taxa_mensal":0,"taxa_media_mercado":0,"inicio_desconto":"mm/aaaa","fim_desconto":"mm/aaaa","situacao":"ativo|excluido|encerrado|suspenso","origem":"averbacao_nova|refinanciamento|portabilidade","motivo_exclusao":"...","contrato_origem":"...","conta_credito":{"banco":"...","agencia":"...","conta":"..."},"fonte":"..."}],
  "descontos":[{"competencia":"mm/aaaa","valor":0,"rubrica":"código e nome da rubrica, como no extrato","contrato":"nº do contrato, se o extrato mostrar","banco":"banco do desconto, se o extrato mostrar","fonte":"..."}],
  "competencias_extrato":["mm/aaaa"],
+ "pagamento_beneficio":[{"banco":"...","agencia":"...","conta":"...","desde":"mm/aaaa","ate":"mm/aaaa","fonte":"..."}],
+ "eventos_margem":[{"tipo":"retencao_portabilidade|disputa_margem|outro","data":"dd/mm/aaaa","bancos":["..."],"texto":"o que o documento diz","fonte":"..."}],
  "fatos":[{"data":"dd/mm/aaaa","texto":"fato objetivo","fonte":"..."}],
  "valores":[{"descricao":"...","valor":0,"data":"...","fonte":"..."}],
  "vinculo":{"empregador":"...","admissao":"...","demissao":"...","cargo":"...","salario":"...","jornada":"...","motivo_saida":"..."},
@@ -182,9 +202,12 @@ Regras:
 - NUNCA invente, deduza ou complete. Só o que está escrito nas fontes. Campo sem informação: null. Lista sem itens: [].
 - TODO item leva "fonte" com o nome exato da fonte de onde saiu (o título depois de "===").
 - "descontos": TODO desconto mensal de empréstimo ou cartão que aparece em extrato de pagamento do benefício (histórico de créditos do INSS, HISCRE), holerite ou fatura: um item por linha de desconto, em todos os meses do extrato, sem pular nenhum. O histórico de créditos NÃO mostra o banco: copie a "rubrica" exatamente como está (ex.: "216 CONSIGNACAO EMPRESTIMO BANCARIO", "217 EMPRESTIMO SOBRE A RMC", "268 CONSIGNACAO - CARTAO") e o valor; deixe "contrato" e "banco" null quando o extrato não mostrar. O sistema liga cada desconto ao contrato do extrato de empréstimos pelo valor da parcela. Dois descontos iguais no mesmo mês são dois itens. Não liste imposto de renda, pensão alimentícia nem o crédito do benefício.
+- "conta_credito": a conta em que o valor do contrato foi depositado (banco, agência, conta), só se algum documento mostrar (dados de identificação do empréstimo do Meu INSS, contrato, comprovante de TED). Senão null.
+- "pagamento_beneficio": o banco, a agência e a conta que pagavam o benefício, por período, como aparecem no histórico de créditos (HISCRE: "Banco", "Agência", "Conta"/"Órgão pagador", "Forma de pagamento"). Um item por troca de banco ou conta, com o 1º e o último mês.
+- "eventos_margem": "Declaração de retenção de portabilidade", pedido de portabilidade recusado ou retido, dois bancos disputando a mesma margem, bloqueio ou desbloqueio de margem para outro banco. Um item por ocorrência, com a data, os bancos e o que o documento diz.
 - "competencias_extrato": todos os meses (mm/aaaa) que os extratos de pagamento do benefício cobrem, com ou sem desconto. Serve para saber em que meses NÃO houve desconto.
 - "contratos": TODOS os contratos das fontes, de qualquer banco, cada um com o seu banco ("banco" é obrigatório quando o documento mostra). O mesmo contrato em duas fontes aparece uma vez só (mesmo número). O sistema separa depois o que é de cada peça.
-- Extrato de empréstimos do INSS (HISCON): cada contrato com nº, banco, tipo (empréstimo, RMC = reserva de margem de cartão, RCC = reserva de cartão consignado de benefício), data de inclusão, valor liberado/emprestado, valor da parcela, quantidade de parcelas, competência de início e de fim do desconto e situação. Leia TODAS as colunas da tabela (o HISCON é largo: "Início de desconto", "Fim de desconto", "Qtde. parcelas", "Data inclusão" costumam ficar à direita). "inicio_desconto" e "parcela" são essenciais para o cálculo: não os deixe null se aparecerem.
+- Extrato de empréstimos do INSS (HISCON): cada contrato com nº, banco, tipo (empréstimo, RMC = reserva de margem de cartão, RCC = reserva de cartão consignado de benefício), data de inclusão, valor liberado/emprestado, valor da parcela, quantidade de parcelas, competência de início e de fim do desconto e situação. Leia TODAS as colunas da tabela (o HISCON é largo: "Início de desconto", "Fim de desconto", "Qtde. parcelas", "Data inclusão" costumam ficar à direita). "inicio_desconto" e "parcela" são essenciais para o cálculo: não os deixe null se aparecerem. Liste também os contratos EXCLUÍDOS/ENCERRADOS (o histórico inteiro, não só os ativos): é por eles que se vê o refinanciamento. "origem": como o contrato entrou ("Origem da averbação": averbação nova, refinanciamento, portabilidade); "motivo_exclusao": o motivo escrito da exclusão; "contrato_origem": o nº do contrato refinanciado ou portado, só se estiver escrito.
 - Tipo do contrato: "emprestimo_consignado" quando a parcela é descontada no benefício ou na folha (inclui refinanciamento e portabilidade); "emprestimo_pessoal" quando é pago por boleto ou débito em conta (crédito pessoal, CDC); "rmc"/"rcc" para cartão consignado; "cartao_comum" para cartão de crédito sem desconto no benefício. Na dúvida, "outro".
 - Taxas em % ao mês, como número (2,14% a.m. → 2.14). "taxa_media_mercado" só se alguma fonte trouxer a taxa média do Bacen.
 - "triagem": responda pelas fontes (conversa e relato contam). Ex.: cliente disse que nunca recebeu o cartão → "recebeu_cartao": false. Sem informação → null.
@@ -247,12 +270,15 @@ export function blocoCalculos(c: CalculoPeca): string {
   if (!c.indebito.porContrato.length) {
     l.push('SEM DESCONTOS APURADOS nos documentos: NÃO escreva "R$ 0,00" como restituição nem como valor da causa. Use [valor a apurar — juntar o histórico de créditos do INSS] e peça a exibição dos descontos pelo réu.');
   } else {
-    l.push('Repetição do indébito em dobro de todos os descontos (art. 42, parágrafo único, do CDC; STJ, Tema 929: sem o marco de 30/03/2021):');
+    l.push(`Repetição do indébito em dobro dos descontos dos últimos 5 anos${c.prescricao ? `, de ${mesBr(c.prescricao.corte)} em diante` : ''} (art. 42, parágrafo único, do CDC; STJ, Tema 929: sem o marco de 30/03/2021; prescrição quinquenal do art. 27 do CDC):`);
     for (const p of c.indebito.porContrato) {
       const est = c.descontos.filter((d) => d.contrato === p.contrato && /estimado/i.test(String(d.fonte || ''))).length;
       l.push(`- Contrato ${p.contrato}: ${p.meses} desconto(s) de ${p.periodo}${est ? ` (${est} deles estimados pela parcela do contrato, nos meses sem extrato)` : ''}, total descontado ${brl(p.descontado)}; a restituir ${brl(p.restituir)}${p.simples.meses ? ` (simples ${brl(p.simples.valor)}; em dobro ${brl(p.dobro.restituir)})` : ' (em dobro)'}.`);
     }
     l.push(`- TOTAL descontado ${brl(c.indebito.total.descontado)} · TOTAL a restituir ${brl(c.indebito.total.restituir)}.`);
+  }
+  if (c.prescricao?.meses) {
+    l.push(`PRESCRITOS (não pedir): ${c.prescricao.meses} desconto(s) anteriores a ${mesBr(c.prescricao.corte)}, ${brl(c.prescricao.descontado)} — ${c.prescricao.porContrato.map((p) => `contrato ${p.contrato}, ${p.periodo}`).join('; ')}. Peça a restituição só do período calculado acima; os fatos podem contar desde quando o desconto começou.`);
   }
   for (const j of c.juros) {
     l.push(`Juros do contrato ${j.contrato}: taxa contratada ${j.taxaContratadaMensal}% a.m. contra taxa média de ${j.taxaMediaMensal}% a.m. (${String(j.razao).replace('.', ',')} vezes a média). Parcela cobrada ${brl(j.parcelaContratada)}; parcela pela taxa média ${brl(j.parcelaRecalculada)}; diferença de ${brl(j.diferencaPorParcela)} por parcela; pago a mais em ${j.parcelasPagas} parcela(s): ${brl(j.pagoAMais)}.`);
@@ -263,10 +289,24 @@ export function blocoCalculos(c: CalculoPeca): string {
     for (const p of a.porContrato) l.push(`- Contrato ${p.contrato}: a restituir ${brl(p.restituir)}; corrigido ${brl(p.corrigido)}; juros de mora ${brl(p.juros)}; total atualizado ${brl(p.total)}.`);
     l.push(`- TOTAL ATUALIZADO a restituir: ${brl(a.total.total)}.`);
   }
+  const an = c.analise;
+  if (an?.contratos.length) {
+    const sit = { ativo: 'ainda descontando', encerrado: 'encerrado', sem_dados: 'sem dados do período' } as const;
+    const pre = { nenhuma: 'tudo nos últimos 5 anos', parcial: 'parte prescrita', total: 'todo prescrito', desconhecida: 'prescrição a conferir' } as const;
+    l.push('ANÁLISE DOS CONTRATOS (feita pelo sistema):');
+    for (const a of an.contratos) l.push(`- ${a.contrato}${a.banco ? ` (${a.banco})` : ''}: ${sit[a.situacao]}${a.inicio ? `, desconta desde ${mesBr(a.inicio)}` : ''}${a.situacao === 'encerrado' && a.fim ? ` até ${mesBr(a.fim)}` : ''}; ${pre[a.prescricao]}; ${TEXTO_DOCUMENTO[a.documento]}.`);
+    for (const cad of an.cadeias) l.push(`- Cadeia de refinanciamento${cad.ativa ? ' (ainda ativa)' : ''}: ${cad.texto}.`);
+    if (an.pedidos.length) {
+      l.push('PEDIDOS QUE OS DADOS EXIGEM (todos devem estar em DOS PEDIDOS, além dos de praxe do modelo):');
+      for (const p of an.pedidos) l.push(`- ${p}`);
+    }
+  }
   const v = c.valorDaCausa;
   if (v.danoMoral != null) l.push(`DANO MORAL: pedir ${brl(v.danoMoral)} (padrão do escritório para descontos de banco no benefício do INSS).`);
   const dano = v.danoMoral != null ? brl(v.danoMoral) : '[valor do dano moral]';
   if (!(v.total - (v.danoMoral || 0))) { l.push(`VALOR DA CAUSA: [valor a apurar] + ${dano} — sem descontos apurados, não use R$ 0,00.`); return l.join('\n'); }
+  const teto = an?.contratos.length ? avisoTetoJuizado(v.total, an.mesBase) : null;
+  if (teto) l.push(`ATENÇÃO — TETO DO JUIZADO: ${teto} Não decida: escreva [renúncia ao excedente do teto do Juizado — a Dra. confirma].`);
   l.push(`VALOR DA CAUSA: ${brl(v.total)}${v.danoMoral == null ? ' + [valor do dano moral] (somar o dano moral pedido ao valor da causa)' : ''} = restituição${a?.dataBase ? ' atualizada' : ''} ${brl(v.restituicao)}${v.jurosPagosAMais ? ` + juros pagos a mais ${brl(v.jurosPagosAMais)}` : ''}${v.danoMoral != null ? ` + dano moral ${brl(v.danoMoral)}` : ''}.`);
   return l.join('\n');
 }
@@ -287,6 +327,13 @@ export interface DossieRedacao {
 const linhaFora = (f: { contrato: ContratoFicha; motivo: string }) =>
   `${f.contrato.numero || 's/nº'} · ${f.contrato.tipo || 'tipo?'} · ${f.contrato.banco || 'banco não identificado'} — ${f.motivo}`;
 
+/**
+ * Ações contra banco (Jessica, 11/12/2026): "todos os processos desse âmbito são consumidor e
+ * juizado, não é civil, a responsabilidade é sempre do banco".
+ */
+export const REGRA_CONSUMO = 'RELAÇÃO DE CONSUMO E JUIZADO (regra fixa do escritório para ação contra banco): a ação é de CONSUMIDOR, no JUIZADO ESPECIAL CÍVEL (Lei 9.099/95), nunca vara cível (Justiça Comum só quando a advogada indicar) nem tese de responsabilidade civil comum. O CDC se aplica aos bancos (Súmula 297 do STJ) e a responsabilidade do banco é OBJETIVA (art. 14 do CDC): responde pela falha do serviço e pela fraude de terceiro, que é fortuito interno (Súmula 479 do STJ), sem discutir culpa do(a) autor(a). O Código Civil entra só para correção monetária e juros. O valor da causa respeita o teto de 40 salários mínimos (art. 3º, I, da Lei 9.099/95).';
+const ehConsumo = (d: DossieRedacao) => /consum/i.test(String(d.area || '')) || d.ficha.contratos.length > 0;
+
 export function montarPromptRedacao(d: DossieRedacao): string {
   const varios = d.casos.length > 1;
   const json = (o: unknown) => JSON.stringify(o);
@@ -303,7 +350,7 @@ REGRAS ANTI-INVENÇÃO (obrigatórias):
 - Os "avisos" das lacunas são para a equipe conferir: não os transcreva como texto da peça.
 - Siga a ESTRATÉGIA escolhida e use os MODELOS DO ESCRITÓRIO como referência de estrutura, teses e estilo — adapte aos fatos; nunca copie nomes, números ou valores do modelo.
 
-${d.regras?.length ? `REGRAS DO ESCRITÓRIO (aprendidas com as correções da advogada; valem acima do modelo):\n${d.regras.map((r) => `- ${r}`).join('\n')}\n\n` : ''}${regraEnderecamento(d.area) ? `${regraEnderecamento(d.area)}\n\n` : ''}Estrutura: endereçamento ao juízo competente; qualificação do autor; qualificação do(s) réu(s); DOS FATOS (cronológico, cada fato com a prova que o sustenta, ex.: "conforme extrato do INSS anexo"); DO DIREITO (teses do escritório e fundamentos verificados); DOS CÁLCULOS; DA TUTELA DE URGÊNCIA (se cabível pelos fatos); DOS PEDIDOS (com os valores calculados); DAS PROVAS; DO VALOR DA CAUSA; fecho. Português jurídico formal.
+${ehConsumo(d) ? `${REGRA_CONSUMO}\n\n` : ''}${d.regras?.length ? `REGRAS DO ESCRITÓRIO (aprendidas com as correções da advogada; valem acima do modelo):\n${d.regras.map((r) => `- ${r}`).join('\n')}\n\n` : ''}${regraEnderecamento(d.area) ? `${regraEnderecamento(d.area)}\n\n` : ''}Estrutura: endereçamento ao juízo competente; qualificação do autor; qualificação do(s) réu(s); DOS FATOS (cronológico, cada fato com a prova que o sustenta, ex.: "conforme extrato do INSS anexo"); DO DIREITO (teses do escritório e fundamentos verificados); DOS CÁLCULOS; DA TUTELA DE URGÊNCIA (se cabível pelos fatos); DOS PEDIDOS (com os valores calculados); DAS PROVAS; DO VALOR DA CAUSA; fecho. Português jurídico formal.
 
 QUALIFICAÇÃO DO AUTOR (cadastro):
 ${d.qualificacao}

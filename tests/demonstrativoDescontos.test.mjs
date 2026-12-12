@@ -14,6 +14,8 @@ const contrato = (o) => ({
   taxa_mensal: null, taxa_media_mercado: null, inicio_desconto: null, fim_desconto: null, situacao: null, fonte: null, ...o,
 });
 const HOJE = new Date(2026, 9, 30);
+// Os descontos de 2021 do exemplo: o cálculo da peça é de 01/2025, quando ainda estavam nos 5 anos.
+const ANTES_DA_PRESCRICAO = new Date(2025, 0, 15);
 
 function cenario({ danoMoral = 10000 } = {}) {
   const contratos = [
@@ -26,7 +28,7 @@ function cenario({ danoMoral = 10000 } = {}) {
     { competencia: '2022-07', valor: 30.5, contrato: '998877', fonte: 'Histórico de créditos, pág. 4' },
     { competencia: '2022-08', valor: 30.5, contrato: '998877', fonte: 'Histórico de créditos, pág. 4' },
   ];
-  const calculo = calcularPeca({ contratos, descontos, hoje: HOJE, danoMoral });
+  const calculo = calcularPeca({ contratos, descontos, hoje: ANTES_DA_PRESCRICAO, danoMoral });
   return { contratos, calculo };
 }
 
@@ -116,7 +118,7 @@ test('PDF: gera um arquivo PDF válido, inclusive com muitas linhas (várias pá
   const contratos = [contrato({ numero: '1', tipo: 'rmc', banco: 'Banco X' })];
   const descontos = [];
   for (let a = 2016; a <= 2026; a++) for (let m = 1; m <= 12; m++) descontos.push({ competencia: `${a}-${String(m).padStart(2, '0')}`, valor: 45.9, contrato: '1', fonte: 'Histórico de créditos' });
-  const calculo = calcularPeca({ contratos, descontos, hoje: HOJE });
+  const calculo = calcularPeca({ contratos, descontos, hoje: ANTES_DA_PRESCRICAO });
   const pdf = await demonstrativoPdf(montarDemonstrativo({ calculo, contratos, cab: { cliente: 'Fulana', reus: ['Banco X'], geradaEm: HOJE } }));
   assert.ok(Buffer.isBuffer(pdf));
   assert.strictEqual(pdf.subarray(0, 5).toString(), '%PDF-');

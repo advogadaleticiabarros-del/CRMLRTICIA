@@ -1,4 +1,5 @@
 import { situacaoNaPeca, familiaDoContrato, nomeDoTipo, nucleoBanco, type ContratoSalvo, type AcaoParaConferir, type PecaAlvo } from './contratosDoCaso';
+import { documentoNoMeuInss, TEXTO_DOCUMENTO } from './analiseContratos';
 import { NOME_FAMILIA } from './pecaConsolidacao';
 
 /**
@@ -13,6 +14,8 @@ import { NOME_FAMILIA } from './pecaConsolidacao';
 export interface ContratoNoPlano {
   numero: string | null; tipo: string; banco: string | null; data: string | null;
   parcela: number | null; motivo: string;
+  /** Meu INSS só fornece contrato de 17/04/2023 em diante; o anterior o banco apresenta. */
+  documento: string;
 }
 export interface AcaoNoPlano { id: number; titulo: string | null; reus: string[]; contratos: ContratoNoPlano[] }
 export interface GrupoSemAcao { banco: string; tese: string; contratos: ContratoNoPlano[] }
@@ -28,6 +31,7 @@ export interface PlanoCliente {
 const linha = (s: ContratoSalvo, motivo: string): ContratoNoPlano => ({
   numero: s.dados.numero ?? null, tipo: nomeDoTipo(s.dados.tipo), banco: s.dados.banco ?? null,
   data: s.dados.data ?? null, parcela: s.dados.parcela ?? null, motivo,
+  documento: TEXTO_DOCUMENTO[documentoNoMeuInss(s.dados)],
 });
 
 export function planoDoCliente(salvos: ContratoSalvo[], acoes: AcaoParaConferir[]): PlanoCliente {

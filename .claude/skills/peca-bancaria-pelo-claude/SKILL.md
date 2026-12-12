@@ -34,6 +34,18 @@ Cada dossiê grava na ação a **planilha de cálculos** e o **demonstrativo de 
 
 O kit leva esses dois, porque batem com os números da peça. O dossiê devolve em `anexosGravados` o que foi gravado. Um dossiê novo troca os anteriores do Claude.
 
+## Análise crítica, 5 anos e Juizado (desde 11/12/2026)
+O dossiê traz `resumo.analise` (contratos, refinanciamentos, pedidos) e `resumo.prescritos`. Antes de redigir, mostre isso à pessoa em poucas linhas. Regras (código em `src/services/analiseContratos.ts`, testes em `tests/analiseContratos.test.mjs`):
+- **Só os últimos 5 anos** entram no cálculo (60 meses, contando o mês do cálculo). Os anteriores nunca são pedidos, mesmo com o contrato ativo; os fatos podem contar desde o início.
+- **Contrato ainda descontando:** pedir tutela de urgência para suspender, as parcelas vincendas em dobro e a proibição de novo refinanciamento ou averbação.
+- **Refinanciamento em cadeia:** pedir a nulidade desde o contrato de origem, mesmo que ele esteja prescrito. Refinanciamento sem a origem nos documentos: pedir o HISCON completo (com os excluídos).
+- **Área:** é consumidor, no Juizado Especial Cível, com responsabilidade objetiva do banco (art. 14 do CDC; Súmulas 297 e 479 do STJ). Nunca vara cível.
+- **Teto do Juizado:** 40 salários mínimos, R$ 64.840,00 em 2026. Atualize `SALARIO_MINIMO` todo janeiro, pela série 1619 do Bacen. Acima do teto, a Dra. decide.
+- **Meu INSS:** contrato anterior a 17/04/2023 não está no Meu INSS ("Documento não disponível"). Nunca o peça de novo à advogada: ele fica registrado como indisponível, e a inicial pede que o banco o apresente (existência provada pelo HISCON).
+- **Conta do crédito:** se o crédito caiu na conta do próprio benefício, avise a Dra. (o banco vai alegar recebimento) e peça o extrato dessa conta no período. Em outra conta: confirme com o cliente se a conta é dele.
+- **Margem:** relate à Dra. a "Declaração de retenção de portabilidade" ou bancos averbando na mesma época.
+- **Caso novo:** se a análise errar num cliente real (cadeia que não ligou, pedido que faltou), ponha o caso como teste, com dados fictícios, e ajuste a regra.
+
 ## Custo
 - **Primeira leitura de um cliente:** usa a IA do servidor uma vez.
 - **Cada dossiê:** uma escolha de modelo e os fundamentos (pouco). O texto bruto dos documentos não vai para o Claude.

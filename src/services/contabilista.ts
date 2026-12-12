@@ -188,7 +188,8 @@ export function calcularPorBanco(ficha: FichaDeFatos, indices: IndicesMensais | 
     const nomes = new Set(contratos.map((c) => c.numero || `${c.tipo || 'contrato'} ${c.banco || ''}`.trim()));
     const descontos = ficha.descontos.filter((d) => d.contrato && nomes.has(d.contrato))
       .map((d) => ({ competencia: d.competencia, valor: d.valor, contrato: d.contrato, fonte: d.fonte }));
-    const base = calcularPeca({ contratos, descontos, hoje, jaApurados: true, danoMoral: danoMoralPadrao([familia]) });
+    const contexto = { pagamentoBeneficio: ficha.pagamento_beneficio || [], eventosMargem: ficha.eventos_margem || [], outrosContratos: ficha.contratos.filter((c) => !contratos.includes(c)) };
+    const base = calcularPeca({ contratos, descontos, hoje, jaApurados: true, danoMoral: danoMoralPadrao([familia]), contexto });
     return { banco: contratos[0].banco as string, familia, modalidade: familia ? NOME_FAMILIA[familia] : 'Modalidade não identificada', contratos, calculo: atualizarCalculo(base, indices, hoje) };
   }).sort((a, b) => a.banco.localeCompare(b.banco, 'pt-BR') || a.modalidade.localeCompare(b.modalidade, 'pt-BR'));
 }

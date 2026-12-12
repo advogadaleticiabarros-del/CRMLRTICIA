@@ -69,6 +69,8 @@ export function montarDemonstrativo(e: {
     if (!k) { k = SEM; semNumero++; if (!grupos.has(SEM)) grupos.set(SEM, novo(null)); }
     grupos.get(k)!.linhas.push({ competencia: d.competencia, valor: d.valor, fonte: d.fonte ?? null });
   }
+  const pre = e.calculo.prescricao;
+  if (pre?.meses) avisos.push(`Só os descontos dos últimos 5 anos (de ${mesBr(pre.corte)} em diante) estão aqui: ${pre.meses} desconto(s) anteriores (${brl(pre.descontado)}) ficaram fora por prescrição (art. 27 do CDC).`);
   if (semNumero) avisos.push(`${semNumero} desconto(s) sem o número do contrato no extrato: conferir a qual contrato pertencem.`);
 
   const contratos = [...grupos.entries()]

@@ -1,4 +1,5 @@
 import { calcularPeca, brl, mesBr, danoMoralPadrao, type CalculoPeca } from './pecaCalculos';
+import { eventosNoTexto } from './analiseContratos';
 import { atualizarCalculo } from './planilhaCalculos';
 import type { IndicesMensais } from './indicesEconomicos';
 import { mesmaParte, reusDoCaso, familiaDaTese, type CasoParaJuntar, type Parte } from './pecaConsolidacao';
@@ -257,7 +258,13 @@ export async function prepararPeca(caseId: number, deps: DepsEsteira): Promise<P
   const hoje = deps.hoje?.() || new Date();
   // Dano moral padrão pelo perfil da ação (tese do título e contratos da peça).
   const danoMoral = danoMoralPadrao([...casos.map((c) => familiaDaTese(c.titulo)), ...ficha.contratos.map((c) => familiaDoContrato(c.tipo))]);
-  let calculo = calcularPeca({ contratos: ficha.contratos, descontos: ficha.descontos, hoje, jaApurados: leitura.ok, danoMoral });
+  // Contexto da análise crítica: banco pagador do benefício, contratos dos outros bancos e retenção de portabilidade.
+  const contexto = {
+    pagamentoBeneficio: lida.pagamento_beneficio || [],
+    outrosContratos: sep.fora.map((f) => f.contrato),
+    eventosMargem: [...(lida.eventos_margem || []), ...eventosNoTexto(fontes.texto)],
+  };
+  let calculo = calcularPeca({ contratos: ficha.contratos, descontos: ficha.descontos, hoje, jaApurados: leitura.ok, danoMoral, contexto });
   if (calculo.descontos.length && deps.indices) {
     const ind = await deps.indices().catch(() => null);
     calculo = atualizarCalculo(calculo, ind?.indices ?? null, hoje);
@@ -351,6 +358,13 @@ export function briefingDaPreparada(p: PecaPreparada, opcoes: { trechos?: boolea
       foraDestaPeca: p.fora.map((f) => `${f.contrato.numero || 's/nº'} (${f.contrato.banco || 'banco?'}): ${f.motivo}`),
       descontos: p.calculo.descontos.length,
       restituir: p.calculo.indebito.total.restituir,
+      /** Só os últimos 5 anos entram; o resto ficou fora (prescrito). */
+      prescritos: p.calculo.prescricao?.meses ? `${p.calculo.prescricao.meses} desconto(s) antes de ${mesBr(p.calculo.prescricao.corte)} (${brl(p.calculo.prescricao.descontado)}) fora do cálculo` : null,
+      analise: p.calculo.analise ? {
+        contratos: p.calculo.analise.contratos.map((a) => `${a.contrato}: ${a.situacao === 'ativo' ? 'ainda descontando' : a.situacao === 'encerrado' ? 'encerrado' : 'sem dados'} · prescrição ${a.prescricao}`),
+        refinanciamentos: p.calculo.analise.cadeias.map((c) => c.texto),
+        pedidos: p.calculo.analise.pedidos,
+      } : null,
       valorDaCausa: p.calculo.valorDaCausa.total,
       modelos: p.escolha.modelos,
       lacunas: [...p.ficha.lacunas, ...p.calculo.avisos],
