@@ -37,8 +37,9 @@ O CRM lê os documentos do cliente uma vez só, e essa leitura serve para todas 
 ## Da peça pronta ao protocolo (desde 11/12/2026)
 - **Peça pronta**, dita de qualquer jeito ("pronta", "final", "pode protocolar"...): `crm_preparar_protocolo`.
   - Guarda a versão final no papel timbrado, padroniza os nomes e move a ação para Aguardando protocolo.
-  - Na extensão, grava a pasta do kit em `Documentos\Protocolos\<cliente x réu>`, com os arquivos renomeados e na ordem.
+  - Na extensão, grava a pasta do kit em `Downloads\Protocolo - <cliente> x <banco>` (sem ponto no fim do nome), com os arquivos renomeados e na ordem.
 - **Print do protocolo:** `crm_registrar_protocolo`.
+- **Regras do escritório para ação bancária** (14 seções, da chegada dos documentos ao protocolo): `crm_regras_acao_bancaria`, texto em `server/regrasAcaoBancaria.js`. O Claude chama antes de analisar contratos, redigir, montar o kit ou protocolar.
   - Põe a ação em Protocolado, com o número, e guarda o comprovante no caso.
   - O CRM lança a entrada da parceria quando houver e liga o monitoramento.
   - O Claude informa quantas ações da mesa do cliente faltam.

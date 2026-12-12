@@ -35,7 +35,12 @@ test('resumoDaMesa: a mesa só fica protocolada com todas as ações protocolada
 });
 
 test('pastaDoKit tira caractere proibido; gravarKit não sai da pasta', async () => {
-  assert.equal(path.basename(pastaDoKit('Kit Maria x Banco: S/A.zip', 'C:/base')), 'Kit Maria x Banco S A');
+  assert.equal(path.basename(pastaDoKit('Kit Maria x Banco: Sul.zip', 'C:/base')), 'Protocolo - Maria x Banco Sul');
+  // Regra 12 (11/12/2026): "Protocolo - {Cliente} x {Banco}", nunca terminando com ponto (sem o "S.A." do fim).
+  assert.equal(path.basename(pastaDoKit('Kit Maria x Banco Mercantil do Brasil S.A..zip', 'C:/base')), 'Protocolo - Maria x Banco Mercantil do Brasil');
+  assert.equal(path.basename(pastaDoKit('Kit Maria x Banco X S/A.zip', 'C:/base')), 'Protocolo - Maria x Banco X');
+  assert.equal(path.basename(pastaDoKit('Kit Maria x Banco Y...zip', 'C:/base')), 'Protocolo - Maria x Banco Y');
+  assert.match(pastaDoKit('Kit Maria x Banco.zip'), /Downloads[\\/]Protocolo - Maria x Banco$/);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-'));
   const g = await gravarKit(dir, [{ nome: '../fora.txt', dados: Buffer.from('a') }, { nome: 'dentro.pdf', dados: Buffer.from('b') }]);
   assert.deepEqual(g.sort(), ['dentro.pdf', 'fora.txt']);

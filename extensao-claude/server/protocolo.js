@@ -46,10 +46,16 @@ export function resumoDaMesa(lote, caseId) {
   };
 }
 
-/** Pasta do kit no computador: Documentos/Protocolos/<nome do kit>, sem caractere proibido no Windows. */
-export function pastaDoKit(nomeKit, base = path.join(os.homedir(), 'Documents', 'Protocolos')) {
-  const limpo = String(nomeKit || 'Kit').replace(/\.zip$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150) || 'Kit';
-  return path.join(base, limpo);
+/**
+ * Pasta do kit no computador: Downloads/Protocolo - <cliente> x <banco> (regra 12 do escritório,
+ * 11/12/2026), sem caractere proibido no Windows e sem ponto no fim (o Windows corta esse ponto;
+ * por isso o "S.A." do fim do nome do banco sai).
+ */
+export function pastaDoKit(nomeKit, base = path.join(os.homedir(), 'Downloads')) {
+  let limpo = String(nomeKit || 'Kit').replace(/\.zip$/i, '').replace(/^\s*Kit\s+/i, '');
+  limpo = limpo.replace(/[\s,]+S\.?\s*\/?\s*A\.?\s*$/i, '');
+  limpo = limpo.replace(/[<>:"/\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '').slice(0, 150).replace(/[.\s]+$/, '');
+  return path.join(base, `Protocolo - ${limpo || 'Kit'}`);
 }
 
 /** Grava os arquivos do kit na pasta; nenhum nome sai da pasta (nada de "..", nem caminho absoluto). */

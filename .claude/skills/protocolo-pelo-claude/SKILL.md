@@ -13,7 +13,7 @@ O gatilho não é uma frase fixa. Qualquer sinal de que a peça está pronta ou 
    - `POST /api/lote/:c/acao/:k/versao-final {texto}`, que gera a peça no papel timbrado;
    - `POST /api/lote/:c/padronizar`, com os nomes padrão;
    - `PATCH /api/cases/:k/production-stage {stage:'aguardando_protocolo'}`, só se a ação estiver antes dessa etapa;
-   - kit `GET /api/lote/:c/acao/:k/kit`. Na extensão do computador, a pasta é gravada em `Documentos\Protocolos\<cliente x réu>`. Pelo conector, o kit fica para baixar no CRM.
+   - kit `GET /api/lote/:c/acao/:k/kit`. Na extensão do computador, a pasta é gravada em `Downloads\Protocolo - <cliente> x <banco>`, nunca terminando com ponto (o "S.A." do fim sai; regra 12 do escritório). As 14 regras da ação bancária, inclusive a ordem do kit e o passo a passo do PJe, vêm de `crm_regras_acao_bancaria`. Pelo conector, o kit fica para baixar no CRM.
 2. **Diga à pessoa:** a pasta, os arquivos na ordem e o que falta. Depois peça o print do protocolo.
 3. **`crm_registrar_protocolo(cliente_id, caso_id, numero_processo, valor_causa?, comprovante)`.** Leia o número no print.
    - **Na extensão:** `comprovante` é o caminho do arquivo e vai para os documentos do caso.

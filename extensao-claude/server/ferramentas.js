@@ -8,6 +8,7 @@
  */
 import { readFile, stat } from 'node:fs/promises';
 import { prepararProtocolo, registrarProtocolo } from './protocolo.js';
+import { REGRAS_ACAO_BANCARIA } from './regrasAcaoBancaria.js';
 
 const PASTAS = ['contratos', 'procuracoes', 'documentos_pessoais', 'processos', 'financeiro', 'audiencias', 'nomeacao', 'certidao_audiencia', 'comprovante_atuacao', 'outros'];
 /** Nome do arquivo, com barra do Windows ou do Linux. */
@@ -38,11 +39,11 @@ const FERRAMENTAS_PROTOCOLO_LOCAL = [
   {
     nome: 'crm_preparar_protocolo',
     titulo: 'Preparar a pasta do protocolo',
-    descricao: `${DESC_PREPARAR} Neste computador, grava a pasta com os arquivos em Documentos\\Protocolos\\<cliente x réu> (ou na pasta indicada).`,
+    descricao: `${DESC_PREPARAR} Neste computador, grava a pasta com os arquivos em Downloads\\Protocolo - <cliente> x <banco> (ou na pasta indicada).`,
     parametros: {
       ...PARAM_ACAO,
       texto: { tipo: 'string', descricao: 'Texto completo da peça final, se ela foi escrita nesta conversa (uma linha por parágrafo; **negrito**). Sem ele, usa a versão final já guardada no CRM.', opcional: true, max: 2_000_000 },
-      pasta: { tipo: 'string', descricao: 'Pasta do computador onde gravar o kit. Padrão: Documentos\\Protocolos\\<cliente x réu>.', opcional: true },
+      pasta: { tipo: 'string', descricao: 'Pasta do computador onde gravar o kit. Padrão: Downloads\\Protocolo - <cliente> x <banco>.', opcional: true },
     },
     somenteLeitura: false,
     executar: (crm, a) => prepararProtocolo(crm, a, { pasta: a.pasta ? String(a.pasta) : null }),
@@ -125,6 +126,14 @@ export const FERRAMENTAS = [
     executar: (crm, a) => crm.get(`/casos/${encodeURIComponent(a.caso_id)}/dossie`, {
       trechos: a.trechos ? '1' : undefined, novo: a.novo ? '1' : undefined,
     }),
+  },
+  {
+    nome: 'crm_regras_acao_bancaria',
+    titulo: 'Regras do escritório para ação bancária',
+    descricao: 'Traz as regras do escritório para ação bancária (consignado, portabilidade, refinanciamento, RMC, RCC), da chegada dos documentos ao protocolo: dados do autor e do réu, Juizado Especial Cível, estrutura da peça, o que não entra, pedidos, formatação, citações verificadas, documentos do INSS, análise dos contratos, linguagem, kit, protocolo no PJe e o que fazer depois. Chame UMA vez por conversa, antes de analisar contratos, redigir, montar o kit ou protocolar uma ação bancária, e siga à risca. Na forma (estrutura, juízo, linguagem), as regras valem acima do modelo; os valores vêm sempre do dossiê.',
+    parametros: {},
+    somenteLeitura: true,
+    executar: async () => ({ regras: REGRAS_ACAO_BANCARIA }),
   },
   {
     nome: 'crm_rotas',

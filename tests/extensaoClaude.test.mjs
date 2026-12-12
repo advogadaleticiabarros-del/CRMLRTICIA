@@ -105,3 +105,21 @@ test('instruções: identificar o caso, não inventar, registrar sozinho e pedir
   assert.match(INSTRUCOES, /enviar mensagem a cliente/);
   assert.match(INSTRUCOES, /Nunca use confirmado = true por conta própria/);
 });
+
+// Regras do escritório para ação bancária (11/12/2026, texto da Jessica): o Claude busca antes de redigir.
+test('crm_regras_acao_bancaria: devolve as 14 regras sem chamar o CRM e as instruções mandam usar', async () => {
+  const { FERRAMENTAS_CONECTOR } = await import('../extensao-claude/server/ferramentas.js');
+  const { INSTRUCOES_CONECTOR } = await import('../extensao-claude/server/instrucoes.js');
+  for (const lista of [FERRAMENTAS, FERRAMENTAS_CONECTOR]) {
+    const f = lista.find((x) => x.nome === 'crm_regras_acao_bancaria');
+    assert.ok(f && f.somenteLeitura);
+    const crm = { get: async () => { throw new Error('não chama o CRM'); }, api: async () => { throw new Error('não chama o CRM'); } };
+    const r = await f.executar(crm, {});
+    for (let i = 1; i <= 14; i++) assert.match(r.regras, new RegExp(`^${i}\. `, 'm'), `falta a regra ${i}`);
+    assert.match(r.regras, /JUIZADO ESPECIAL CÍVEL/);
+    assert.match(r.regras, /17\.184\.037\/0001-10/);
+    assert.match(r.regras, /NÃO incluir a seção "DAS PROVAS"/);
+    assert.match(r.regras, /não reconhece/);
+  }
+  for (const txt of [INSTRUCOES, INSTRUCOES_CONECTOR]) assert.match(txt, /crm_regras_acao_bancaria/);
+});

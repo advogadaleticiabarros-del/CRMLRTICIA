@@ -40,3 +40,6 @@ O kit leva esses dois, porque batem com os números da peça. O dossiê devolve 
 
 ## Aprimorar
 Sempre que uma peça sair errada por falta de dado no dossiê, ponha o dado no `briefingDaPeca`, ou na ficha de fatos, com teste, em vez de mandar o Claude ler o PDF.
+
+## Regras do escritório (desde 11/12/2026)
+Antes de analisar contratos, redigir, montar o kit ou protocolar, o Claude chama `crm_regras_acao_bancaria`: 14 seções da Jessica (dados do autor e do réu, Juizado Especial Cível, estrutura da peça, o que não entra, pedidos subsidiários, formatação, citações verificadas, documentos do INSS, análise dos contratos, linguagem, kit, protocolo no PJe e o depois). O texto fica em `extensao-claude/server/regrasAcaoBancaria.js`: mudou uma regra, edite lá (vale para a extensão e o conector; a extensão pede `npm run pack` e versão nova). Na forma, as regras valem acima do modelo; os valores vêm do dossiê.
