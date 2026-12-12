@@ -1230,6 +1230,17 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   3. No Windows, as quedas do Wi-Fi ficam no log `Microsoft-Windows-WLAN-AutoConfig/Operational`, evento 8003.
   4. A última leitura boa do TJES fica em `mni_credenciais.ultimo_ok_em`.
 
+## Incidente: processo trabalhista com a cliente "ré" e temperatura invertida (12/12/2026)
+
+- **Sintoma:** no Termômetro, ação trabalhista ganha aparecia como **fria** ("Decisão contra nós — cliente é ré"), e ação que virou no recurso aparecia como perdida.
+- **Causa:**
+  1. Na conferência da OAB de 04/12, o lado da cliente foi lido da página do **recurso**. Quando a empresa recorre, ela aparece como "recorrente" (polo ativo) e o trabalhador como "recorrido". Dois processos ficaram com a cliente como ré: o 0000343-93.2025.5.17.0010 e a homologação de acordo 0001227-12.2026.5.17.0003.
+  2. A regra automática lê "improcedência" seguida de "provimento em parte" como derrota, mesmo quando quem recorreu foi a cliente e ela ganhou parte no recurso.
+- **Correção:** `polo_cliente` e `process_parties` corrigidos. Os 29 processos trabalhistas da OAB foram revisados pelo DJEN, com `temperatura_confianca = 'manual'` e a chance de êxito no motivo. A rotina `processos:classificar` agora mantém a revisão até sair decisão mais nova (`temperaturaComRevisao`). Backup: `/root/backups/oab-trt17-revisao-20261212.sql`.
+- **Como reconhecer e resolver:**
+  - Na Justiça do Trabalho, a cliente quase sempre é a **reclamante** (polo ativo). Se aparecer "cliente é ré", confira se não foi a empresa que recorreu.
+  - Para revisar a temperatura de um processo, siga a skill `consultar-oab-tribunal`.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1271,6 +1282,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 12/12/2026 | Claude | +1 incidente: trabalhista com a cliente "ré" (lado lido do recurso) e temperatura invertida; temperatura revisada pela equipe |
 | 10/12/2026 | Claude | Incidente: prazos falsos de "Cumprir / manifestar" (prazo de outra parte lido como nosso); regra corrigida e prazos ajustados |
 | 09/12/2026 | Claude | Incidente: CRM com tela vazia no navegador e no programa (Cache Storage do service worker corrompida; sw.js sem cópia do site) |
 | 09/12/2026 | Claude | Incidente: tela de login piscando (401 de fundo fazia logout; disco do computador cheio) |
