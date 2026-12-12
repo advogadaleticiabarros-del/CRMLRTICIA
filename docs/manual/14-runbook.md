@@ -16,6 +16,12 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: "DataJud HTTP 401" em todo processo, chave pública trocada pelo CNJ (09/12 a 12/12/2026)
+- **Sintoma:** "Sincronizar agora" mostra "DataJud HTTP 401", e o monitoramento grava `erro` / `DataJud HTTP 401` em `monitoring_logs` para **todos** os processos. Começou em 09/12/2026, às 21h; até a correção foram ~830 recusas e nenhuma consulta ao DataJud funcionou. Diferente do 429 (fila cheia), que falha só às vezes.
+- **Causa raiz:** o CNJ trocou a chave pública da API (publicada em https://datajud-wiki.cnj.jus.br/api-publica/acesso/). A chave antiga em `DATAJUD_API_KEY` no `.env` da VPS passou a ser recusada. Não houve mudança de código.
+- **Correção:** chave nova da página do CNJ testada com curl na VPS (resposta 200), trocada no `.env`, CRM reiniciado com `pm2 restart crm-juridico --update-env` e consulta real feita pelo próprio código (processo encontrado com andamentos). Backup do `.env` antigo em `/root/backups/env-antes-chave-datajud-20261212`.
+- **Como reconhecer e resolver de novo:** todos os `DataJud HTTP 401` a partir de um mesmo horário. Siga a skill `.claude/skills/trocar-chave-datajud/`. A página do CNJ recusa leitor automático: peça à pessoa para copiar a chave que vem depois de "APIKey".
+
 ## Incidente: leitura única não valia entre as ações de um cliente com ações protocoladas (11/12/2026)
 - **Sintoma:** duas ações do mesmo cliente, com os mesmos documentos, pagavam duas leituras pela IA. No teste do dossiê do Claude, a ação #137 viu 40 documentos e a #139 viu 32, e as duas saíram com `leituraReaproveitada: false`.
 - **Causa raiz:** `fontesDoCliente` (`src/services/esteiraPecaMysql.ts`) deixava fora as ações protocoladas ou concluídas, menos a de partida. Partindo de cada ação, o conjunto de documentos mudava, e a chave da leitura única (`chaveLeituraCliente`) também.
