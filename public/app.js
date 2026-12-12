@@ -7563,6 +7563,7 @@ async function finFluxoCaixa(c) {
   c.innerHTML = `
     <div class="toolbar">
       <select id="cf-months"><option value="12">12 meses</option><option value="24" selected>24 meses</option><option value="6">6 meses</option><option value="36">36 meses</option></select>
+      <select id="cf-escopo" aria-label="Qual caixa ver"><option value="empresa" selected>Só o escritório</option><option value="pessoal">Só pessoal / casa</option><option value="tudo">Tudo junto</option></select>
       <span class="spacer"></span>
       <button class="btn-gold" id="cf-new">+ Lançamento no fluxo</button>
     </div>
@@ -7606,7 +7607,8 @@ async function finFluxoCaixa(c) {
 
   const load = async () => {
     const months = $('#cf-months').value;
-    const d = await api(`/api/cashflow/monthly?from=${fromDefault}&months=${months}`);
+    const escopo = $('#cf-escopo').value;
+    const d = await api(`/api/cashflow/monthly?from=${fromDefault}&months=${months}&escopo=${escopo}`);
     const t = d.totais;
     $('#cf-kpis').innerHTML =
       kpi('Entradas previstas', money(t.entrada_previsto), 'money') +
@@ -7637,6 +7639,7 @@ async function finFluxoCaixa(c) {
       : '<div class="empty">Sem dados no período</div>';
   };
   $('#cf-months').onchange = load;
+  $('#cf-escopo').onchange = load;
   $('#cf-new').onclick = () => cashflowForm(load);
   await load();
 }

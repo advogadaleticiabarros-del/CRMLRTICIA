@@ -97,13 +97,20 @@ export async function onContractSigned(contractId: number, actorId: number, acto
 
   // Proposta vinculada (mesmo lead/cliente) com parcelamento definido
   const [props] = await db.query(
-    `SELECT honorarios FROM propostas
+    `SELECT id, honorarios FROM propostas
       WHERE (lead_id <=> ? OR client_id <=> ?) AND honorarios IS NOT NULL
       ORDER BY created_at DESC LIMIT 1`,
     [ct.lead_id ?? null, ct.client_id ?? null]
   ) as any;
   let parc: any = null;
+  // Proposta já aceita gera as parcelas dela (installments). Lançar de novo os
+  // honorários aqui contava o mesmo dinheiro duas vezes (auditoria 12/12/2026).
+  let jaLancadoNaProposta = false;
   if (props.length) {
+    const [[ja]] = await db.query('SELECT COUNT(*) AS n FROM installments WHERE proposta_id = ?', [props[0].id]) as any;
+    jaLancadoNaProposta = Number(ja?.n) > 0;
+  }
+  if (props.length && !jaLancadoNaProposta) {
     const h = typeof props[0].honorarios === 'string' ? JSON.parse(props[0].honorarios) : props[0].honorarios;
     if (h?.parcelamento && Number(h.parcelamento.total) > 0) parc = h.parcelamento;
   }
@@ -137,7 +144,7 @@ export async function onContractSigned(contractId: number, actorId: number, acto
     }
     totalLancado = total;
     parcelasGeradas = linhas.length;
-  } else {
+  } else if (!jaLancadoNaProposta) {
     const valor = Number(ct.value) || 0;
     if (valor > 0) {
       const venc = new Date(); venc.setDate(venc.getDate() + 30);
@@ -147,7 +154,14 @@ export async function onContractSigned(contractId: number, actorId: number, acto
         [ct.client_id, caseId, `Honorários contratuais — ${ct.title || ''}`, valor, dstr(venc), valor, actor]
       ) as any;
       receitaId = r.insertId;
+      // Sem parcela a receita não aparecia em nenhum total (todos somam parcelas).
+      await db.query(
+        `INSERT INTO parcelas (receita_id, numero, total_parcelas, valor, valor_final, status, data_vencimento)
+         VALUES (?, 1, 1, ?, ?, 'aberto', ?)`,
+        [receitaId, valor, valor, dstr(venc)]
+      );
       totalLancado = valor;
+      parcelasGeradas = 1;
     }
   }
 

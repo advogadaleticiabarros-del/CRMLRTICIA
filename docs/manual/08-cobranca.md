@@ -155,6 +155,42 @@ Pedido: "Não envie cobranças automáticas, quero receber lembretes de vencimen
 - **Desligado:** a régua automática de cobrança por e-mail (D-3, D0, D+3, D+7) e a cobrança automática pela fila de WhatsApp. A fila automática ignora qualquer item de contexto `cobranca`.
 - Código: `src/services/encargosContrato.ts` (`lerClausulaAtraso`, `calcularEncargos`, `escolherContrato`, `regraDoCliente`, `serieIpca`) e `src/services/vencimentosEscritorio.ts`; job `financeiro:vencimentos-escritorio`; testes em `tests/encargosContrato.test.mjs` e `tests/vencimentosEscritorio.test.mjs`.
 
+## O que conta no resultado: regra única do caixa (desde 12/12/2026)
+
+Pedido: "todo o meu financeiro está errado [...] observe de onde vem todas as entradas e faça da forma correta". Na auditoria, cada tela filtrava de um jeito e o mesmo dinheiro entrava duas vezes. Em agosto de 2026, a despesa da empresa aparecia como **R$ 23.450,01**; a real é **R$ 5.892,00**.
+
+**Onde nasce cada dinheiro (fonte da verdade):**
+
+| Dinheiro | Onde é lançado |
+|---|---|
+| Honorários de contrato | Receitas e parcelas (contrato assinado) |
+| Parcelas de proposta | `installments` (proposta aceita) |
+| Entrada e êxito da parceria, acordo, sucumbência, avulsos | Lançamentos (`financial_records`) |
+| RPV, precatório e alvará | Êxitos (`case_awards`) |
+| Dativo | Recebimentos do dativo (só quando sai na lista da Sefaz) |
+| Correspondente | Audiências de correspondente |
+| Contas da empresa e da casa | Contas a Pagar (`cashflow_entries`, separadas por empresa/pessoal) |
+| Repasse à parceira | Repasses |
+| Extrato do Nubank | **Só para conferir** o que já está lançado acima |
+
+**Regra do extrato** (`src/services/regrasCaixa.ts`, `caixaConta()`, usada em todas as telas):
+- transferência para a reserva (RDB) nunca conta: o dinheiro só muda de bolso;
+- crédito do extrato na empresa não conta, porque o recebimento já está lançado no CRM;
+- pagamento de fatura de cartão no extrato não conta, porque a fatura já é lançada em Contas a Pagar;
+- repasse ao cliente de acordo não conta: é dinheiro do cliente, que também não entra como receita;
+- o resto do extrato conta (gasto do dia a dia, estorno pessoal, correspondente contratado).
+
+**Também corrigido:**
+- **Fluxo de caixa:** ganhou a escolha "Só o escritório / Só pessoal / Tudo junto" (abre no escritório); não soma mais o honorário do acordo de novo, pois já vem dos lançamentos de cada vencimento; e tira cancelados do previsto.
+- **Rentabilidade por cliente/caso:** também não soma mais o acordo duas vezes.
+- **Inadimplência e "receita por área":** só contam o que é da empresa, e o dativo segue a regra da lista da Sefaz, igual à Visão geral.
+- **Lançamento com situação "vencido":** volta a entrar no total a receber e a pagar.
+- **Contrato assinado:** não lança de novo os honorários de uma proposta já aceita, que já gerou parcelas; e contrato sem parcelamento ganha 1 parcela. Antes, sem parcela, o valor não aparecia em nenhum total.
+
+**Parceria:** a Visão geral e o fechamento do mês mostram o valor cheio e descontam o repasse da parceira como saída; o A Receber mostra só a sua parte. As duas contas dão o mesmo saldo.
+
+Para auditar de novo: skill do projeto `auditar-financeiro`.
+
 ## FAQ
 
 **A despesa pessoal da família aparece no resultado do escritório?** Não deveria — o sistema guarda despesa pessoal/familiar separada por escopo, e o DRE do escritório filtra só `escopo='empresa'`.
@@ -172,6 +208,7 @@ Pedido: "Não envie cobranças automáticas, quero receber lembretes de vencimen
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 12/12/2026 | Claude | **Auditoria do financeiro:** regra única do caixa (`regrasCaixa.ts`) em todas as telas (reserva RDB, crédito de cliente, fatura de cartão e repasse ao cliente do extrato não contam); Fluxo de caixa com escolha escritório/pessoal/tudo, sem acordo em dobro e sem cancelados; rentabilidade sem acordo em dobro; inadimplência só da empresa; contrato não duplica proposta aceita |
 | 17/11/2026 | Claude | Encargos de atraso pela cláusula do contrato de cada cliente (multa, juros e IPCA pro rata die), no aviso, na cobrança e no portal; campos de multa/juros saem de Configurações |
 | 17/11/2026 | Claude | Vencimentos diários no WhatsApp do escritório (vencidas com multa 2% + juros 1% a.m. do dia); cobrança ao cliente só como rascunho para aprovar, recalculado todo dia; régua automática de e-mail e WhatsApp ao cliente desligada |
 | 16/11/2026 | Claude | Dativo só entra no A Receber quando sai na lista de pagamento da Sefaz: "disponível para recebimento", sem data, acumulado em qualquer mês até a baixa; card "Disponível para recebimento (dativo)"; valor arbitrado, senão o estimado. Antes entrava toda nomeação não paga, com o estimado |

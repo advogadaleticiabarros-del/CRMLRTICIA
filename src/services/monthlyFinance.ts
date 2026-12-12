@@ -1,4 +1,10 @@
 import { db } from '../config/database';
+import { caixaConta } from './regrasCaixa';
+
+const CONTA = caixaConta();
+// Dativo previsto só conta quando a demanda saiu na lista da Sefaz (16/11/2026),
+// igual à Visão geral (financeSummary).
+const DATIVO_NA_LISTA = `(dp.dative_case_id IS NULL OR EXISTS (SELECT 1 FROM dative_cases dc WHERE dc.id = dp.dative_case_id AND dc.status = 'a_receber'))`;
 
 /**
  * Fonte ÚNICA de verdade para "quanto entrou/vai entrar", usada por TODOS os
@@ -79,16 +85,16 @@ export async function getJanelaFluxoCaixa(deDias: number, ateDias: number): Prom
   const [[e]] = await db.query(`
     SELECT
       COALESCE((SELECT SUM(valor) FROM installments
-               WHERE status IN ('pendente','em_processamento')
+               WHERE status IN ('pendente','vencido','em_processamento')
                  AND due_date BETWEEN DATE_ADD(CURDATE(), INTERVAL ? DAY) AND DATE_ADD(CURDATE(), INTERVAL ? DAY)),0)
     + COALESCE((SELECT SUM(valor_final) FROM parcelas
                WHERE status IN ('aberto','atrasado','parcial')
                  AND data_vencimento BETWEEN DATE_ADD(CURDATE(), INTERVAL ? DAY) AND DATE_ADD(CURDATE(), INTERVAL ? DAY)),0)
     + COALESCE((SELECT SUM(valor) FROM financial_records
-               WHERE tipo='receita' AND status='pendente' AND escopo='empresa'
+               WHERE tipo='receita' AND status IN ('pendente','vencido') AND escopo='empresa'
                  AND due_date BETWEEN DATE_ADD(CURDATE(), INTERVAL ? DAY) AND DATE_ADD(CURDATE(), INTERVAL ? DAY)),0)
-    + COALESCE((SELECT SUM(value) FROM dative_payments
-               WHERE status='previsto'
+    + COALESCE((SELECT SUM(value) FROM dative_payments dp
+               WHERE status='previsto' AND ${DATIVO_NA_LISTA}
                  AND expected_date BETWEEN DATE_ADD(CURDATE(), INTERVAL ? DAY) AND DATE_ADD(CURDATE(), INTERVAL ? DAY)),0)
     + COALESCE((SELECT SUM(value) FROM correspondent_hearings
                WHERE status IN ('agendada','realizada','faturada')
@@ -97,10 +103,10 @@ export async function getJanelaFluxoCaixa(deDias: number, ateDias: number): Prom
                WHERE status='aguardando'
                  AND previsao_pagamento BETWEEN DATE_ADD(CURDATE(), INTERVAL ? DAY) AND DATE_ADD(CURDATE(), INTERVAL ? DAY)),0) AS entradas,
       COALESCE((SELECT SUM(valor) FROM financial_records
-               WHERE tipo='despesa' AND status='pendente' AND escopo='empresa'
+               WHERE tipo='despesa' AND status IN ('pendente','vencido') AND escopo='empresa'
                  AND due_date BETWEEN DATE_ADD(CURDATE(), INTERVAL ? DAY) AND DATE_ADD(CURDATE(), INTERVAL ? DAY)),0)
     + COALESCE((SELECT SUM(amount) FROM cashflow_entries
-               WHERE type='saida' AND status='previsto' AND escopo='empresa'
+               WHERE type='saida' AND status='previsto' AND escopo='empresa' AND ${CONTA}
                  AND due_date BETWEEN DATE_ADD(CURDATE(), INTERVAL ? DAY) AND DATE_ADD(CURDATE(), INTERVAL ? DAY)),0)
     + COALESCE((SELECT SUM(valor) FROM repasses
                WHERE status IN ('pendente','processando')
@@ -132,11 +138,11 @@ export async function getDespesasDoMes(month: string): Promise<DespesasMes> {
   const one = async (sql: string, params: any[] = []) => { const [[r]] = await db.query(sql, params) as any; return r; };
 
   const frPagas = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM financial_records WHERE tipo='despesa' AND status='pago' AND escopo='empresa' AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?`, [month]);
-  const cfPagas = await one(`SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?`, [month]);
+  const cfPagas = await one(`SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND ${CONTA} AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?`, [month]);
   const repassesPagos = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM repasses WHERE status='repassado' AND DATE_FORMAT(data_repasse,'%Y-%m') = ?`, [month]);
 
-  const frAPagar = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM financial_records WHERE tipo='despesa' AND status='pendente' AND escopo='empresa' AND DATE_FORMAT(due_date,'%Y-%m') = ?`, [month]);
-  const cfAPagar = await one(`SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='previsto' AND escopo='empresa' AND DATE_FORMAT(due_date,'%Y-%m') = ?`, [month]);
+  const frAPagar = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM financial_records WHERE tipo='despesa' AND status IN ('pendente','vencido') AND escopo='empresa' AND DATE_FORMAT(due_date,'%Y-%m') = ?`, [month]);
+  const cfAPagar = await one(`SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='previsto' AND escopo='empresa' AND ${CONTA} AND DATE_FORMAT(due_date,'%Y-%m') = ?`, [month]);
   const repassesAPagar = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM repasses WHERE status IN ('pendente','processando') AND DATE_FORMAT(data_vencimento,'%Y-%m') = ?`, [month]);
 
   const [porCat] = await db.query(`
@@ -145,7 +151,7 @@ export async function getDespesasDoMes(month: string): Promise<DespesasMes> {
         FROM financial_records WHERE tipo='despesa' AND status='pago' AND escopo='empresa' AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?
       UNION ALL
       SELECT COALESCE(cost_center, category) AS categoria, amount AS total
-        FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?
+        FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND ${CONTA} AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?
     ) t GROUP BY categoria ORDER BY total DESC`, [month, month]) as any;
 
   const pagas = round2(N(frPagas.v) + N(cfPagas.v));
@@ -153,8 +159,8 @@ export async function getDespesasDoMes(month: string): Promise<DespesasMes> {
 
   const [[venc]] = await db.query(`
     SELECT
-      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='despesa' AND status='pendente' AND escopo='empresa' AND due_date < CURDATE()),0)
-    + COALESCE((SELECT SUM(amount) FROM cashflow_entries WHERE type='saida' AND status='previsto' AND escopo='empresa' AND due_date < CURDATE()),0) AS v
+      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='despesa' AND status IN ('pendente','vencido') AND escopo='empresa' AND due_date < CURDATE()),0)
+    + COALESCE((SELECT SUM(amount) FROM cashflow_entries WHERE type='saida' AND status='previsto' AND escopo='empresa' AND ${CONTA} AND due_date < CURDATE()),0) AS v
   `) as any;
 
   return {
@@ -174,8 +180,8 @@ export async function getReceitasAReceberHoje(): Promise<number> {
 /** Tudo que está A PAGAR agora (não depende do mês — foto de hoje). */
 export async function getDespesasAPagarHoje(): Promise<number> {
   const one = async (sql: string) => { const [[r]] = await db.query(sql) as any; return N(r.v); };
-  const fr = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM financial_records WHERE tipo='despesa' AND status='pendente' AND escopo='empresa'`);
-  const cf = await one(`SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='previsto' AND escopo='empresa'`);
+  const fr = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM financial_records WHERE tipo='despesa' AND status IN ('pendente','vencido') AND escopo='empresa'`);
+  const cf = await one(`SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='previsto' AND escopo='empresa' AND ${CONTA}`);
   const rep = await one(`SELECT COALESCE(SUM(valor),0) AS v FROM repasses WHERE status IN ('pendente','processando')`);
   return round2(fr + cf + rep);
 }
@@ -192,23 +198,23 @@ export interface Inadimplencia { ate_30: number; de_31_60: number; mais_60: numb
 export async function getInadimplencia(): Promise<Inadimplencia> {
   const [[r]] = await db.query(`
     SELECT
-      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='receita' AND status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 1 AND 30),0)
+      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='receita' AND escopo='empresa' AND status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 1 AND 30),0)
     + COALESCE((SELECT SUM(valor) FROM installments WHERE status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 1 AND 30),0)
     + COALESCE((SELECT SUM(valor_final) FROM parcelas WHERE status IN ('aberto','atrasado','parcial') AND data_vencimento < CURDATE() AND DATEDIFF(CURDATE(),data_vencimento) BETWEEN 1 AND 30),0)
     + COALESCE((SELECT SUM(value) FROM correspondent_hearings WHERE status IN ('realizada','faturada') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 1 AND 30),0)
-    + COALESCE((SELECT SUM(value) FROM dative_payments WHERE status='previsto' AND expected_date < CURDATE() AND DATEDIFF(CURDATE(),expected_date) BETWEEN 1 AND 30),0)
+    + COALESCE((SELECT SUM(value) FROM dative_payments dp WHERE status='previsto' AND ${DATIVO_NA_LISTA} AND expected_date < CURDATE() AND DATEDIFF(CURDATE(),expected_date) BETWEEN 1 AND 30),0)
     + COALESCE((SELECT SUM(valor_escritorio) FROM case_awards WHERE status='aguardando' AND previsao_pagamento < CURDATE() AND DATEDIFF(CURDATE(),previsao_pagamento) BETWEEN 1 AND 30),0) AS ate_30,
-      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='receita' AND status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 31 AND 60),0)
+      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='receita' AND escopo='empresa' AND status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 31 AND 60),0)
     + COALESCE((SELECT SUM(valor) FROM installments WHERE status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 31 AND 60),0)
     + COALESCE((SELECT SUM(valor_final) FROM parcelas WHERE status IN ('aberto','atrasado','parcial') AND data_vencimento < CURDATE() AND DATEDIFF(CURDATE(),data_vencimento) BETWEEN 31 AND 60),0)
     + COALESCE((SELECT SUM(value) FROM correspondent_hearings WHERE status IN ('realizada','faturada') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) BETWEEN 31 AND 60),0)
-    + COALESCE((SELECT SUM(value) FROM dative_payments WHERE status='previsto' AND expected_date < CURDATE() AND DATEDIFF(CURDATE(),expected_date) BETWEEN 31 AND 60),0)
+    + COALESCE((SELECT SUM(value) FROM dative_payments dp WHERE status='previsto' AND ${DATIVO_NA_LISTA} AND expected_date < CURDATE() AND DATEDIFF(CURDATE(),expected_date) BETWEEN 31 AND 60),0)
     + COALESCE((SELECT SUM(valor_escritorio) FROM case_awards WHERE status='aguardando' AND previsao_pagamento < CURDATE() AND DATEDIFF(CURDATE(),previsao_pagamento) BETWEEN 31 AND 60),0) AS de_31_60,
-      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='receita' AND status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) > 60),0)
+      COALESCE((SELECT SUM(valor) FROM financial_records WHERE tipo='receita' AND escopo='empresa' AND status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) > 60),0)
     + COALESCE((SELECT SUM(valor) FROM installments WHERE status IN ('pendente','vencido') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) > 60),0)
     + COALESCE((SELECT SUM(valor_final) FROM parcelas WHERE status IN ('aberto','atrasado','parcial') AND data_vencimento < CURDATE() AND DATEDIFF(CURDATE(),data_vencimento) > 60),0)
     + COALESCE((SELECT SUM(value) FROM correspondent_hearings WHERE status IN ('realizada','faturada') AND due_date < CURDATE() AND DATEDIFF(CURDATE(),due_date) > 60),0)
-    + COALESCE((SELECT SUM(value) FROM dative_payments WHERE status='previsto' AND expected_date < CURDATE() AND DATEDIFF(CURDATE(),expected_date) > 60),0)
+    + COALESCE((SELECT SUM(value) FROM dative_payments dp WHERE status='previsto' AND ${DATIVO_NA_LISTA} AND expected_date < CURDATE() AND DATEDIFF(CURDATE(),expected_date) > 60),0)
     + COALESCE((SELECT SUM(valor_escritorio) FROM case_awards WHERE status='aguardando' AND previsao_pagamento < CURDATE() AND DATEDIFF(CURDATE(),previsao_pagamento) > 60),0) AS mais_60
   `) as any;
   const ate_30 = round2(N(r.ate_30)), de_31_60 = round2(N(r.de_31_60)), mais_60 = round2(N(r.mais_60));

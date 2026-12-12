@@ -1,4 +1,11 @@
 import { db } from '../config/database';
+import { caixaConta } from './regrasCaixa';
+
+/** Visão do fluxo: só o escritório, só a casa (pessoal) ou tudo junto. */
+export type EscopoFluxo = 'empresa' | 'pessoal' | 'tudo';
+export function normalizarEscopo(v: unknown): EscopoFluxo {
+  return v === 'empresa' || v === 'pessoal' ? v : 'tudo';
+}
 
 /**
  * Fluxo de Caixa consolidado (híbrido): soma os lançamentos manuais
@@ -41,20 +48,29 @@ function monthList(fromYM: string, months: number): string[] {
 interface SourceCfg {
   cat: string; type: 'entrada' | 'saida'; table: string; amount: string;
   dueCol: string; paidCol: string; realizedCond: string; extraWhere?: string;
+  /** Condição que tira cancelados/estornados do PREVISTO (auditoria 12/12/2026). */
+  ativo: string;
+  /** Fonte só do escritório (sem coluna escopo): fica fora da visão "pessoal". */
+  soEmpresa?: boolean;
+  /** Tabela com coluna escopo (empresa/pessoal). */
+  temEscopo?: boolean;
 }
 
+const DATIVO_NA_LISTA = "(dative_case_id IS NULL OR status='recebido' OR EXISTS (SELECT 1 FROM dative_cases dc WHERE dc.id = dative_payments.dative_case_id AND dc.status = 'a_receber'))";
+
 const SOURCES: SourceCfg[] = [
-  { cat: 'lanc_receita',      type: 'entrada', table: 'financial_records', amount: 'valor',       dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='pago'",       extraWhere: "tipo='receita'" },
-  { cat: 'honorario_inicial', type: 'entrada', table: 'installments',      amount: 'valor',       dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='pago'" },
-  { cat: 'honorario_parcela', type: 'entrada', table: 'parcelas',          amount: 'valor_final', dueCol: 'data_vencimento', paidCol: 'data_pagamento', realizedCond: "status='pago'" },
-  { cat: 'dativo',            type: 'entrada', table: 'dative_payments',   amount: 'value',       dueCol: 'expected_date',   paidCol: 'received_date', realizedCond: "status='recebido'" },
-  { cat: 'correspondente',    type: 'entrada', table: 'correspondent_hearings', amount: 'value',  dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='paga'" },
-  { cat: 'exito',             type: 'entrada', table: 'case_awards',       amount: 'valor_escritorio', dueCol: 'previsao_pagamento', paidCol: 'data_recebimento', realizedCond: "status='recebido'", extraWhere: "status <> 'cancelado'" },
-  { cat: 'lanc_despesa',      type: 'saida',   table: 'financial_records', amount: 'valor',       dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='pago'",       extraWhere: "tipo='despesa'" },
-  { cat: 'repasse',           type: 'saida',   table: 'repasses',          amount: 'valor',       dueCol: 'data_vencimento', paidCol: 'data_repasse',  realizedCond: "status='repassado'" },
+  { cat: 'lanc_receita',      type: 'entrada', table: 'financial_records', amount: 'valor',       dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='pago'",       extraWhere: "tipo='receita'", ativo: "status <> 'cancelado'", temEscopo: true },
+  { cat: 'honorario_inicial', type: 'entrada', table: 'installments',      amount: 'valor',       dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='pago'", ativo: "status NOT IN ('cancelado','estornado')", soEmpresa: true },
+  { cat: 'honorario_parcela', type: 'entrada', table: 'parcelas',          amount: 'valor_final', dueCol: 'data_vencimento', paidCol: 'data_pagamento', realizedCond: "status='pago'", ativo: "status <> 'cancelado'", soEmpresa: true },
+  { cat: 'dativo',            type: 'entrada', table: 'dative_payments',   amount: 'value',       dueCol: 'expected_date',   paidCol: 'received_date', realizedCond: "status='recebido'", ativo: `status <> 'cancelado' AND ${DATIVO_NA_LISTA}`, soEmpresa: true },
+  { cat: 'correspondente',    type: 'entrada', table: 'correspondent_hearings', amount: 'value',  dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='paga'", ativo: "status <> 'cancelada'", soEmpresa: true },
+  { cat: 'exito',             type: 'entrada', table: 'case_awards',       amount: 'valor_escritorio', dueCol: 'previsao_pagamento', paidCol: 'data_recebimento', realizedCond: "status='recebido'", extraWhere: "status <> 'cancelado'", ativo: "status <> 'cancelado'", soEmpresa: true },
+  { cat: 'lanc_despesa',      type: 'saida',   table: 'financial_records', amount: 'valor',       dueCol: 'due_date',        paidCol: 'paid_at',       realizedCond: "status='pago'",       extraWhere: "tipo='despesa'", ativo: "status <> 'cancelado'", temEscopo: true },
+  { cat: 'repasse',           type: 'saida',   table: 'repasses',          amount: 'valor',       dueCol: 'data_vencimento', paidCol: 'data_repasse',  realizedCond: "status='repassado'", ativo: "status <> 'cancelado'", soEmpresa: true },
 ];
 
-export async function getMonthlyCashflow(fromYM: string, months: number) {
+export async function getMonthlyCashflow(fromYM: string, months: number, escopoIn: EscopoFluxo = 'tudo') {
+  const escopo = normalizarEscopo(escopoIn);
   const [fy, fm] = fromYM.split('-').map(Number);
   const start = `${fy}-${String(fm).padStart(2, '0')}-01`;
   const endD = new Date(fy, fm - 1 + months, 1);
@@ -77,12 +93,14 @@ export async function getMonthlyCashflow(fromYM: string, months: number) {
   const run = async (sql: string, params: any[]) => { const [r] = await db.query(sql, params) as any; return r as { mes: string; total: number }[]; };
 
   for (const s of SOURCES) {
+    if (escopo === 'pessoal' && s.soEmpresa) continue;
     const field = s.type === 'entrada' ? 'entrada' : 'saida';
-    const extra = s.extraWhere ? ` AND ${s.extraWhere}` : '';
+    const filtroEscopo = s.temEscopo && escopo !== 'tudo' ? ` AND escopo = '${escopo}'` : '';
+    const extra = (s.extraWhere ? ` AND ${s.extraWhere}` : '') + filtroEscopo;
     // Previsto (por vencimento)
     for (const r of await run(
       `SELECT DATE_FORMAT(${s.dueCol},'%Y-%m') mes, SUM(${s.amount}) total FROM ${s.table}
-       WHERE ${s.dueCol} >= ? AND ${s.dueCol} < ?${extra} GROUP BY mes`, [start, end])) {
+       WHERE ${s.dueCol} >= ? AND ${s.dueCol} < ? AND ${s.ativo}${extra} GROUP BY mes`, [start, end])) {
       addBucket(r.mes, `${field}_previsto` as keyof MonthBucket, r.total); addCat(s.cat, s.type, r.total, 0);
     }
     // Realizado (por pagamento)
@@ -93,29 +111,25 @@ export async function getMonthlyCashflow(fromYM: string, months: number) {
     }
   }
 
-  // Acordos (honorário do acordo, por 1º vencimento)
-  for (const r of await run(
-    `SELECT DATE_FORMAT(first_due_date,'%Y-%m') mes, SUM(honorarium_value) total FROM agreements
-     WHERE first_due_date >= ? AND first_due_date < ? GROUP BY mes`, [start, end])) {
-    addBucket(r.mes, 'entrada_previsto', r.total); addCat('acordo', 'entrada', r.total, 0);
-  }
-  for (const r of await run(
-    `SELECT DATE_FORMAT(first_due_date,'%Y-%m') mes, SUM(honorarium_value) total FROM agreements
-     WHERE status='Quitado' AND first_due_date >= ? AND first_due_date < ? GROUP BY mes`, [start, end])) {
-    addBucket(r.mes, 'entrada_realizado', r.total); addCat('acordo', 'entrada', 0, r.total);
-  }
+  // Acordos: NÃO somar agreements.honorarium_value aqui. Os honorários do
+  // acordo já viram lançamentos (financial_records com agreement_id, um por
+  // vencimento) e entram acima em "lanc_receita" — somar de novo contava o
+  // acordo em dobro (auditoria 12/12/2026).
 
-  // Lançamentos manuais do fluxo de caixa (por categoria/tipo)
+  // Lançamentos manuais e do extrato (por categoria/tipo), com a regra única
+  // de regrasCaixa: sem reserva RDB e sem o que o extrato só repete do CRM.
+  const CONTA = caixaConta();
+  const escCf = escopo === 'tudo' ? '' : ` AND escopo = '${escopo}'`;
   // is_transferencia_interna=0: exclui RDB e outras transferências internas
   // importadas do Extrato Consolidado — elas só trocam de bolso dentro da
   // própria conta e não são entrada/saída real (ver migration 126).
   const [cfPrev] = await db.query(
     `SELECT DATE_FORMAT(due_date,'%Y-%m') mes, type, category, SUM(amount) total FROM cashflow_entries
-     WHERE due_date >= ? AND due_date < ? AND is_transferencia_interna = 0 GROUP BY mes, type, category`, [start, end]) as any;
+     WHERE due_date >= ? AND due_date < ? AND ${CONTA}${escCf} GROUP BY mes, type, category`, [start, end]) as any;
   for (const r of cfPrev) { addBucket(r.mes, `${r.type}_previsto` as keyof MonthBucket, r.total); addCat(r.category, r.type, r.total, 0); }
   const [cfReal] = await db.query(
     `SELECT DATE_FORMAT(COALESCE(paid_at,due_date),'%Y-%m') mes, type, category, SUM(amount) total FROM cashflow_entries
-     WHERE status='realizado' AND COALESCE(paid_at,due_date) >= ? AND COALESCE(paid_at,due_date) < ? AND is_transferencia_interna = 0 GROUP BY mes, type, category`, [start, end]) as any;
+     WHERE status='realizado' AND COALESCE(paid_at,due_date) >= ? AND COALESCE(paid_at,due_date) < ? AND ${CONTA}${escCf} GROUP BY mes, type, category`, [start, end]) as any;
   for (const r of cfReal) { addBucket(r.mes, `${r.type}_realizado` as keyof MonthBucket, r.total); addCat(r.category, r.type, 0, r.total); }
 
   // Monta a série mensal com saldo e acumulado
@@ -141,7 +155,7 @@ export async function getMonthlyCashflow(fromYM: string, months: number) {
   }), { entrada_previsto: 0, entrada_realizado: 0, saida_previsto: 0, saida_realizado: 0 });
 
   return {
-    from: fromYM, months,
+    from: fromYM, months, escopo,
     meses,
     categorias: Object.values(cats).map((c) => ({ ...c, previsto: round2(c.previsto), realizado: round2(c.realizado) }))
       .sort((a, b) => b.previsto - a.previsto),

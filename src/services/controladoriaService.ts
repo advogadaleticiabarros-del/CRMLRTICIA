@@ -1,4 +1,9 @@
 import { db } from '../config/database';
+import { caixaConta } from './regrasCaixa';
+
+// Acordo: os honorários já viram lançamentos (financial_records com agreement_id),
+// por isso agreements.honorarium_value NÃO é somado aqui (contava em dobro).
+const CONTA = caixaConta();
 
 /**
  * Controladoria — rentabilidade (receita − custo) por cliente e por processo,
@@ -26,15 +31,14 @@ export async function rentabilidadeClientes() {
   const acc: Acc = {};
 
   // Receitas realizadas por cliente
-  for (const r of await grouped(`SELECT client_id k, SUM(valor) total FROM financial_records WHERE tipo='receita' AND status='pago' AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'receita', r.total);
+  for (const r of await grouped(`SELECT client_id k, SUM(valor) total FROM financial_records WHERE tipo='receita' AND status='pago' AND escopo='empresa' AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'receita', r.total);
   for (const r of await grouped(`SELECT r.client_id k, SUM(p.valor_final) total FROM parcelas p JOIN receitas r ON r.id=p.receita_id WHERE p.status='pago' GROUP BY r.client_id`)) add(acc, r.k, 'receita', r.total);
   for (const r of await grouped(`SELECT client_id k, SUM(valor) total FROM installments WHERE status='pago' AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'receita', r.total);
-  for (const r of await grouped(`SELECT client_id k, SUM(amount) total FROM cashflow_entries WHERE type='entrada' AND status='realizado' AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'receita', r.total);
-  for (const r of await grouped(`SELECT client_id k, SUM(honorarium_value) total FROM agreements WHERE status='Quitado' GROUP BY client_id`)) add(acc, r.k, 'receita', r.total);
+  for (const r of await grouped(`SELECT client_id k, SUM(amount) total FROM cashflow_entries WHERE type='entrada' AND status='realizado' AND ${CONTA} AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'receita', r.total);
 
   // Custos realizados por cliente
-  for (const r of await grouped(`SELECT client_id k, SUM(valor) total FROM financial_records WHERE tipo='despesa' AND status='pago' AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'custo', r.total);
-  for (const r of await grouped(`SELECT client_id k, SUM(amount) total FROM cashflow_entries WHERE type='saida' AND status='realizado' AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'custo', r.total);
+  for (const r of await grouped(`SELECT client_id k, SUM(valor) total FROM financial_records WHERE tipo='despesa' AND status='pago' AND escopo='empresa' AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'custo', r.total);
+  for (const r of await grouped(`SELECT client_id k, SUM(amount) total FROM cashflow_entries WHERE type='saida' AND status='realizado' AND ${CONTA} AND client_id IS NOT NULL GROUP BY client_id`)) add(acc, r.k, 'custo', r.total);
   for (const r of await grouped(`SELECT c.client_id k, SUM(rp.valor) total FROM repasses rp JOIN cases c ON c.id=rp.case_id WHERE rp.status='repassado' GROUP BY c.client_id`)) add(acc, r.k, 'custo', r.total);
 
   const ids = Object.keys(acc);
@@ -56,14 +60,13 @@ export async function rentabilidadeClientes() {
 // ── Rentabilidade por PROCESSO (caso) ───────────────────────────────────────
 export async function rentabilidadeProcessos() {
   const acc: Acc = {};
-  for (const r of await grouped(`SELECT case_id k, SUM(valor) total FROM financial_records WHERE tipo='receita' AND status='pago' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'receita', r.total);
+  for (const r of await grouped(`SELECT case_id k, SUM(valor) total FROM financial_records WHERE tipo='receita' AND status='pago' AND escopo='empresa' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'receita', r.total);
   for (const r of await grouped(`SELECT r.case_id k, SUM(p.valor_final) total FROM parcelas p JOIN receitas r ON r.id=p.receita_id WHERE p.status='pago' AND r.case_id IS NOT NULL GROUP BY r.case_id`)) add(acc, r.k, 'receita', r.total);
   for (const r of await grouped(`SELECT case_id k, SUM(valor) total FROM installments WHERE status='pago' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'receita', r.total);
-  for (const r of await grouped(`SELECT case_id k, SUM(amount) total FROM cashflow_entries WHERE type='entrada' AND status='realizado' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'receita', r.total);
-  for (const r of await grouped(`SELECT case_id k, SUM(honorarium_value) total FROM agreements WHERE status='Quitado' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'receita', r.total);
+  for (const r of await grouped(`SELECT case_id k, SUM(amount) total FROM cashflow_entries WHERE type='entrada' AND status='realizado' AND ${CONTA} AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'receita', r.total);
 
-  for (const r of await grouped(`SELECT case_id k, SUM(valor) total FROM financial_records WHERE tipo='despesa' AND status='pago' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'custo', r.total);
-  for (const r of await grouped(`SELECT case_id k, SUM(amount) total FROM cashflow_entries WHERE type='saida' AND status='realizado' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'custo', r.total);
+  for (const r of await grouped(`SELECT case_id k, SUM(valor) total FROM financial_records WHERE tipo='despesa' AND status='pago' AND escopo='empresa' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'custo', r.total);
+  for (const r of await grouped(`SELECT case_id k, SUM(amount) total FROM cashflow_entries WHERE type='saida' AND status='realizado' AND ${CONTA} AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'custo', r.total);
   for (const r of await grouped(`SELECT case_id k, SUM(valor) total FROM repasses WHERE status='repassado' AND case_id IS NOT NULL GROUP BY case_id`)) add(acc, r.k, 'custo', r.total);
 
   const ids = Object.keys(acc);
@@ -90,10 +93,10 @@ export async function centroCusto() {
     if (!map[k]) map[k] = { centro: k, receita: 0, despesa: 0 };
     map[k][field] += Number(val) || 0;
   };
-  for (const r of await grouped(`SELECT cost_center k, SUM(valor) total FROM financial_records WHERE tipo='receita' AND status='pago' GROUP BY cost_center`) as any) put(r.k, 'receita', r.total);
-  for (const r of await grouped(`SELECT cost_center k, SUM(valor) total FROM financial_records WHERE tipo='despesa' AND status='pago' GROUP BY cost_center`) as any) put(r.k, 'despesa', r.total);
-  for (const r of await grouped(`SELECT cost_center k, SUM(amount) total FROM cashflow_entries WHERE type='entrada' AND status='realizado' GROUP BY cost_center`) as any) put(r.k, 'receita', r.total);
-  for (const r of await grouped(`SELECT cost_center k, SUM(amount) total FROM cashflow_entries WHERE type='saida' AND status='realizado' GROUP BY cost_center`) as any) put(r.k, 'despesa', r.total);
+  for (const r of await grouped(`SELECT cost_center k, SUM(valor) total FROM financial_records WHERE tipo='receita' AND status='pago' AND escopo='empresa' GROUP BY cost_center`) as any) put(r.k, 'receita', r.total);
+  for (const r of await grouped(`SELECT cost_center k, SUM(valor) total FROM financial_records WHERE tipo='despesa' AND status='pago' AND escopo='empresa' GROUP BY cost_center`) as any) put(r.k, 'despesa', r.total);
+  for (const r of await grouped(`SELECT cost_center k, SUM(amount) total FROM cashflow_entries WHERE type='entrada' AND status='realizado' AND ${CONTA} GROUP BY cost_center`) as any) put(r.k, 'receita', r.total);
+  for (const r of await grouped(`SELECT cost_center k, SUM(amount) total FROM cashflow_entries WHERE type='saida' AND status='realizado' AND ${CONTA} GROUP BY cost_center`) as any) put(r.k, 'despesa', r.total);
 
   return Object.values(map).map((c) => ({ ...c, receita: round2(c.receita), despesa: round2(c.despesa), saldo: round2(c.receita - c.despesa) }))
     .sort((a, b) => b.saldo - a.saldo);

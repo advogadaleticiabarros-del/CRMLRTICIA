@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import { caixaConta } from './regrasCaixa';
 
 /**
  * Resumo financeiro CONSOLIDADO — todas as frentes de trabalho num só número.
@@ -37,10 +38,10 @@ export async function getFinanceSummary() {
   const ehParceria = "(c.partner_id IS NOT NULL OR (fr.case_id IS NULL AND fr.description LIKE 'Entrada parceria%'))";
   const recFR = await one(`
     SELECT
-      COALESCE(SUM(CASE WHEN fr.status='pendente' AND NOT ${ehParceria} THEN fr.valor END),0) AS prop_prev,
+      COALESCE(SUM(CASE WHEN fr.status IN ('pendente','vencido') AND NOT ${ehParceria} THEN fr.valor END),0) AS prop_prev,
       COALESCE(SUM(CASE WHEN fr.status='pago'     AND NOT ${ehParceria} THEN fr.valor END),0) AS prop_real,
       COALESCE(SUM(CASE WHEN fr.status IN ('pendente','vencido') AND fr.due_date < CURDATE() AND NOT ${ehParceria} THEN fr.valor END),0) AS prop_venc,
-      COALESCE(SUM(CASE WHEN fr.status='pendente' AND ${ehParceria} THEN fr.valor END),0) AS parc_prev,
+      COALESCE(SUM(CASE WHEN fr.status IN ('pendente','vencido') AND ${ehParceria} THEN fr.valor END),0) AS parc_prev,
       COALESCE(SUM(CASE WHEN fr.status='pago'     AND ${ehParceria} THEN fr.valor END),0) AS parc_real,
       COALESCE(SUM(CASE WHEN fr.status IN ('pendente','vencido') AND fr.due_date < CURDATE() AND ${ehParceria} THEN fr.valor END),0) AS parc_venc
     FROM financial_records fr
@@ -49,7 +50,7 @@ export async function getFinanceSummary() {
 
   const inst = await one(`
     SELECT
-      COALESCE(SUM(CASE WHEN status IN ('pendente','em_processamento') THEN valor END),0) AS prev,
+      COALESCE(SUM(CASE WHEN status IN ('pendente','vencido','em_processamento') THEN valor END),0) AS prev,
       COALESCE(SUM(CASE WHEN status='pago' THEN valor END),0) AS realz,
       COALESCE(SUM(CASE WHEN status IN ('pendente','vencido') AND due_date < CURDATE() THEN valor END),0) AS venc
     FROM installments`);
@@ -105,14 +106,14 @@ export async function getFinanceSummary() {
   // pessoal) — sem o filtro, contas pessoais vazam pro financeiro do escritório.
   const despFR = await one(`
     SELECT
-      COALESCE(SUM(CASE WHEN status='pendente' THEN valor END),0) AS prev,
+      COALESCE(SUM(CASE WHEN status IN ('pendente','vencido') THEN valor END),0) AS prev,
       COALESCE(SUM(CASE WHEN status='pago' THEN valor END),0) AS realz
     FROM financial_records WHERE tipo='despesa' AND escopo='empresa'`);
   const despCF = await one(`
     SELECT
       COALESCE(SUM(CASE WHEN status='previsto' THEN amount END),0) AS prev,
       COALESCE(SUM(CASE WHEN status='realizado' THEN amount END),0) AS realz
-    FROM cashflow_entries WHERE type='saida' AND escopo='empresa'`);
+    FROM cashflow_entries WHERE type='saida' AND escopo='empresa' AND ${caixaConta()}`);
   const desp = { prev: N(despFR.prev) + N(despCF.prev), realz: N(despFR.realz) + N(despCF.realz) };
 
   const repasses = await one(`

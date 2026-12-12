@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { db } from '../config/database';
-import { getMonthlyCashflow, CATEGORY_PT } from '../services/cashflowService';
+import { getMonthlyCashflow, CATEGORY_PT, normalizarEscopo } from '../services/cashflowService';
+import { caixaConta } from '../services/regrasCaixa';
 
 const router = Router();
 
@@ -18,7 +19,7 @@ router.get('/monthly', async (req: Request, res: Response) => {
   const now = new Date();
   const from = (req.query.from as string) || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const months = Math.min(36, Math.max(1, parseInt(req.query.months as string) || 24));
-  const data = await getMonthlyCashflow(from, months);
+  const data = await getMonthlyCashflow(from, months, normalizarEscopo(req.query.escopo));
   res.json(data);
 });
 
@@ -68,7 +69,10 @@ router.get('/', async (req: Request, res: Response) => {
   // importadas do Extrato Consolidado não são entrada/saída real — elas
   // têm tela própria (aba Extrato Consolidado, bloco "Reserva RDB"); aqui
   // (A Receber, Contas a Pagar) só o dinheiro que de fato entrou/saiu.
-  const where: string[] = ['is_transferencia_interna = 0'];
+  // Regra única (regrasCaixa): também fica fora o que o extrato só repete do
+  // CRM (crédito de cliente, fatura de cartão, repasse ao cliente) — continua
+  // visível na aba Extrato Consolidado.
+  const where: string[] = [caixaConta()];
   const params: any[] = [];
   if (type && TYPES.includes(type)) { where.push('type = ?'); params.push(type); }
   if (from) { where.push('due_date >= ?'); params.push(from); }

@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../config/database';
+import { caixaConta } from '../services/regrasCaixa';
 import { getReceitasRecebidasNoMes, getReceitasRecebidasNoAno, getJanelaFluxoCaixa, getInadimplencia, getDespesasDoMes, getReceitasAReceberHoje, getDespesasAPagarHoje } from '../services/monthlyFinance';
 
 const router = Router();
@@ -93,13 +94,13 @@ router.get('/inteligencia', async (_req: Request, res: Response) => {
     `SELECT COALESCE(SUM(valor),0) AS v FROM financial_records WHERE tipo='despesa' AND status='pago' AND escopo='empresa' AND DATE_FORMAT(paid_at,'%Y-%m') = ?`, [mesAtual]
   ).then(([[r]]: any) => N(r.v));
   const despMesCF = await db.query(
-    `SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?`, [mesAtual]
+    `SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND ${caixaConta()} AND DATE_FORMAT(COALESCE(paid_at, due_date),'%Y-%m') = ?`, [mesAtual]
   ).then(([[r]]: any) => N(r.v));
   const despAnoFR = await db.query(
     `SELECT COALESCE(SUM(valor),0) AS v FROM financial_records WHERE tipo='despesa' AND status='pago' AND escopo='empresa' AND YEAR(paid_at) = ?`, [hoje.getFullYear()]
   ).then(([[r]]: any) => N(r.v));
   const despAnoCF = await db.query(
-    `SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND YEAR(COALESCE(paid_at, due_date)) = ?`, [hoje.getFullYear()]
+    `SELECT COALESCE(SUM(amount),0) AS v FROM cashflow_entries WHERE type='saida' AND status='realizado' AND escopo='empresa' AND ${caixaConta()} AND YEAR(COALESCE(paid_at, due_date)) = ?`, [hoje.getFullYear()]
   ).then(([[r]]: any) => N(r.v));
   const despMes = despMesFR + despMesCF;
   const despAno = despAnoFR + despAnoCF;
@@ -430,7 +431,7 @@ router.get('/receita-origem', async (req: Request, res: Response) => {
       UNION ALL
       SELECT COALESCE(c.legal_area,'sem área') AS area, fr.valor AS valor
         FROM financial_records fr LEFT JOIN cases c ON c.id = fr.case_id
-       WHERE fr.tipo='receita' AND fr.status='pago' AND DATE_FORMAT(COALESCE(fr.paid_at, fr.due_date),'%Y-%m') = ?
+       WHERE fr.tipo='receita' AND fr.status='pago' AND fr.escopo='empresa' AND DATE_FORMAT(COALESCE(fr.paid_at, fr.due_date),'%Y-%m') = ?
       UNION ALL
       SELECT COALESCE(c.legal_area,'sem área') AS area, aw.valor_escritorio AS valor
         FROM case_awards aw LEFT JOIN cases c ON c.id = aw.case_id
@@ -450,7 +451,7 @@ router.get('/receita-origem', async (req: Request, res: Response) => {
       UNION ALL
       SELECT p.id AS pid, p.name AS parceiro, fr.valor AS recebido, 0 AS repassado
         FROM partners p JOIN cases c ON c.partner_id = p.id JOIN financial_records fr ON fr.case_id = c.id
-       WHERE fr.tipo='receita' AND fr.status='pago' AND DATE_FORMAT(COALESCE(fr.paid_at, fr.due_date),'%Y-%m') = ?
+       WHERE fr.tipo='receita' AND fr.status='pago' AND fr.escopo='empresa' AND DATE_FORMAT(COALESCE(fr.paid_at, fr.due_date),'%Y-%m') = ?
       UNION ALL
       SELECT p.id AS pid, p.name AS parceiro, aw.valor_escritorio AS recebido, 0 AS repassado
         FROM partners p JOIN cases c ON c.partner_id = p.id JOIN case_awards aw ON aw.case_id = c.id

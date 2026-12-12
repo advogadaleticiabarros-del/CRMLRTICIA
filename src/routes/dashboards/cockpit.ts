@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { db } from '../../config/database';
 import { totalAProtocolarSql } from '../../services/productionSla';
 import { getFinanceSummary } from '../../services/financeSummary';
+import { caixaConta } from '../../services/regrasCaixa';
 
 const router = Router();
 
@@ -75,7 +76,7 @@ router.get('/', async (req: Request, res: Response) => {
     const [[cf]] = await db.query(`
       SELECT
         COALESCE(SUM(CASE WHEN status='previsto' AND due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN amount END),0) AS pagar_7d
-      FROM cashflow_entries WHERE type='saida' AND escopo='empresa'`) as any;
+      FROM cashflow_entries WHERE type='saida' AND escopo='empresa' AND ${caixaConta()}`) as any;
     // "vencido" (inadimplência) vem de getFinanceSummary() — é a MESMA conta
     // usada no topo do Financeiro, pra nunca mais divergir entre as duas
     // telas (achado da auditoria do Dashboard, 22/09/2026: existiam 4 contas

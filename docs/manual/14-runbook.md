@@ -16,6 +16,20 @@ Consulte assim que algo parecer errado (mensagem duplicada, deploy que não "peg
 
 ---
 
+## Incidente: financeiro com números errados, mesmo dinheiro contado duas vezes (até 12/12/2026)
+
+**Sintoma:** "Todo o meu financeiro está errado". A despesa da empresa em agosto/2026 aparecia como R$ 23.450,01, sendo R$ 5.892,00 a real, e o Fluxo de caixa mostrava entradas a mais.
+
+**Causa raiz:** cada tela filtrava `cashflow_entries` de um jeito.
+- A transferência para a reserva RDB (R$ 11.804,66), marcada como transferência interna, contava como despesa em todas as telas, menos no Fluxo de caixa.
+- O extrato do Nubank repetia o que já estava no CRM: pagamento da fatura do cartão (R$ 4.503,35 + R$ 550, já lançada à mão como "Nubank Leticia"), repasse ao cliente do acordo (R$ 700) e créditos de clientes (R$ 8.251,34).
+- O Fluxo de caixa somava `agreements.honorarium_value` além dos lançamentos que o acordo já gera.
+- O "Adiantamento Jessica" estava na categoria "Honorários iniciais".
+
+**Correção:** regra única `caixaConta()` em `src/services/regrasCaixa.ts` em todo relatório, com teste estático que barra consulta nova sem ela (`tests/regrasCaixa.test.mjs`). Acordo sem dobro e Fluxo de caixa com escolha escritório/pessoal. Categorias do salário e do adiantamento da Jessica corrigidas para "Salário cônjuge" e 1 lançamento duplicado de R$ 0 cancelado. Cópia de antes: `/root/backups/financeiro-auditoria-antes-20261212.sql`.
+
+**Como reconhecer de novo:** rode a skill `auditar-financeiro`. Se uma tela nova somar `cashflow_entries` sem `caixaConta()`, o teste falha no CI.
+
 ## Incidente: "DataJud HTTP 401" em todo processo, chave pública trocada pelo CNJ (09/12 a 12/12/2026)
 - **Sintoma:** "Sincronizar agora" mostra "DataJud HTTP 401", e o monitoramento grava `erro` / `DataJud HTTP 401` em `monitoring_logs` para **todos** os processos. Começou em 09/12/2026, às 21h; até a correção foram ~830 recusas e nenhuma consulta ao DataJud funcionou. Diferente do 429 (fila cheia), que falha só às vezes.
 - **Causa raiz:** o CNJ trocou a chave pública da API (publicada em https://datajud-wiki.cnj.jus.br/api-publica/acesso/). A chave antiga em `DATAJUD_API_KEY` no `.env` da VPS passou a ser recusada. Não houve mudança de código.
