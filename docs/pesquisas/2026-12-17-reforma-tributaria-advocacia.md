@@ -47,6 +47,22 @@ Lido no texto oficial (Planalto):
 
 **Para o perfil do escritório** (clientes quase todos pessoas físicas: INSS, trabalhista, consumidor, família), crédito para o cliente não pesa. O que pesa é o custo direto.
 
+### Decisão da Dra. (17/12/2026): os dois CNPJs
+
+A Dra. vai fazer **o CNPJ da pessoa física ("CNPJ técnico") e o CNPJ da sociedade unipessoal (sociedade individual de advocacia)**. As duas coisas convivem: em 2027 o dinheiro vai chegar nos dois "bolsos".
+
+| Bolso | O que deve entrar nele | Por quê |
+|---|---|---|
+| **Sociedade unipessoal** | Contratos novos (proposta, contrato e procuração já em nome da sociedade); parceria INFINITY LAW, se o contrato da parceria for refeito com a sociedade | Procuração e contrato em nome da sociedade |
+| **Pessoa física (CNPJ técnico)** | Dativo (a nomeação é pessoal); RPV, alvará e precatório expedidos no CPF dela; sucumbência e êxito dos processos antigos, enquanto não forem passados para a sociedade | O dinheiro sai em nome dela, e a Receita tributa quem recebe (risco de autuação por "receita da PF") |
+
+**Pontos para o contador e a OAB-ES:**
+- **Sociedade:** o registro do ato constitutivo é feito na OAB-ES, com nome "Letícia ... Sociedade Individual de Advocacia". Depois vêm o CNPJ (a Receita usa a data do registro na OAB como abertura) e a inscrição municipal em Vitória, para emitir NFS-e.
+- **Simples para empresa nova:** a opção é feita depois da abertura. A regra geral é até 30 dias depois da última inscrição (municipal), sem passar de 60 dias da abertura do CNPJ (Res. CGSN 140/2018, art. 6º). **Perguntar ao contador** se, na mesma hora, ela opta por CBS/IBS dentro do DAS ou por fora.
+- **CNPJ técnico:** é pedido pelo aplicativo "CNPJ Pessoa Física" no Portal de Serviços da Receita, com gov.br prata ou ouro. Não cria empresa: IR (carnê-leão) e INSS continuam no CPF. Vale a partir de 01/01/2027.
+- **Processos antigos:** para a sucumbência sair em nome da sociedade, o CPC (art. 85, §15) permite pedir no processo que o pagamento vá para a sociedade da qual o advogado é sócio. É preciso contrato ou procuração com a sociedade, ou substabelecimento. Sem isso, a RPV sai no CPF e é tributada na PF.
+- **Modelos:** contrato, procuração e proposta a partir da abertura passam a ser em nome da sociedade (art. 15, §3º, do Estatuto da OAB: a procuração indica a sociedade).
+
 ## 5. Pontos de atenção do dia a dia
 
 - **Quando nasce o imposto (art. 10):** no fornecimento do serviço. Em serviço contínuo ou parcelado, é na primeira data entre a exigibilidade da parcela e o pagamento (§3, com a redação da LC 227/2026). Para a **administração pública**, como o dativo pago pelo Estado, é **no pagamento** (§2). Por isso o CRM precisa saber **vencimento, pagamento e quem paga**.
@@ -68,7 +84,7 @@ O financeiro já separa a origem de cada dinheiro: contrato, parceria, acordo, s
 
 | # | Recurso | O que faz | Esforço |
 |---|---|---|---|
-| 1 | **Perfil fiscal do escritório** (Configurações) | Regime (PF / Simples DAS / Simples com CBS-IBS por fora / presumido), se tem o desconto de 30%, ISS fixo, CNPJ PF. Tabela de alíquotas por ano (2026–2033) no código, com troca pelo administrador quando sair norma nova. | Pequeno |
+| 1 | **Perfil fiscal do escritório** (Configurações) | **Dois emitentes: a Dra. pessoa física (CNPJ técnico) e a sociedade unipessoal**, cada um com CNPJ, regime (PF / Simples DAS / Simples com CBS-IBS por fora) e data de início. Em cada recebimento: **qual bolso recebe**, preenchido sozinho pela regra da tabela acima (dativo e RPV no CPF → PF; contrato novo → sociedade). se tem o desconto de 30%, ISS fixo, CNPJ PF. Tabela de alíquotas por ano (2026–2033) no código, com troca pelo administrador quando sair norma nova. | Pequeno |
 | 2 | **Natureza fiscal de cada recebimento** | Marca cada entrada como honorário contratual, êxito, **sucumbência (separada)**, dativo (pago pelo Estado), correspondente ou **reembolso de despesa (não tributa)**. A maior parte é preenchida sozinha pela origem; o resto vai para conferência. | Médio |
 | 3 | **Imposto a reservar** (Financeiro → Visão geral e fechamento do mês) | Para cada recebimento: CBS/IBS estimados (e ISS e IR, se ela quiser), **quanto é dela de verdade** e quanto guardar para o imposto do mês seguinte. A sucumbência aparece em dois cenários (com e sem incidência). | Médio |
 | 4 | **Controle de nota fiscal** | Campo "NFS-e nº" em cada recebimento e aviso mensal de "recebido sem nota". Depois, se valer a pena: emissão pela API do Emissor Nacional (precisa do certificado digital). | Pequeno (aviso) / Grande (emissão) |
@@ -108,6 +124,12 @@ O financeiro já separa a origem de cada dinheiro: contrato, parceria, acordo, s
 - Dividendos (Lei 15.270/2025): https://www.migalhas.com.br/depeso/450688/tributacao-de-lucros-e-dividendos-nas-sociedades-de-advogados
 - Split payment sem data: https://mgcontecnica.com.br/2026/11/05/split-payment-em-2027-o-cronograma-divulgado-e-o-que-ainda-falta-oficializar/
 - Sucumbência sem regra expressa: https://conjur.com.br/wp-content/uploads/2026/08/OAB-SP-cartilha-impactos-reforma-tributaria.pdf
+
+**Decisão dos dois CNPJs (17/12/2026):**
+- Receita, perguntas e respostas do CNPJ da pessoa física (v1.2): https://www.reformatributaria.com/wp-content/uploads/2026/12/receita-federal-cnpj-pessoa-fisica-perguntas-e-respostas-v1-2.pdf
+- OAB-SP orienta autônomos sobre o CNPJ e a CBS (14/12/2026): https://www.oabsp.org.br/jornaldaadvocacia/26-12-14-1654-oab-sp-orienta-advogados-autonomos-sobre-cnpj-obrigatorio-e-cobranca-da-cbs-em
+- Conjur, honorários em nome da sociedade (CPC, art. 85, §15) e autuação da pessoa física: https://www.conjur.com.br/?p=828679
+- Abertura da sociedade unipessoal: https://www.jusbrasil.com.br/artigos/passo-a-passo-para-criar-e-registrar-uma-sociedade-unipessoal-de-advocacia/2119455683
 
 **Não confirmado (conferir antes de usar):**
 - data do 1º vencimento da CBS em 2027 (proposta da Receita: fevereiro);
