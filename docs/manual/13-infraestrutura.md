@@ -59,6 +59,8 @@ Nada vai para a VPS sem passar pelo workflow **Testes** (`.github/workflows/ci.y
    - **Espera o backup:** se houver backup em andamento, espera até 20 minutos antes de reiniciar. Por isso um deploy às vezes demora: em 16/10, um deploy levou cerca de 15 minutos, provavelmente por coincidir com o backup.
    - **Conexão:** se a primeira conexão SSH falhar, tenta mais duas vezes.
    - **Para acompanhar:** `gh run watch`.
+   - **Só documentação não reinicia (desde 17/12/2026):** se nada mudou fora de `docs/` e `*.md` desde o último deploy completo (`~/.ultimo-deploy-completo` na VPS), o deploy só atualiza os arquivos (o servidor lê o manual a cada pedido) e não reinicia o CRM. Os testes rodam do mesmo jeito.
+   - **Durante a reinicialização** (alguns segundos), a tela espera e repete as leituras sozinha. As ações (salvar, sincronizar) não são repetidas: aparece um aviso para conferir e tentar de novo.
 3. Ao reiniciar, o sistema aplica sozinho qualquer migration de banco pendente ("Banco em dia (N migrations aplicadas)" no log).
 
 ## Backup
@@ -147,6 +149,7 @@ O programa "CRM Jurídico" (`desktop/`) abre o CRM do servidor numa janela próp
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 17/12/2026 | Claude | Deploy só de documentação não reinicia o CRM; tela repete leituras durante a reinicialização |
 | 23/11/2026 | Claude | Cabeçalhos de segurança, socket só para a equipe, SSH só por chave, .env 600, nginx sem versão e com TLS 1.2+ |
 | 23/11/2026 | Claude | MEGA lotado: o backup abre espaço antes do envio (`planoEspacoMega`, uso final de até 80%); rotação dos logs do PM2 com logrotate |
 | 13/11/2026 | Claude | nginx: exceção de 500 MB (em fluxo) só para o envio do recibo e do vídeo do fechamento de parceria |

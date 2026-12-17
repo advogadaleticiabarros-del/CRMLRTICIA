@@ -15,7 +15,26 @@ async function api(path, opts = {}) {
   const tinhaToken = !!TOKEN; // 401 só é "sessão expirou" se havia sessão pra expirar
   const tokenUsado = TOKEN;
   if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
-  const res = await fetch(API + path, { ...opts, headers });
+  // Publicação reinicia o CRM por alguns segundos (17/12/2026): o nginx devolve 502
+  // em HTML ou a conexão cai. Leitura (GET) espera e tenta de novo até 3 vezes;
+  // ação (POST/PUT/DELETE) nunca é repetida sozinha, para não salvar duas vezes.
+  const metodo = (opts.method || 'GET').toUpperCase();
+  const tentativa = opts._tentativa || 0;
+  const podeRepetir = metodo === 'GET' && tentativa < 3;
+  const repetir = async () => {
+    const ms = typeof API_ESPERA_REINICIO_MS === 'number' ? API_ESPERA_REINICIO_MS : 2500;
+    await new Promise((r) => setTimeout(r, ms * (tentativa + 1)));
+    return api(path, { ...opts, _tentativa: tentativa + 1 });
+  };
+  let res;
+  try {
+    res = await fetch(API + path, { ...opts, headers });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw e;
+    if (podeRepetir) return repetir();
+    throw new Error(metodo === 'GET' ? 'Sem conexão com o CRM agora. Confira a internet e tente de novo.'
+      : 'Sem conexão com o CRM agora; este pedido pode não ter chegado. Confira e tente de novo.');
+  }
   if (res.status === 401 && tinhaToken && !opts._sessaoNova) {
     // Entrou de novo nesta aba enquanto a chamada esperava: tenta com o token novo.
     if (TOKEN && TOKEN !== tokenUsado) return api(path, { ...opts, _sessaoNova: true });
@@ -58,7 +77,27 @@ async function api(path, opts = {}) {
     else { TOKEN = salvo; location.reload(); }
     throw new Error('Sessão expirada');
   }
-  const data = res.status === 204 ? null : await res.json();
+  // Lê como texto e só então converte: a página de erro do nginx é HTML, não JSON.
+  let data = null;
+  let naoEJson = false;
+  if (res.status !== 204) {
+    const texto = await res.text();
+    try { data = texto ? JSON.parse(texto) : null; } catch { naoEJson = true; }
+  }
+  const reiniciando = [502, 503, 504].includes(res.status) && !(data && data.error);
+  if (reiniciando) {
+    if (podeRepetir) return repetir();
+    const err = new Error(metodo === 'GET' ? 'O CRM está sendo atualizado. Tente de novo em alguns segundos.'
+      : 'O CRM estava sendo atualizado e este pedido pode não ter terminado. Confira e tente de novo em alguns segundos.');
+    err.status = res.status;
+    throw err;
+  }
+  if (naoEJson) {
+    const err = new Error('O servidor respondeu de um jeito inesperado. Tente de novo; se continuar, avise o suporte.');
+    err.status = res.status;
+    if (res.status >= 500 && !path.startsWith('/api/erros')) enviarErroTela(`Resposta não-JSON (${res.status}) em ${metodo} ${path.split('?')[0]}`, null, path.split('?')[0]);
+    throw err;
+  }
   // Termos de Uso / Política de Privacidade ainda não aceitos (23/11/2026):
   // o servidor recusa tudo até o aceite; a tela abre o aceite por cima.
   if (res.status === 403 && data && data.code === 'TERMOS_PENDENTES') mostrarAceiteTermos();

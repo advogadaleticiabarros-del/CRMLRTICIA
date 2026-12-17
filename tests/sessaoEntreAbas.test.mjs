@@ -16,7 +16,7 @@ function montar({ tokenDaAba, salvo, respostas, armazenamentoQuebrado = false })
   const chamadas = [];
   let logouts = 0;
   const ctx = {
-    API: '', TOKEN: tokenDaAba, USER: { id: 1 },
+    API: '', TOKEN: tokenDaAba, USER: { id: 1 }, JSON,
     localStorage: {
       getItem: (k) => { quebra(); return k in armazenado ? armazenado[k] : null; },
       setItem: (k, v) => { quebra(); armazenado[k] = v; },
@@ -26,7 +26,8 @@ function montar({ tokenDaAba, salvo, respostas, armazenamentoQuebrado = false })
       const auth = init.headers.Authorization;
       chamadas.push(url === '/api/auth/me' ? `me ${auth}` : auth);
       const st = respostas(auth, url);
-      return { status: st, ok: st < 400, headers: { get: () => null }, json: async () => (st < 400 ? { ok: true } : { error: 'x' }) };
+      const corpo = st < 400 ? { ok: true } : { error: 'x' };
+      return { status: st, ok: st < 400, headers: { get: () => null }, json: async () => corpo, text: async () => JSON.stringify(corpo) };
     },
     logout: () => { logouts++; ctx.TOKEN = null; delete armazenado.crm_token; },
     mostrarAceiteTermos: () => {}, enviarErroTela: () => {},

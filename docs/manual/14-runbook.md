@@ -1241,6 +1241,18 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - Na Justiça do Trabalho, a cliente quase sempre é a **reclamante** (polo ativo). Se aparecer "cliente é ré", confira se não foi a empresa que recorreu.
   - Para revisar a temperatura de um processo, siga a skill `consultar-oab-tribunal`.
 
+## Incidente: "Unexpected token '<', "<html> <h"... is not valid JSON" na tela (17/12/2026)
+
+- **Sintoma:** aviso vermelho com esse texto técnico, por exemplo ao sincronizar um processo. Às 19h15 de 17/12/2026, o sincronizar do processo 85 e a ponte do TJES receberam 502.
+- **Causa:** toda publicação reinicia o CRM (`pm2 restart`) por alguns segundos. Nesse intervalo, o nginx devolve a página **502 em HTML**, e a função `api()` da tela fazia `res.json()` direto: o navegador mostrava o erro de leitura em vez de uma mensagem. O deploy das 19h15 era de um commit **só de documentação** (524a947), que nem precisava reiniciar o CRM.
+- **Correção:**
+  1. `api()` em `public/app.js` lê a resposta como texto e só depois converte. Com 502, 503 ou 504 sem JSON, ou com a conexão caída, uma **leitura (GET)** espera e tenta de novo até 3 vezes (2,5 s, 5 s e 7,5 s). Uma **ação (POST/PUT/DELETE)** nunca é repetida sozinha e mostra "O CRM estava sendo atualizado e este pedido pode não ter terminado. Confira e tente de novo". Testes: `tests/apiReinicioServidor.test.mjs`.
+  2. `.github/workflows/deploy.yml`: se nada mudou fora de `docs/` e `*.md` desde o **último deploy completo** (marcado em `~/.ultimo-deploy-completo` na VPS), o deploy só atualiza os arquivos e **não reinicia** o CRM. O servidor lê o manual a cada pedido (ponte do Obsidian, `/api/claude/rotas`).
+- **Como reconhecer e resolver:**
+  - Se a mensagem voltar, veja se coincide com um deploy (`gh run list`) e com 502 em `/var/log/nginx/access.log` na VPS.
+  - Se não coincidir, é outra rota devolvendo HTML: procure "Resposta não-JSON" em Escritório virtual → Dr. Bento → Erros do sistema.
+  - Para forçar um deploy completo com reinício, apague `~/.ultimo-deploy-completo` na VPS (como `crmapp`) e rode o workflow de novo.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1282,6 +1294,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 17/12/2026 | Claude | +1 incidente: "Unexpected token '<'" durante a reinicialização do deploy; leitura tenta de novo e deploy só de documentação não reinicia |
 | 12/12/2026 | Claude | +1 incidente: trabalhista com a cliente "ré" (lado lido do recurso) e temperatura invertida; temperatura revisada pela equipe |
 | 10/12/2026 | Claude | Incidente: prazos falsos de "Cumprir / manifestar" (prazo de outra parte lido como nosso); regra corrigida e prazos ajustados |
 | 09/12/2026 | Claude | Incidente: CRM com tela vazia no navegador e no programa (Cache Storage do service worker corrompida; sw.js sem cópia do site) |

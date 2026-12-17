@@ -37,6 +37,16 @@ jobs:
             cd ~/app
             git fetch origin main
             git reset --hard origin/main
+            # Só documentação desde o último deploy completo (17/12/2026): o reset acima já
+            # atualizou os arquivos e o servidor os lê a cada pedido. Reiniciar derrubaria por
+            # alguns segundos quem está usando o CRM ("Unexpected token '<'" na tela). Compara
+            # com o último deploy COMPLETO (não com o HEAD de antes), para uma nova tentativa
+            # depois de um build que falhou nunca pular o build.
+            ULT=$(cat ~/.ultimo-deploy-completo 2>/dev/null || true)
+            if [ -n "$ULT" ] && git cat-file -e "$ULT^{commit}" 2>/dev/null && [ -z "$(git diff --name-only "$ULT" HEAD -- . ':(exclude)docs/**' ':(exclude)*.md')" ]; then
+              echo "Só documentação desde $ULT: arquivos atualizados, CRM sem reiniciar."
+              exit 0
+            fi
             npm install --include=dev
             for kv in "OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}" "MEGA_EMAIL=${{ secrets.MEGA_EMAIL }}" "MEGA_PASSWORD=${{ secrets.MEGA_PASSWORD }}"; do
               k="${kv%%=*}"; v="${kv#*=}"
@@ -58,6 +68,7 @@ jobs:
             done
             pm2 restart crm-juridico
             pm2 save
+            git rev-parse HEAD > ~/.ultimo-deploy-completo
 
       # Se a tentativa acima falhou (ex.: timeout de rede passageiro), tenta
       # de novo automaticamente antes de marcar o workflow como falho e
@@ -78,6 +89,16 @@ jobs:
             cd ~/app
             git fetch origin main
             git reset --hard origin/main
+            # Só documentação desde o último deploy completo (17/12/2026): o reset acima já
+            # atualizou os arquivos e o servidor os lê a cada pedido. Reiniciar derrubaria por
+            # alguns segundos quem está usando o CRM ("Unexpected token '<'" na tela). Compara
+            # com o último deploy COMPLETO (não com o HEAD de antes), para uma nova tentativa
+            # depois de um build que falhou nunca pular o build.
+            ULT=$(cat ~/.ultimo-deploy-completo 2>/dev/null || true)
+            if [ -n "$ULT" ] && git cat-file -e "$ULT^{commit}" 2>/dev/null && [ -z "$(git diff --name-only "$ULT" HEAD -- . ':(exclude)docs/**' ':(exclude)*.md')" ]; then
+              echo "Só documentação desde $ULT: arquivos atualizados, CRM sem reiniciar."
+              exit 0
+            fi
             npm install --include=dev
             for kv in "OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}" "MEGA_EMAIL=${{ secrets.MEGA_EMAIL }}" "MEGA_PASSWORD=${{ secrets.MEGA_PASSWORD }}"; do
               k="${kv%%=*}"; v="${kv#*=}"
@@ -99,6 +120,7 @@ jobs:
             done
             pm2 restart crm-juridico
             pm2 save
+            git rev-parse HEAD > ~/.ultimo-deploy-completo
 
       # 3ª tentativa — visto na prática (03/09/2026) que instabilidade de rede
       # entre o GitHub e a VPS pode acontecer em rajada e derrubar as duas
@@ -121,6 +143,16 @@ jobs:
             cd ~/app
             git fetch origin main
             git reset --hard origin/main
+            # Só documentação desde o último deploy completo (17/12/2026): o reset acima já
+            # atualizou os arquivos e o servidor os lê a cada pedido. Reiniciar derrubaria por
+            # alguns segundos quem está usando o CRM ("Unexpected token '<'" na tela). Compara
+            # com o último deploy COMPLETO (não com o HEAD de antes), para uma nova tentativa
+            # depois de um build que falhou nunca pular o build.
+            ULT=$(cat ~/.ultimo-deploy-completo 2>/dev/null || true)
+            if [ -n "$ULT" ] && git cat-file -e "$ULT^{commit}" 2>/dev/null && [ -z "$(git diff --name-only "$ULT" HEAD -- . ':(exclude)docs/**' ':(exclude)*.md')" ]; then
+              echo "Só documentação desde $ULT: arquivos atualizados, CRM sem reiniciar."
+              exit 0
+            fi
             npm install --include=dev
             for kv in "OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}" "MEGA_EMAIL=${{ secrets.MEGA_EMAIL }}" "MEGA_PASSWORD=${{ secrets.MEGA_PASSWORD }}"; do
               k="${kv%%=*}"; v="${kv#*=}"
@@ -142,3 +174,4 @@ jobs:
             done
             pm2 restart crm-juridico
             pm2 save
+            git rev-parse HEAD > ~/.ultimo-deploy-completo

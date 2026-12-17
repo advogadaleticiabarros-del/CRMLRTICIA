@@ -441,10 +441,21 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 **Alternativa descartada:** calcular no navegador com a lista de ativos, que já vem na tela. Seria mais simples, mas daria a taxa errada pelo motivo acima.
 
+## 17/12/2026 — Reinicialização do deploy: leitura repete sozinha, ação não; só documentação não reinicia
+
+**Contexto:** a cada deploy o CRM fica alguns segundos fora, e quem estava usando via "Unexpected token '<'". Várias sessões publicam só documentação ao longo do dia, e cada uma reiniciava o CRM.
+
+**Decisão:** na tela, só pedidos GET são repetidos (até 3 vezes, com espera crescente). POST, PUT e DELETE nunca são repetidos; a tela avisa para conferir. No deploy, se só mudou `docs/` ou `*.md` desde o último deploy **completo**, o CRM não reinicia.
+
+**Por quê:** repetir uma ação poderia salvar, cobrar ou enviar duas vezes, porque o pedido pode ter sido processado antes da queda. A comparação usa o último deploy completo, e não o commit anterior, porque uma nova tentativa depois de um build que falhou veria "nada mudou" e pularia o build.
+
+**Alternativa descartada:** PM2 em modo cluster com `pm2 reload`, sem queda nenhuma. Os agendadores e a ponte rodam dentro do processo e duplicariam com duas instâncias; fica para quando forem separados.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 17/12/2026 | Claude | Deploy: leitura repete na reinicialização, ação não; só documentação não reinicia |
 | 17/12/2026 | Claude | Onde ganhamos: êxito conta os encerrados; ranking com 3 decisões no mínimo |
 | 11/12/2026 | Claude | O Claude redige com a peça preparada pelo CRM (dossiê e plano do cliente pelo conector) |
 | 10/12/2026 | Claude | Busca pelo nome não cadastra processo fora do CRM: vai para conferência |
