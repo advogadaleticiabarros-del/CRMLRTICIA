@@ -36,6 +36,12 @@ Consulte antes de mexer em qualquer integração externa, pra saber o que depend
 - **Aprendizado:** `crm_registrar_licao`, que vira lição pendente em `peca_licoes` pela rota `POST /api/claude/licoes`.
 - **Tempo:** `crm_meu_desempenho` e `crm_lancar_tempo`.
 
+Desde 17/12/2026 (extensão 0.5.0), a Fase 2 trata das peças do meio do processo:
+- **`crm_dossie_da_proxima_peca`** (`GET /api/claude/casos/:id/proxima-peca`): o CRM prepara, sem IA, a próxima peça do caso. Traz o ato e o prazo pela análise da intimação, o tipo de peça com a estrutura e os cuidados (`src/services/pecasIntermediarias.ts`), o documento a responder, as defesas do réu, os modelos e as regras da Dra.
+- **`crm_defesas_do_reu`** (`POST /api/claude/defesas/detectar`): reconhece as defesas do banco no texto da contestação e devolve a resposta do escritório. São 13 defesas de base, sugeridas; a Dra. aprova cada uma.
+- **`crm_registrar_defesa`** (`POST /api/claude/defesas`): registra a resposta nova da Dra.
+- **Aprovação:** `PATCH /api/claude/defesas/:chave`, só a administração. Tabela `defesas_reu`, migration 201.
+
 Cada pedido do Claude leva o cabeçalho `X-Claude-Ferramenta`, e o painel Produtividade mede o tempo de resposta de cada ferramenta. Gravações ficam em Acessos (`access_logs`, ação "claude ..."). Extensão em `extensao-claude/` (README) |
 | **Claude conectado pelo login (conector MCP remoto)** | Desde 30/11/2026: a pessoa cola `https://crm.advogadaleticiabarros.com.br/mcp` no Claude (Configurações → Conectores → Adicionar conector personalizado, no Desktop, no navegador ou no celular; no Claude Code, `claude mcp add --transport http crm <endereço>`) e entra com o login do CRM. Mesmas ferramentas e mesma trava da extensão, sem chave e sem instalar nada. Não lê arquivos do computador: guarda o texto das peças com `crm_guardar_documento` | OAuth 2.1 com PKCE e registro dinâmico, só para retorno do Claude (claude.ai/claude.com) ou do computador (localhost). Tela `/claude/autorizar`; tokens `crm_oa_` (1 h) e `crm_or_` (30 dias, trocado a cada uso), só o hash no banco (migration 196: `claude_oauth_clientes`, `claude_oauth_codigos`, `claude_oauth_conexoes`). Cai na hora ao revogar (Configurações → Claude), desativar a pessoa ou trocar a senha. Código: `src/services/conectorClaude.ts` (regra), `src/services/mcpServidor.ts` (protocolo), `src/routes/conectorClaude.ts`. Variável opcional `CRM_URL_PUBLICA` fixa o endereço anunciado (sem ela, usa o domínio do pedido com https) |
 | **Programa CRM Jurídico para Windows** | CRM instalável: janela própria, ícone perto do relógio, inicia com o Windows e faz a ponte do TJES no computador do escritório. Desde 09/12/2026 (v0.2.0), instalador guiado com boas-vindas, Termos de Uso, escolha de para quem e onde instalar e "Executar" no fim, com a logo do escritório; microfone liberado só para o assistente de voz | Código em `desktop/` (Electron; ver o README dela). Instalador `CRM-Juridico-Instalador-<versão>.exe`, gerado com `npm run instalador`, sem assinatura de código por enquanto. As telas do CRM se atualizam sozinhas a cada deploy; o programa em si só muda com um instalador novo |
@@ -117,6 +123,7 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 17/12/2026 | Claude | Extensão 0.5.0: peças do meio do processo (`crm_dossie_da_proxima_peca`, `crm_defesas_do_reu`, `crm_registrar_defesa`) e biblioteca de defesas do réu (`defesas_reu`) |
 | 17/12/2026 | Claude | Extensão 0.4.0 e conector: 10 ferramentas novas (leis, Cérebro, modelos, intimações, prazo, agenda, lição, tempo) e cabeçalho `X-Claude-Ferramenta` para medir o desempenho |
 | 11/12/2026 | Claude | Extensão 0.3.1 e conector: `crm_regras_acao_bancaria` (regras do escritório para ação bancária) e kit em Downloads\Protocolo - … |
 | 11/12/2026 | Claude | Extensão 0.3 e conector: `crm_preparar_protocolo` e `crm_registrar_protocolo` |

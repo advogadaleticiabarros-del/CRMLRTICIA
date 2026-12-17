@@ -44,6 +44,7 @@ const FINANCEIRO = ['/api/financial', '/api/receitas', '/api/parcelas', '/api/ac
 /** Ordem importa: a primeira regra que casa decide. */
 const REGRAS: Array<[RegExp, TipoAtividade]> = [
   [/^\/api\/mesa\/(documento|licao)\b/, 'peca'],
+  [/^\/api\/claude\/(licoes|defesas)\b/, 'peca'],
   [/^\/api\/mesa\/\d+\/(analisar|revisar)$/, 'peca'],
   [/^\/api\/cases\/\d+\/production-stage$/, 'esteira'],
   [/^\/api\/(mesa|lote)\b/, 'esteira'],

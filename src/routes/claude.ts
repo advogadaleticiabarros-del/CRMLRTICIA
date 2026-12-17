@@ -161,4 +161,68 @@ router.post('/licoes', async (req: Request, res: Response) => {
   res.status(201).json({ id: r.insertId, decisao: 'pendente', mensagem: 'Lição registrada. A Dra. aprova ou descarta na Mesa da peça.' });
 });
 
+// ── Peças do meio do processo (17/12/2026, Fase 2): réplica, contrarrazões, recursos, embargos ──
+
+/** Dossiê da próxima peça do caso: ato, prazo, tipo de peça, documento a responder, defesas, modelos e regras. */
+router.get('/casos/:id/proxima-peca', async (req: Request, res: Response) => {
+  const id = idDoCaso(req, res); if (!id) return;
+  const prazoId = Number(req.query.prazo_id) || null;
+  const { dossieDaProximaPeca } = await import('../services/pecasIntermediariasMysql');
+  const d = await dossieDaProximaPeca(id, { prazoId, trechos: req.query.trechos === '1' || req.query.trechos === 'true' });
+  if (!d) { res.status(404).json({ error: 'Caso não encontrado' }); return; }
+  res.json(d);
+});
+
+const AREAS_DEFESA = ['consumidor', 'trabalhista', 'previdenciario', 'familia', 'civel', 'outro'];
+const areaDefesa = (v: unknown) => (AREAS_DEFESA.includes(String(v)) ? String(v) : 'consumidor');
+
+/** Reconhece, sem IA, as defesas do réu no texto da contestação ou do recurso e traz a resposta do escritório. */
+router.post('/defesas/detectar', async (req: Request, res: Response) => {
+  const texto = String(req.body?.texto || '').slice(0, 400_000);
+  if (texto.trim().length < 50) { res.status(400).json({ error: 'Mande o texto da contestação ou do recurso (pelo menos um parágrafo).' }); return; }
+  const { defesasNoTexto } = await import('../services/pecasIntermediariasMysql');
+  const defesas = await defesasNoTexto(texto, areaDefesa(req.body?.area));
+  res.json({
+    defesas,
+    aviso: defesas.length
+      ? 'Responda na ordem da contestação. "aprovada" é a resposta do escritório; "sugerida" ainda não foi aprovada pela Dra.: adapte ao caso.'
+      : 'Nenhuma defesa conhecida no texto. Responda cada ponto e registre as respostas novas com crm_registrar_defesa.',
+  });
+});
+
+router.get('/defesas', async (req: Request, res: Response) => {
+  const { catalogoDeDefesas } = await import('../services/pecasIntermediariasMysql');
+  const lista = await catalogoDeDefesas(req.query.area ? areaDefesa(req.query.area) : null);
+  res.json(lista.map((d) => ({ chave: d.chave, area: d.area, titulo: d.titulo, status: d.status, origem: d.origem, resposta: d.resposta, fundamentos: d.fundamentos })));
+});
+
+/** Resposta nova da Dra. a uma defesa (ou nova redação): entra como sugerida, para ela aprovar. */
+router.post('/defesas', async (req: Request, res: Response) => {
+  const b = req.body || {};
+  const titulo = String(b.titulo || '').trim().slice(0, 200);
+  const resposta = String(b.resposta || '').trim().slice(0, 6000);
+  const sinais = (Array.isArray(b.sinais) ? b.sinais : []).map((s: unknown) => String(s).slice(0, 200)).filter((s: string) => s.trim().length >= 4).slice(0, 10);
+  const fundamentos = (Array.isArray(b.fundamentos) ? b.fundamentos : []).map((s: unknown) => String(s).slice(0, 200)).filter(Boolean).slice(0, 15);
+  if (titulo.length < 5 || resposta.length < 30) { res.status(400).json({ error: 'Informe o título da defesa e a resposta (pelo menos uma frase completa).' }); return; }
+  if (!sinais.length && !b.chave) { res.status(400).json({ error: 'Informe as expressões que mostram essa defesa na contestação (sinais), para o CRM reconhecê-la nas próximas.' }); return; }
+  const { registrarDefesa } = await import('../services/pecasIntermediariasMysql');
+  try {
+    const r = await registrarDefesa({
+      chave: b.chave ? String(b.chave) : null, area: areaDefesa(b.area), titulo, sinais, resposta, fundamentos,
+      caseId: Number(b.case_id) || null, userId: req.user!.id,
+    });
+    res.status(201).json({ ...r, mensagem: 'Resposta registrada como sugerida. A Dra. aprova para virar a resposta do escritório.' });
+  } catch (e: any) { res.status(400).json({ error: e?.message || 'Não deu para registrar.' }); }
+});
+
+/** A Dra. aprova ou descarta uma defesa (só a administração). */
+router.patch('/defesas/:chave', async (req: Request, res: Response) => {
+  if (req.user?.role !== 'admin') { res.status(403).json({ error: 'Só a Dra. (administração) aprova ou descarta respostas do escritório.' }); return; }
+  const status = String(req.body?.status || '');
+  if (!['aprovada', 'descartada', 'sugerida'].includes(status)) { res.status(400).json({ error: 'Status: aprovada, descartada ou sugerida.' }); return; }
+  const { decidirDefesa } = await import('../services/pecasIntermediariasMysql');
+  const ok = await decidirDefesa(String(req.params.chave).slice(0, 60), status as any, req.user!.id);
+  res.status(ok ? 200 : 404).json(ok ? { success: true, chave: req.params.chave, status } : { error: 'Defesa não encontrada.' });
+});
+
 export default router;

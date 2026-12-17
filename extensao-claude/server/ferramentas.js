@@ -76,6 +76,52 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 const FERRAMENTAS_JURIDICAS = [
   {
+    nome: 'crm_dossie_da_proxima_peca',
+    titulo: 'Dossiê da próxima peça do processo',
+    descricao: 'Para qualquer peça que não seja a inicial bancária (réplica, contrarrazões, recurso inominado, apelação, embargos de declaração, recurso ordinário, recurso de revista, agravo, manifestação, laudo, contestação, cumprimento de sentença): o CRM prepara, sem IA, tudo o que a peça precisa. Traz o ato e o prazo (vencimento, "protocolar até", fundamento), o tipo de peça com a estrutura e os cuidados, o texto do documento a responder (contestação, sentença, recurso da outra parte), as defesas do réu já reconhecidas com a resposta do escritório, o começo da nossa inicial, os modelos sugeridos, as regras aprendidas com a Dra. e o pedido de redação. Use logo depois de identificar o caso. Sem prazo_id, usa o prazo pendente que vence primeiro.',
+    parametros: {
+      caso_id: { tipo: 'number', descricao: 'Caso (de crm_identificar_caso).' },
+      prazo_id: { tipo: 'number', descricao: 'Prazo específico (id de crm_resumo_caso). Padrão: o pendente mais próximo.', opcional: true },
+      trechos: { tipo: 'boolean', descricao: 'Mandar o documento a responder mais completo (até 60 mil caracteres). Padrão: até 15 mil.', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => crm.get(`/casos/${encodeURIComponent(a.caso_id)}/proxima-peca`, { prazo_id: a.prazo_id, trechos: a.trechos ? '1' : undefined }),
+  },
+  {
+    nome: 'crm_defesas_do_reu',
+    titulo: 'Defesas do réu e a resposta do escritório',
+    descricao: 'Reconhece, sem IA, as defesas da contestação ou do recurso da outra parte (preliminares, prescrição, contrato assinado, biometria, crédito em conta, má-fé, mero aborrecimento...) e devolve, na ordem em que aparecem, o trecho e a resposta do escritório com os fundamentos. Use na réplica e nas contrarrazões, com o texto que você leu do PDF anexado, quando o dossiê da próxima peça não trouxe as defesas. "aprovada" = resposta da Dra.; "sugerida" = ponto de partida, adapte ao caso. Sem "texto", lista o catálogo.',
+    parametros: {
+      texto: { tipo: 'string', descricao: 'Texto da contestação ou do recurso da outra parte.', opcional: true, max: 400000 },
+      area: { tipo: 'enum', valores: ['consumidor', 'trabalhista', 'previdenciario', 'familia', 'civel', 'outro'], descricao: 'Área do caso. Padrão: consumidor.', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => (a.texto
+      ? crm.api('POST', '/api/claude/defesas/detectar', { corpo: { texto: a.texto, area: a.area } })
+      : crm.api('GET', '/api/claude/defesas', { consulta: { area: a.area } })),
+  },
+  {
+    nome: 'crm_registrar_defesa',
+    titulo: 'Registrar a resposta a uma defesa do réu',
+    descricao: 'Quando a Dra. escrever ou corrigir a resposta a uma defesa do réu (na réplica ou nas contrarrazões), registre para as próximas peças: o título da defesa, as expressões que a mostram na contestação (sinais) e a resposta, sem dado do cliente. Entra como "sugerida"; vira resposta do escritório quando a Dra. aprovar. Para mudar a resposta de uma defesa que já existe, passe a "chave" dela. Não pergunte antes: registrar é parte do trabalho; diga em uma linha que registrou.',
+    parametros: {
+      titulo: { tipo: 'string', descricao: 'A defesa, em poucas palavras (ex.: "Contrato juntado sem certificado digital").', max: 200 },
+      resposta: { tipo: 'string', descricao: 'A resposta do escritório, como regra geral (sem nomes nem números do caso).', max: 6000 },
+      sinais: { tipo: 'object', descricao: 'Lista de expressões curtas da contestação que mostram essa defesa, ex.: {"lista": ["sem certificado", "icp-brasil"]}.', opcional: true },
+      fundamentos: { tipo: 'object', descricao: 'Lista dos fundamentos, ex.: {"lista": ["CPC, art. 429, II"]}.', opcional: true },
+      chave: { tipo: 'string', descricao: 'Chave de uma defesa existente (de crm_defesas_do_reu), para trocar a resposta.', opcional: true, max: 60 },
+      area: { tipo: 'enum', valores: ['consumidor', 'trabalhista', 'previdenciario', 'familia', 'civel', 'outro'], descricao: 'Área. Padrão: consumidor.', opcional: true },
+      caso_id: { tipo: 'number', descricao: 'Caso em que a resposta foi escrita.', opcional: true },
+    },
+    somenteLeitura: false,
+    executar: (crm, a) => {
+      const lista = (o) => (o && Array.isArray(o.lista) ? o.lista.map(String) : Array.isArray(o) ? o.map(String) : []);
+      return crm.api('POST', '/api/claude/defesas', { corpo: {
+        titulo: a.titulo, resposta: a.resposta, sinais: lista(a.sinais), fundamentos: lista(a.fundamentos), chave: a.chave, area: a.area, case_id: a.caso_id,
+      } });
+    },
+  },
+  {
     nome: 'crm_conferir_citacoes',
     titulo: 'Conferir as citações da peça',
     descricao: 'Confere no acervo oficial de leis do CRM cada citação da peça (artigo, parágrafo, inciso, súmula, tema): aponta o que não existe, foi revogado ou está ambíguo, com o texto certo. Chame SEMPRE antes de dizer que uma peça está pronta e antes de crm_preparar_protocolo; corrija o que vier marcado e só então siga.',

@@ -31,6 +31,9 @@ test('as 10 ferramentas novas estão na extensão e no conector por login', () =
 
 test('só gravam as que registram trabalho; o resto é leitura', () => {
   const gravam = NOVAS.filter((n) => !f(n).somenteLeitura).sort();
+  assert.equal(f('crm_dossie_da_proxima_peca').somenteLeitura, true);
+  assert.equal(f('crm_defesas_do_reu').somenteLeitura, true);
+  assert.equal(f('crm_registrar_defesa').somenteLeitura, false);
   assert.deepEqual(gravam, ['crm_lancar_tempo', 'crm_registrar_licao']);
 });
 
@@ -138,4 +141,35 @@ test('as instruções mandam conferir citações, calcular prazo pelo CRM e lan�
   for (const t of ['crm_conferir_citacoes', 'crm_calcular_prazo', 'crm_registrar_licao', 'crm_lancar_tempo', 'crm_intimacoes']) {
     assert.ok(INSTRUCOES.includes(t), t);
   }
+});
+
+test('fase 2: dossiê da próxima peça pelo caso, com prazo e trechos quando pedidos', async () => {
+  const crm = crmFalso({});
+  await f('crm_dossie_da_proxima_peca').executar(crm, { caso_id: 12 });
+  await f('crm_dossie_da_proxima_peca').executar(crm, { caso_id: 12, prazo_id: 5, trechos: true });
+  assert.deepEqual(crm.chamadas[0], { metodo: 'GET', caminho: '/casos/12/proxima-peca', consulta: { prazo_id: undefined, trechos: undefined } });
+  assert.deepEqual(crm.chamadas[1].consulta, { prazo_id: 5, trechos: '1' });
+});
+
+test('fase 2: defesas do réu — com texto reconhece; sem texto lista o catálogo', async () => {
+  const crm = crmFalso({});
+  await f('crm_defesas_do_reu').executar(crm, { texto: 'contestação...', area: 'consumidor' });
+  await f('crm_defesas_do_reu').executar(crm, {});
+  assert.equal(crm.chamadas[0].caminho, '/api/claude/defesas/detectar');
+  assert.equal(crm.chamadas[0].metodo, 'POST');
+  assert.equal(crm.chamadas[1].caminho, '/api/claude/defesas');
+  assert.equal(crm.chamadas[1].metodo, 'GET');
+});
+
+test('fase 2: registrar defesa aceita lista em {lista: [...]} ou array', async () => {
+  const crm = crmFalso({});
+  await f('crm_registrar_defesa').executar(crm, { titulo: 'Sem certificado', resposta: 'R', sinais: { lista: ['icp-brasil'] }, fundamentos: ['MP 2.200-2'], caso_id: 3 });
+  const c = crm.chamadas[0].corpo;
+  assert.deepEqual(c.sinais, ['icp-brasil']);
+  assert.deepEqual(c.fundamentos, ['MP 2.200-2']);
+  assert.equal(c.case_id, 3);
+});
+
+test('fase 2: instruções começam pelo dossiê e mandam responder as defesas', () => {
+  for (const t of ['crm_dossie_da_proxima_peca', 'crm_defesas_do_reu', 'crm_registrar_defesa']) assert.ok(INSTRUCOES.includes(t), t);
 });

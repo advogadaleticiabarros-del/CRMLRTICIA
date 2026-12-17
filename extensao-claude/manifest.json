@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "crm-juridico",
   "display_name": "CRM Jurídico",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Liga o Claude ao CRM jurídico do escritório: lê e grava. Identifica o caso, traz prazos e andamento, registra protocolo, prazo cumprido, tarefas e envia as peças produzidas ao CRM.",
   "long_description": "Com a extensão ligada, o Claude trabalha no CRM enquanto você produz: reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos abertos e as últimas movimentações, e registra sozinho o que você faz (pasta para protocolo, protocolo, prazo cumprido, tarefas, peças e documentos). Ele usa as suas permissões do CRM. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu sim na conversa. Para usar, gere uma chave no CRM (Configurações → Claude) e cole aqui.",
   "author": {
@@ -110,6 +110,18 @@
     {
       "name": "crm_lancar_tempo",
       "description": "Lança tempo de trabalho feito fora do CRM (audiência, reunião, diligência)."
+    },
+    {
+      "name": "crm_dossie_da_proxima_peca",
+      "description": "Dossiê da próxima peça: ato, prazo, estrutura, documento a responder, defesas, modelos e regras."
+    },
+    {
+      "name": "crm_defesas_do_reu",
+      "description": "Reconhece as defesas do réu e traz a resposta do escritório."
+    },
+    {
+      "name": "crm_registrar_defesa",
+      "description": "Registra a resposta da Dra. a uma defesa, para as próximas peças."
     }
   ],
   "user_config": {
