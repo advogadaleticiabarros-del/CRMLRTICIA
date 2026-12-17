@@ -6,6 +6,12 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **17/12/2026: guia da sociedade individual (unipessoal) de advocacia** (Jessica: "procure todas as regras de contabilidade e tudo que deve ser feito em um CNPJ unipessoal de advogado"). Documento: `docs/pesquisas/2026-12-17-sociedade-unipessoal-advocacia.md`.
+  - Conteúdo: abertura em 10 passos (OAB-ES → CNPJ → Vitória → Simples em até 60 dias); Simples (Anexo IV + 20% de INSS fora do DAS) x presumido; pró-labore x lucros (limite da presunção sem contabilidade completa; 10% acima de R$ 50 mil/mês); contabilidade obrigatória; calendário de obrigações (DEFIS acaba em 2027); perguntas para o contador, a Prefeitura e a OAB-ES.
+  - Proposta de 5 recursos para o CRM (retiradas pró-labore/lucros com alertas, calendário da sociedade, livro caixa, modelos em nome da sociedade, simulação Simples x presumido). **Nada construído ainda.**
+  - **Pendente:** ISS fixo para unipessoal em Vitória (risco de não valer); taxa da OAB-ES.
+  - Relatório: `docs/contexto/relatorios/2026-12-17-sociedade-unipessoal.md`.
+
 - **17/12/2026: impostos da reforma (CBS/IBS) ligados a todos os recebimentos** (Jessica: "construa tudo, deve ser ligado em todas as áreas do CRM, tudo que envolve recebimentos").
   - **Aba nova:** Financeiro → Impostos (reforma), com:
     - perfil fiscal dos 2 CNPJs (PF com CNPJ técnico e sociedade individual);
