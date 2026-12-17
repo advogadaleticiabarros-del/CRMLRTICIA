@@ -142,6 +142,40 @@ Janela que abre sozinha na **primeira entrada do dia** no CRM (por pessoa, em ca
 - **Reabrir:** botão de resumo (ícone de folha) no topo, ao lado do sino; mantém as vitórias do dia.
 - **Código:** regras em `src/services/resumoDoDia.ts` (testes em `tests/resumoDoDia.test.mjs`); rotas `GET /api/hoje/resumo` e `POST /api/hoje/resumo/vistas` em `src/routes/hoje.ts`; tela em `public/resumoDia.js` (estilos `.rd-*` em `styles.css`). Uma chamada só, sem IA.
 
+## Produtividade: tempo trabalhado e atividades (desde 17/12/2026)
+Pedido da Jessica: um contador de atividades e de tempo trabalhado, com um painel de produtividade.
+
+**Decisões dela:**
+- a contagem é automática, com ajuste manual;
+- cada pessoa vê o próprio painel;
+- a administração vê todos.
+
+**Como o tempo é contado** (regras em `src/services/atividades.ts`, gravação em `atividadesMysql.ts`, tabelas na migration 200):
+- **Minuto ativo:** todo minuto em que a pessoa grava algo no CRM ou usa o Claude, mais o sinal da tela. O sinal da tela (`public/produtividade.js`) só sai com a aba visível e mouse, teclado ou toque nos últimos 2 minutos. Aba esquecida aberta não conta.
+- **Pausas:** até 10 minutos entre dois minutos ativos contam (ler, pensar, redigir). Pausa maior fecha o bloco.
+- **Tempo por caso:** cada minuto vai para o caso mexido por último no bloco.
+- **Ajuste manual:** "Lançar tempo fora do CRM", ou pelo Claude com `crm_lancar_tempo`. Serve para audiência, reunião, diligência, atendimento, deslocamento e estudo.
+- **Quem é medido:** só a equipe interna (admin, advogado, estagiário, staff, comercial). Parceiro e cliente não.
+
+**Atividade:** cada gravação na API vira um tipo jurídico: peça, prazo, esteira, documento, tarefa, atendimento, cadastro, andamento, agenda, financeiro, dativo, comercial, pesquisa ou controladoria. Consulta não conta. A rota é guardada sem números.
+
+**Indicadores:**
+- tempo total e média por dia trabalhado;
+- jornada de cada dia, com início e fim;
+- origem do tempo: CRM, Claude ou lançado à mão;
+- % do tempo em casos e tempo por caso;
+- atividades por tipo, peças e % feito pelo Claude;
+- prazos cumpridos no prazo e vencidos em aberto;
+- atividades por hora.
+
+**Só a administração vê:**
+- a tabela da equipe;
+- o desempenho de cada ferramenta do Claude: chamadas, erros, mediana e tempo abaixo do qual ficam 95% das chamadas. Acima de 2 s, a ferramenta aparece como lenta.
+
+**Relação com a Controladoria → Equipe:** a Controladoria conta movimentos do mês a partir do histórico. O painel Produtividade é a fonte do tempo trabalhado.
+
+**Transparência (LGPD):** a equipe precisa ser avisada por escrito de que a atividade no CRM e no Claude é medida, para quê e quem vê.
+
 ## FAQ
 
 **Por que o valor da aba Inadimplência é menor que o KPI "Inadimplência" do Cockpit?** Por design, não por bug: o KPI soma tudo que o escritório tem a receber e está vencido (6 fontes); a aba é só a fila de cobrança acionável de parcelas de cliente (a única fonte onde dá pra renegociar/escalar cobrança). Ver [Cobrança e parcelas](08-cobranca.md#inadimplência-e-renegociação).
@@ -167,6 +201,7 @@ Janela que abre sozinha na **primeira entrada do dia** no CRM (por pessoa, em ca
 | 19/11/2026 | Claude | **TV sem login**: liberada por código de 6 números/QR pelo celular logado (`/tv/liberar`), com lista e botão Desligar |
 | 19/11/2026 | Claude | Painel **2 · Sala dos agentes** (playground animado); os outros passaram a 3, 4 e 5; Voltar do controle não sai mais do painel |
 | 30/11/2026 | Claude | Novo painel **Metas (OKR)**: 3 objetivos e 8 resultados-chave do trimestre (o do WhatsApp é a % de atendimentos respondidos em até 30 min), com meta ajustável pelo administrador; "peças atrasadas" passa a vir de uma consulta só (`pecasAtrasadasSql`), usada também pela Produção |
+| 17/12/2026 | Claude | Nova aba **Produtividade**: tempo trabalhado contado sozinho (CRM, Claude e sinal da tela com mouse ou teclado), ajuste manual, atividades por tipo, prazos no prazo, tempo por caso, visão da equipe e desempenho das ferramentas do Claude (admin) |
 | 10/12/2026 | Claude | **Resumo do dia**: janela na primeira entrada do dia com as demandas mais importantes e, para a Dra. e a Jessica, os parabéns por decisão favorável (folha da sentença com carimbo PROCEDENTE; parcial mostra só o que ganhamos) |
 
 ---

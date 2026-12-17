@@ -94,7 +94,9 @@ export function criarServidorMcp(o: { nome: string; versao: string; instrucoes: 
         const problema = problemaNosArgumentos(f, args);
         if (problema) return ok(id, { isError: true, content: [{ type: 'text', text: problema }] });
         try {
-          const r = await f.executar(crm, args);
+          // Cada pedido leva o nome da ferramenta: o painel mede o tempo de resposta de cada uma.
+          const c: any = crm;
+          const r = await f.executar(typeof c?.comFerramenta === 'function' ? c.comFerramenta(f.nome) : crm, args);
           return ok(id, { content: [{ type: 'text', text: JSON.stringify(r ?? null, null, 2) }] });
         } catch (e: any) {
           return ok(id, { isError: true, content: [{ type: 'text', text: String(e && e.message ? e.message : e) }] });

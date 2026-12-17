@@ -44,7 +44,7 @@ for (const f of FERRAMENTAS) {
     },
     async (args) => {
       try {
-        const r = await f.executar(crm, args || {});
+        const r = await f.executar(crm.comFerramenta(f.nome), args || {});
         return { content: [{ type: 'text', text: JSON.stringify(r, null, 2) }] };
       } catch (e) {
         return { isError: true, content: [{ type: 'text', text: String(e && e.message ? e.message : e) }] };

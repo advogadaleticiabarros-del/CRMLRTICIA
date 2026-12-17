@@ -4,7 +4,7 @@
  * começam com /api/ vão como estão; os curtos ("/semana") vão para /api/claude.
  * Erros viram mensagens em português que o Claude repassa ao advogado.
  */
-export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 60_000 }) {
+export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 60_000, ferramenta = null }) {
   const base = String(url || '').trim().replace(/\/+$/, '');
   const k = String(chave || '').trim();
 
@@ -18,6 +18,7 @@ export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 
       : '';
     const headers = { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', 'User-Agent': 'extensao-claude-crm' };
     if (confirmado) headers['X-Claude-Confirmado'] = 'sim';
+    if (ferramenta) headers['X-Claude-Ferramenta'] = ferramenta;
     let r;
     try {
       r = await f(`${base}${destino}${qs === '?' ? '' : qs}`, {
@@ -61,6 +62,8 @@ export function criarCrm({ url, chave, fetch: f = globalThis.fetch, timeoutMs = 
   }
 
   return {
+    /** O mesmo CRM, marcando cada pedido com a ferramenta que o fez (painel de desempenho do Claude). */
+    comFerramenta: (nome) => criarCrm({ url, chave, fetch: f, timeoutMs, ferramenta: nome }),
     baixar,
     get: (caminho, consulta) => chamar(caminho, { consulta }),
     post: (caminho, corpo) => chamar(caminho, { metodo: 'POST', corpo }),

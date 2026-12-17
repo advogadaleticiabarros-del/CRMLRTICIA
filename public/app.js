@@ -1435,9 +1435,9 @@ const ROUTES = {
     const allTabs = [
       ['cockpit', 'Cockpit'], ['comercial', 'Comercial'], ['monitoramento', 'Processos'],
       ['processual', 'Processual'], ['agenda', 'Agenda'], ['financeiro', 'Financeiro'],
-      ['producao', 'Produção'], ['resultados', 'Resultados'], ['metas', 'Metas (OKR)'], ['parceria', 'Parceria (protocolados)'],
+      ['producao', 'Produção'], ['resultados', 'Resultados'], ['metas', 'Metas (OKR)'], ['produtividade', 'Produtividade'], ['parceria', 'Parceria (protocolados)'],
     ];
-    const visibleTabs = isComercial ? allTabs.filter(([id]) => ['comercial', 'agenda'].includes(id)) : allTabs;
+    const visibleTabs = isComercial ? allTabs.filter(([id]) => ['comercial', 'agenda', 'produtividade'].includes(id)) : allTabs;
     const startTab = isComercial ? 'comercial' : 'cockpit';
     page.innerHTML = `
       <div class="page-header"><div><h2>Dashboards</h2><p class="sub">Visão gerencial do escritório</p></div></div>
@@ -1446,7 +1446,7 @@ const ROUTES = {
         ${visibleTabs.map(([id, label]) => `<button class="tab${id === startTab ? ' active' : ''}" data-tab="${id}">${label}</button>`).join('')}
       </div>
       <div id="dash-content"></div>`;
-    const tabs = { cockpit: dashCockpit, comercial: dashComercial, monitoramento: dashMonitoramento, processual: dashProcessual, agenda: dashAgenda, financeiro: dashFinanceiro, producao: dashProducao, resultados: dashResultados, metas: (c) => dashOkr(c), parceria: dashParceriaMensal };
+    const tabs = { cockpit: dashCockpit, comercial: dashComercial, monitoramento: dashMonitoramento, processual: dashProcessual, agenda: dashAgenda, financeiro: dashFinanceiro, producao: dashProducao, resultados: dashResultados, metas: (c) => dashOkr(c), produtividade: (c) => dashProdutividade(c), parceria: dashParceriaMensal };
     const show = async (name) => {
       document.querySelectorAll('#dash-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
       const c = $('#dash-content'); c.innerHTML = '<div class="spinner"></div>';

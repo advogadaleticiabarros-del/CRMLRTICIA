@@ -16,6 +16,7 @@ export async function autenticarChaveClaude(req: Request, res: Response, next: N
     const u = await autenticarCredencialClaude(m[1]);
     if (!u) { res.status(401).json({ error: 'Chave do Claude inválida ou revogada. Gere outra no CRM.' }); return; }
     req.user = { id: u.id, email: u.email, name: u.name, role: u.role };
+    req.viaClaude = true; // contador de atividades: conta como trabalho pelo Claude
     next();
   } catch {
     res.status(503).json({ error: 'CRM indisponível no momento. Tente de novo em instantes.' });
@@ -126,6 +127,38 @@ router.get('/casos/:id/dossie', async (req: Request, res: Response) => {
   } catch (e: any) {
     res.status(422).json({ error: `Não deu para preparar a peça: ${e?.message || 'erro'}` });
   }
+});
+
+/**
+ * Lição da peça (17/12/2026): quando a advogada corrige a peça na conversa com o
+ * Claude, a correção vira lição PENDENTE, ligada à peça guardada no CRM. Ela aprova
+ * ("regra" vale para as próximas peças da área) ou descarta na Mesa. É a regra de
+ * que os agentes aprendem com o trabalho manual; nada vira regra sem ela.
+ */
+router.post('/licoes', async (req: Request, res: Response) => {
+  const b = req.body || {};
+  const caseId = Number(b.case_id);
+  const documentId = Number(b.document_id);
+  const titulo = String(b.titulo || '').trim().slice(0, 200);
+  const mudou = String(b.mudou || '').trim().slice(0, 4000);
+  const regra = String(b.regra || '').trim().slice(0, 2000);
+  if (!Number.isInteger(caseId) || caseId <= 0 || !Number.isInteger(documentId) || documentId <= 0) {
+    res.status(400).json({ error: 'Informe o caso (case_id) e a peça guardada no CRM (document_id).' }); return;
+  }
+  if (titulo.length < 3 || mudou.length < 3 || regra.length < 10) {
+    res.status(400).json({ error: 'Informe título, o que mudou e a regra (uma frase que valha para as próximas peças).' }); return;
+  }
+  const { db } = await import('../config/database');
+  const [[doc]] = await db.query(
+    'SELECT d.id, c.legal_area FROM documents d JOIN cases c ON c.id = d.case_id WHERE d.id = ? AND d.case_id = ?',
+    [documentId, caseId],
+  ) as any;
+  if (!doc) { res.status(404).json({ error: 'Essa peça não está guardada neste caso. Guarde a peça antes (crm_guardar_documento ou crm_enviar_arquivo).' }); return; }
+  const [r] = await db.query(
+    'INSERT INTO peca_licoes (case_id, area, document_id, titulo, mudou, regra) VALUES (?, ?, ?, ?, ?, ?)',
+    [caseId, doc.legal_area || null, documentId, titulo, mudou, regra],
+  ) as any;
+  res.status(201).json({ id: r.insertId, decisao: 'pendente', mensagem: 'Lição registrada. A Dra. aprova ou descarta na Mesa da peça.' });
 });
 
 export default router;

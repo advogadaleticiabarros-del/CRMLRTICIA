@@ -61,11 +61,18 @@ test('ferramentas batem com o manifesto; as de consulta só leem', async () => {
   assert.deepEqual(FERRAMENTAS.map((x) => x.nome).sort(), manifesto.tools.map((x) => x.name).sort());
   assert.equal(manifesto.version, JSON.parse(fs.readFileSync('extensao-claude/package.json', 'utf8')).version);
   const chamadas = [];
-  const crm = { get: async (c, q) => { chamadas.push(['GET', c, q]); return {}; }, api: async () => { throw new Error('consulta não grava'); } };
-  for (const f of FERRAMENTAS.filter((x) => x.somenteLeitura)) await f.executar(crm, { caso_id: 7, texto: 't', nome: 'n', grupo: 'cases' });
+  // Consultas leem por GET; conferir citações, fundamentos e o Cérebro usam POST, mas só leem.
+  const LEITURA_POR_POST = ['/api/leis/conferir', '/api/leis/fundamentos', '/api/cerebro/perguntar'];
+  const crm = {
+    get: async (c, q) => { chamadas.push(['GET', c, q]); return {}; },
+    api: async (m, c) => { if (m !== 'GET' && !LEITURA_POR_POST.includes(c)) throw new Error('consulta não grava'); return []; },
+  };
+  for (const f of FERRAMENTAS.filter((x) => x.somenteLeitura)) {
+    await f.executar(crm, { caso_id: 7, texto: 't', nome: 'n', grupo: 'cases', busca: 'b', inicio: '2026-12-01', dias: 15, pergunta: 'p' });
+  }
   assert.ok(chamadas.some((c) => c[1] === '/casos/7'));
   assert.ok(chamadas.some((c) => c[1] === '/rotas' && c[2].grupo === 'cases'));
-  assert.deepEqual(FERRAMENTAS.filter((x) => !x.somenteLeitura).map((x) => x.nome).sort(), ['crm_chamar', 'crm_enviar_arquivo', 'crm_preparar_protocolo', 'crm_registrar_protocolo']);
+  assert.deepEqual(FERRAMENTAS.filter((x) => !x.somenteLeitura).map((x) => x.nome).sort(), ['crm_chamar', 'crm_enviar_arquivo', 'crm_lancar_tempo', 'crm_preparar_protocolo', 'crm_registrar_licao', 'crm_registrar_protocolo']);
   assert.equal(manifesto.user_config.chave.sensitive, true, 'a chave fica guardada como segredo no Claude Desktop');
 });
 

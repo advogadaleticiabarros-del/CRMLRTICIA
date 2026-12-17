@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**564 rotas em 90 grupos.**
+**571 rotas em 91 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -77,6 +77,17 @@
 | POST | `/api/atendente/rascunhos/:id/descartar` |
 | GET | `/api/atendente/guia` |
 | POST | `/api/atendente/estudar-tom` |
+
+## `/api/atividade` · equipe · `src/routes/atividade.ts`
+
+| Método | Caminho |
+|---|---|
+| POST | `/api/atividade/presenca` |
+| GET | `/api/atividade/painel` |
+| GET | `/api/atividade/equipe` |
+| GET | `/api/atividade/claude` |
+| POST | `/api/atividade/ajustes` |
+| DELETE | `/api/atividade/ajustes/:id` |
 
 ## `/api/auditoria-financeira` · equipe · `src/routes/auditoria-financeira.ts`
 
@@ -255,6 +266,7 @@
 | GET | `/api/claude/casos/:id` |
 | GET | `/api/claude/casos/:id/plano` |
 | GET | `/api/claude/casos/:id/dossie` |
+| POST | `/api/claude/licoes` |
 
 ## `/api/claude-chaves` · equipe · `src/routes/claudeChaves.ts`
 

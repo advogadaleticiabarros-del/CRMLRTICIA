@@ -102,6 +102,8 @@ import { rotasPublicasConector, rotasAprovacaoConector } from './routes/conector
 import vozRoutes from './routes/voz';
 import obsidianPonteRoutes from './routes/obsidianPonte';
 import andamentosRoutes from './routes/andamentos';
+import atividadeRoutes from './routes/atividade';
+import { registrarAtividade } from './services/atividadesMysql';
 import { googleOAuthCallback } from './routes/google-callback';
 
 export function createApp() {
@@ -142,6 +144,9 @@ export function createApp() {
   app.get('/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', service: 'crm-juridico', timestamp: new Date().toISOString() });
   });
+
+  // Contador de atividades e tempo (17/12/2026): grava depois da resposta, sem atrasar.
+  app.use('/api', registrarAtividade);
 
   // Conector do Claude por login (30/11/2026): /mcp, OAuth e a tela de autorizar.
   // Público: cada rota confere o próprio token (routes/conectorClaude.ts).
@@ -245,6 +250,7 @@ export function createApp() {
   app.use('/api/retention',             authenticate, requireAdmin, retentionRoutes);
   app.use('/api/security',              authenticate, requireAdmin, securityStatusRoutes);
   app.use('/api/access-logs',           authenticate, requireAdmin, accessLogsRoutes);
+  app.use('/api/atividade',             authenticate, requireStaff, atividadeRoutes);
   app.use('/api/ai',                    authenticate, requireStaff, aiRoutes);
   app.use('/api/dashboards/cockpit',    authenticate, requireStaff, cockpitDashboard);
   app.use('/api/dashboards/relatorio-mensal', authenticate, requireStaff, relatorioMensalDashboard);

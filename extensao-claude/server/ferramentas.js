@@ -65,6 +65,176 @@ const FERRAMENTAS_PROTOCOLO_LOCAL = [
   },
 ];
 
+/**
+ * Fase 1 do MCP jurídico completo (17/12/2026): dá ao Claude, com ferramenta própria,
+ * o que o CRM já tinha e ele só alcançava pelo crm_chamar genérico. Respostas enxutas
+ * (alta performance): listas com limite e textos longos só quando pedidos.
+ */
+const hojeLocal = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+const somaDias = (dia, n) => new Date(new Date(`${dia}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+const FERRAMENTAS_JURIDICAS = [
+  {
+    nome: 'crm_conferir_citacoes',
+    titulo: 'Conferir as citações da peça',
+    descricao: 'Confere no acervo oficial de leis do CRM cada citação da peça (artigo, parágrafo, inciso, súmula, tema): aponta o que não existe, foi revogado ou está ambíguo, com o texto certo. Chame SEMPRE antes de dizer que uma peça está pronta e antes de crm_preparar_protocolo; corrija o que vier marcado e só então siga.',
+    parametros: {
+      texto: { tipo: 'string', descricao: 'Texto da peça (ou do trecho com as citações).', max: 60000 },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => crm.api('POST', '/api/leis/conferir', { corpo: { texto: a.texto } }),
+  },
+  {
+    nome: 'crm_pesquisar_lei',
+    titulo: 'Pesquisar lei, súmula e fundamentos',
+    descricao: 'Pesquisa no acervo oficial de leis do CRM (Constituição, códigos, leis federais, súmulas, temas repetitivos). Três usos: "busca" (palavras ou a citação, ex.: "art. 42 CDC") devolve os dispositivos; "dispositivo_id" devolve o texto integral e a citação formatada; "caso" (descrição do caso em poucas frases) devolve os fundamentos já conferidos para a peça. Use em vez de citar de memória.',
+    parametros: {
+      busca: { tipo: 'string', descricao: 'Palavras ou citação a procurar.', opcional: true, max: 300 },
+      dispositivo_id: { tipo: 'string', descricao: 'Id de um dispositivo devolvido pela busca, para o texto integral.', opcional: true, max: 200 },
+      caso: { tipo: 'string', descricao: 'Descrição do caso, para os fundamentos da peça.', opcional: true, max: 8000 },
+      area: { tipo: 'string', descricao: 'Área (consumidor, trabalhista, previdenciario, familia, civel...), junto com "caso".', opcional: true, max: 40 },
+      tipo_peca: { tipo: 'string', descricao: 'Tipo da peça (inicial, réplica, recurso inominado...), junto com "caso".', opcional: true, max: 60 },
+    },
+    somenteLeitura: true,
+    executar: async (crm, a) => {
+      if (a.dispositivo_id) return crm.api('GET', `/api/leis/dispositivo/${encodeURIComponent(a.dispositivo_id)}`);
+      if (a.caso) return crm.api('POST', '/api/leis/fundamentos', { corpo: { texto: a.caso, area: a.area || null, tipo: a.tipo_peca || null } });
+      if (a.busca) return crm.api('GET', '/api/leis/buscar', { consulta: { q: a.busca, limite: 15 } });
+      throw new Error('Informe "busca", "dispositivo_id" ou "caso".');
+    },
+  },
+  {
+    nome: 'crm_perguntar_cerebro',
+    titulo: 'Perguntar ao Cérebro do escritório',
+    descricao: 'Pergunta ao Cérebro, a biblioteca do escritório (o cofre Obsidian da Dra.: teses, estratégias, decisões, roteiros e anotações dos casos). Use antes de redigir qualquer peça para trazer a tese e o estilo do escritório, e quando a pessoa perguntar "como a gente faz X" ou "o que já decidimos sobre Y".',
+    parametros: {
+      pergunta: { tipo: 'string', descricao: 'A pergunta, em linguagem natural.', max: 1000 },
+      cliente: { tipo: 'string', descricao: 'Nome do cliente, se a pergunta for de um caso.', opcional: true, max: 120 },
+      processo: { tipo: 'string', descricao: 'Número do processo, se houver.', opcional: true, max: 40 },
+      area: { tipo: 'string', descricao: 'Área do direito.', opcional: true, max: 40 },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => crm.api('POST', '/api/cerebro/perguntar', { corpo: { pergunta: a.pergunta, cliente: a.cliente, processo: a.processo, area: a.area } }),
+  },
+  {
+    nome: 'crm_modelos_de_peca',
+    titulo: 'Modelos de peça do escritório',
+    descricao: 'Catálogo dos modelos de peça do escritório (inicial, réplica, contestação, recursos, contrarrazões, manifestações), com área, assunto, teses e fundamentos. Sem "modelo_id": a lista filtrada (sem o texto). Com "modelo_id": o texto completo do modelo. Use para redigir qualquer peça que não seja a inicial bancária (essa vem pronta no crm_dossie_da_peca).',
+    parametros: {
+      busca: { tipo: 'string', descricao: 'Palavras do título, tese ou conteúdo (ex.: "réplica biometria").', opcional: true, max: 120 },
+      area: { tipo: 'string', descricao: 'Área do modelo.', opcional: true, max: 40 },
+      modelo_id: { tipo: 'number', descricao: 'Id do modelo, para o texto completo.', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: async (crm, a) => {
+      if (a.modelo_id) return crm.api('GET', `/api/peca-modelos/${a.modelo_id}`);
+      const lista = await crm.api('GET', '/api/peca-modelos', { consulta: { q: a.busca, area: a.area } });
+      return (Array.isArray(lista) ? lista : []).slice(0, 30)
+        .map((m) => ({ id: m.id, titulo: m.titulo, area: m.area, assunto: m.assunto, tipo: m.tipo, rito: m.rito, teses: m.teses }));
+    },
+  },
+  {
+    nome: 'crm_intimacoes',
+    titulo: 'Intimações e andamentos',
+    descricao: 'O que chegou dos tribunais (DJEN, MNI, DataJud): publicações e intimações ainda não lidas pela equipe, com o resumo da IA, o tipo (sentença, despacho, audiência...), o processo e o cliente. Filtre pelo número do processo ou nome do cliente. É o ponto de partida de réplica, recurso, contrarrazões e manifestações: identifique o ato, calcule o prazo (crm_calcular_prazo) e só então redija. "pendentes_no_tribunal" = true traz as intimações ainda não abertas no PJe (abrir o teor no tribunal dá ciência e começa o prazo; o CRM não abre).',
+    parametros: {
+      busca: { tipo: 'string', descricao: 'Número do processo ou nome do cliente.', opcional: true, max: 80 },
+      situacao: { tipo: 'enum', valores: ['nao_lidas', 'lidas', 'tratadas', 'todas'], descricao: 'Padrão: não lidas.', opcional: true },
+      pendentes_no_tribunal: { tipo: 'boolean', descricao: 'Trazer as intimações pendentes no PJe (MNI).', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: async (crm, a) => {
+      if (a.pendentes_no_tribunal) return crm.api('GET', '/api/andamentos/intimacoes');
+      const lista = await crm.api('GET', '/api/andamentos', { consulta: { situacao: a.situacao || 'nao_lidas', q: a.busca, limite: 30 } });
+      return (Array.isArray(lista) ? lista : []).slice(0, 30);
+    },
+  },
+  {
+    nome: 'crm_calcular_prazo',
+    titulo: 'Calcular prazo processual',
+    descricao: 'Calcula o vencimento a partir da data de início (publicação ou intimação), em dias úteis (CPC, arts. 219 e 224; Juizado, art. 12-A da Lei 9.099) com feriados nacionais e estaduais do ES e a suspensão de 20/12 a 20/01. Leia no ato quantos dias são e qual a contagem; a conta sai do CRM. Feriados municipais e portarias do tribunal não entram: avise para conferir em datas apertadas. Depois de calcular, se o prazo ainda não existir no caso, crie com POST /api/deadlines.',
+    parametros: {
+      inicio: { tipo: 'string', descricao: 'Data de início da contagem (AAAA-MM-DD).', max: 10 },
+      dias: { tipo: 'number', descricao: 'Quantidade de dias do prazo (ex.: 15, 10, 5).' },
+      dias_corridos: { tipo: 'boolean', descricao: 'true para dias corridos (ex.: penal). Padrão: dias úteis.', opcional: true },
+      sem_suspensao: { tipo: 'boolean', descricao: 'true para ignorar a suspensão de fim de ano.', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: (crm, a) => {
+      if (!DIA.test(String(a.inicio))) throw new Error('Informe o início como AAAA-MM-DD.');
+      return crm.api('GET', '/api/deadlines/calcular', { consulta: { inicio: a.inicio, dias: a.dias, uteis: a.dias_corridos ? '0' : '1', suspensao: a.sem_suspensao ? '0' : '1' } });
+    },
+  },
+  {
+    nome: 'crm_agenda',
+    titulo: 'Agenda e audiências',
+    descricao: 'Compromissos e audiências da pessoa num período (padrão: hoje e os próximos 14 dias), com cliente e local. Use para "o que tenho amanhã", para preparar audiência (junte com crm_resumo_caso e o Cérebro) e para não marcar nada em cima de outra coisa.',
+    parametros: {
+      de: { tipo: 'string', descricao: 'Primeiro dia (AAAA-MM-DD). Padrão: hoje.', opcional: true, max: 10 },
+      ate: { tipo: 'string', descricao: 'Último dia (AAAA-MM-DD). Padrão: daqui a 14 dias.', opcional: true, max: 10 },
+      tipo: { tipo: 'string', descricao: 'Tipo do evento (ex.: "audiencia").', opcional: true, max: 30 },
+    },
+    somenteLeitura: true,
+    executar: async (crm, a) => {
+      const de = DIA.test(String(a.de || '')) ? a.de : hojeLocal();
+      const ate = DIA.test(String(a.ate || '')) ? a.ate : somaDias(de, 14);
+      const lista = await crm.api('GET', '/api/calendar/events', { consulta: { start: `${de} 00:00:00`, end: `${ate} 23:59:59`, type: a.tipo } });
+      return (Array.isArray(lista) ? lista : []).slice(0, 60).map((e) => ({
+        id: e.id, titulo: e.title, tipo: e.event_type, inicio: e.start_datetime, fim: e.end_datetime,
+        local: e.location, cliente: e.client_name, caso_id: e.case_id, situacao: e.status,
+      }));
+    },
+  },
+  {
+    nome: 'crm_registrar_licao',
+    titulo: 'Registrar a lição da correção',
+    descricao: 'Quando a advogada corrigir uma peça na conversa (mudou estrutura, tese, pedido, linguagem, forma), registre a correção como lição PENDENTE, ligada à peça guardada no CRM. Ela aprova na Mesa e a lição vira regra para as próximas peças da área. Escreva a regra como instrução geral, sem dado do cliente. Não pergunte antes: registrar é parte do trabalho; diga em uma linha que registrou.',
+    parametros: {
+      caso_id: { tipo: 'number', descricao: 'Caso da peça.' },
+      documento_id: { tipo: 'number', descricao: 'Id da peça guardada no CRM (de crm_guardar_documento, crm_enviar_arquivo ou crm_preparar_protocolo).' },
+      titulo: { tipo: 'string', descricao: 'Título curto da lição (ex.: "Réplica: sem repetir os fatos da inicial").', max: 200 },
+      mudou: { tipo: 'string', descricao: 'O que a advogada mudou, em uma ou duas frases.', max: 4000 },
+      regra: { tipo: 'string', descricao: 'A regra para as próximas peças, sem dado do cliente.', max: 2000 },
+    },
+    somenteLeitura: false,
+    executar: (crm, a) => crm.api('POST', '/api/claude/licoes', { corpo: { case_id: a.caso_id, document_id: a.documento_id, titulo: a.titulo, mudou: a.mudou, regra: a.regra } }),
+  },
+  {
+    nome: 'crm_meu_desempenho',
+    titulo: 'Meu tempo e produtividade',
+    descricao: 'O painel de produtividade da pessoa no período (padrão: últimos 7 dias): horas trabalhadas (no CRM e pelo Claude, mais o lançado à mão), dias e jornada, tempo por caso e cliente, atividades por tipo (peças, prazos, protocolos, documentos, atendimentos), prazos cumpridos no prazo e vencidos em aberto. Use quando perguntarem "quanto trabalhei", "como foi minha semana", "quanto tempo gastei no caso X". A administração pode pedir de outra pessoa com usuario_id.',
+    parametros: {
+      de: { tipo: 'string', descricao: 'Primeiro dia (AAAA-MM-DD).', opcional: true, max: 10 },
+      ate: { tipo: 'string', descricao: 'Último dia (AAAA-MM-DD).', opcional: true, max: 10 },
+      usuario_id: { tipo: 'number', descricao: 'Outra pessoa (só administração).', opcional: true },
+    },
+    somenteLeitura: true,
+    executar: async (crm, a) => {
+      const p = await crm.api('GET', '/api/atividade/painel', { consulta: { de: a.de, ate: a.ate, user_id: a.usuario_id } });
+      // Enxuto: sem a lista de minutos por dia quando o período é longo.
+      if (p && p.tempo && Array.isArray(p.tempo.dias) && p.tempo.dias.length > 31) p.tempo.dias = `${p.tempo.dias.length} dias (veja o painel no CRM)`;
+      return p;
+    },
+  },
+  {
+    nome: 'crm_lancar_tempo',
+    titulo: 'Lançar tempo trabalhado fora do CRM',
+    descricao: 'Lança tempo de trabalho que aconteceu fora do CRM e do Claude: audiência, reunião, diligência, atendimento presencial ou por telefone, deslocamento, estudo. Use quando a pessoa contar que fez algo assim ("fiquei 2h na audiência do João"), ligado ao caso quando houver. O CRM já conta sozinho o tempo no sistema e no Claude: não lance esse tempo de novo.',
+    parametros: {
+      dia: { tipo: 'string', descricao: 'Dia (AAAA-MM-DD). Padrão: hoje.', opcional: true, max: 10 },
+      minutos: { tipo: 'number', descricao: 'Duração em minutos (até 960).' },
+      tipo: { tipo: 'enum', valores: ['audiencia', 'reuniao', 'diligencia', 'atendimento', 'peca', 'estudo', 'deslocamento', 'outro'], descricao: 'O que foi feito.' },
+      caso_id: { tipo: 'number', descricao: 'Caso, se houver.', opcional: true },
+      descricao: { tipo: 'string', descricao: 'Uma linha do que foi feito, sem dado sensível.', opcional: true, max: 255 },
+    },
+    somenteLeitura: false,
+    executar: (crm, a) => crm.api('POST', '/api/atividade/ajustes', { corpo: {
+      dia: DIA.test(String(a.dia || '')) ? a.dia : hojeLocal(), minutos: a.minutos, tipo: a.tipo, case_id: a.caso_id, descricao: a.descricao,
+    } }),
+  },
+];
+
 export const FERRAMENTAS = [
   {
     nome: 'crm_quem_sou',
@@ -135,6 +305,7 @@ export const FERRAMENTAS = [
     somenteLeitura: true,
     executar: async () => ({ regras: REGRAS_ACAO_BANCARIA }),
   },
+  ...FERRAMENTAS_JURIDICAS,
   {
     nome: 'crm_rotas',
     titulo: 'Mapa da API do CRM',

@@ -11,6 +11,7 @@ router.get('/', async (req: Request, res: Response) => {
     q: req.query.q ? String(req.query.q) : undefined,
     tribunal: req.query.tribunal ? String(req.query.tribunal) : undefined,
     tipo: req.query.tipo ? String(req.query.tipo) : undefined,
+    limite: Number(req.query.limite) || undefined,
   }));
 });
 

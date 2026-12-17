@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "crm-juridico",
   "display_name": "CRM Jurídico",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Liga o Claude ao CRM jurídico do escritório: lê e grava. Identifica o caso, traz prazos e andamento, registra protocolo, prazo cumprido, tarefas e envia as peças produzidas ao CRM.",
   "long_description": "Com a extensão ligada, o Claude trabalha no CRM enquanto você produz: reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos abertos e as últimas movimentações, e registra sozinho o que você faz (pasta para protocolo, protocolo, prazo cumprido, tarefas, peças e documentos). Ele usa as suas permissões do CRM. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu sim na conversa. Para usar, gere uma chave no CRM (Configurações → Claude) e cole aqui.",
   "author": {
@@ -13,7 +13,9 @@
     "entry_point": "server/index.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/server/index.js"],
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
       "env": {
         "CRM_URL": "${user_config.crm_url}",
         "CRM_CHAVE": "${user_config.chave}"
@@ -21,18 +23,94 @@
     }
   },
   "tools": [
-    { "name": "crm_quem_sou", "description": "Confere a ligação com o CRM e em nome de quem o Claude age." },
-    { "name": "crm_minha_semana", "description": "Prazos e tarefas da pessoa até daqui a 7 dias, e os atrasados." },
-    { "name": "crm_identificar_caso", "description": "Acha o caso pelo número do processo, CPF ou nome do cliente." },
-    { "name": "crm_resumo_caso", "description": "Resumo do caso: processos, prazos abertos e últimas movimentações." },
-    { "name": "crm_plano_do_cliente", "description": "Quais contratos do cliente entram em cada ação (um banco e uma tese por ação) e o que ainda não tem ação." },
-    { "name": "crm_dossie_da_peca", "description": "Peça preparada pelo CRM para redigir sem reler os documentos: fatos, contratos do banco, cálculos, modelo e regras da Dra." },
-    { "name": "crm_regras_acao_bancaria", "description": "Regras do escritório para ação bancária, da chegada dos documentos ao protocolo." },
-    { "name": "crm_rotas", "description": "Mapa da API do CRM, com a trava de cada rota." },
-    { "name": "crm_chamar", "description": "Lê ou grava no CRM pela API, com as permissões da pessoa." },
-    { "name": "crm_enviar_arquivo", "description": "Envia ao CRM um arquivo do computador (peça, PDF, comprovante), ligado ao caso." },
-    { "name": "crm_preparar_protocolo", "description": "Peça pronta: versão final, nomes padronizados, Aguardando protocolo e a pasta do kit no computador." },
-    { "name": "crm_registrar_protocolo", "description": "Print do protocolo: ação em Protocolado, comprovante no caso, entrada da parceria e situação da mesa." }
+    {
+      "name": "crm_quem_sou",
+      "description": "Confere a ligação com o CRM e em nome de quem o Claude age."
+    },
+    {
+      "name": "crm_minha_semana",
+      "description": "Prazos e tarefas da pessoa até daqui a 7 dias, e os atrasados."
+    },
+    {
+      "name": "crm_identificar_caso",
+      "description": "Acha o caso pelo número do processo, CPF ou nome do cliente."
+    },
+    {
+      "name": "crm_resumo_caso",
+      "description": "Resumo do caso: processos, prazos abertos e últimas movimentações."
+    },
+    {
+      "name": "crm_plano_do_cliente",
+      "description": "Quais contratos do cliente entram em cada ação (um banco e uma tese por ação) e o que ainda não tem ação."
+    },
+    {
+      "name": "crm_dossie_da_peca",
+      "description": "Peça preparada pelo CRM para redigir sem reler os documentos: fatos, contratos do banco, cálculos, modelo e regras da Dra."
+    },
+    {
+      "name": "crm_regras_acao_bancaria",
+      "description": "Regras do escritório para ação bancária, da chegada dos documentos ao protocolo."
+    },
+    {
+      "name": "crm_rotas",
+      "description": "Mapa da API do CRM, com a trava de cada rota."
+    },
+    {
+      "name": "crm_chamar",
+      "description": "Lê ou grava no CRM pela API, com as permissões da pessoa."
+    },
+    {
+      "name": "crm_enviar_arquivo",
+      "description": "Envia ao CRM um arquivo do computador (peça, PDF, comprovante), ligado ao caso."
+    },
+    {
+      "name": "crm_preparar_protocolo",
+      "description": "Peça pronta: versão final, nomes padronizados, Aguardando protocolo e a pasta do kit no computador."
+    },
+    {
+      "name": "crm_registrar_protocolo",
+      "description": "Print do protocolo: ação em Protocolado, comprovante no caso, entrada da parceria e situação da mesa."
+    },
+    {
+      "name": "crm_conferir_citacoes",
+      "description": "Confere cada citação da peça no acervo oficial de leis."
+    },
+    {
+      "name": "crm_pesquisar_lei",
+      "description": "Pesquisa lei, súmula e tema; traz o texto integral e os fundamentos do caso."
+    },
+    {
+      "name": "crm_perguntar_cerebro",
+      "description": "Pergunta ao Cérebro do escritório (teses, estratégias e decisões do cofre Obsidian)."
+    },
+    {
+      "name": "crm_modelos_de_peca",
+      "description": "Catálogo e texto dos modelos de peça do escritório."
+    },
+    {
+      "name": "crm_intimacoes",
+      "description": "Intimações e andamentos que chegaram dos tribunais."
+    },
+    {
+      "name": "crm_calcular_prazo",
+      "description": "Calcula o vencimento do prazo em dias úteis, com feriados e suspensão."
+    },
+    {
+      "name": "crm_agenda",
+      "description": "Compromissos e audiências do período."
+    },
+    {
+      "name": "crm_registrar_licao",
+      "description": "Registra a correção da advogada como lição pendente para as próximas peças."
+    },
+    {
+      "name": "crm_meu_desempenho",
+      "description": "Tempo trabalhado e produtividade da pessoa no período."
+    },
+    {
+      "name": "crm_lancar_tempo",
+      "description": "Lança tempo de trabalho feito fora do CRM (audiência, reunião, diligência)."
+    }
   ],
   "user_config": {
     "chave": {
@@ -51,8 +129,13 @@
     }
   },
   "compatibility": {
-    "platforms": ["win32", "darwin"],
-    "runtimes": { "node": ">=18.0.0" }
+    "platforms": [
+      "win32",
+      "darwin"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
   },
   "license": "UNLICENSED"
 }

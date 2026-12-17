@@ -11,7 +11,13 @@ description: Ligar o Claude (Desktop, navegador, celular ou Claude Code) ao CRM 
   - **No Claude Code:** `claude mcp add --transport http --scope user crm-juridico https://crm.advogadaleticiabarros.com.br/mcp`, depois `/mcp` para entrar.
   - **Limite:** não lê arquivos do computador.
 - **Extensão com chave (para enviar PDF, DOCX e print):** a chave é gerada em Configurações → Claude (extensão), no CRM.
-  - **No Claude Desktop:** instalar o arquivo `crm-juridico.mcpb`.
+  - **No Claude Desktop:** instalar o arquivo `crm-juridico.mcpb`. A versão atual é a 0.4.0, de 17/12/2026, com 22 ferramentas.
+  - **Gerar o pacote de novo depois de mudar a extensão:**
+    1. em `extensao-claude/`, rodar `npm run validate` e depois `npm run pack`;
+    2. copiar o pacote para `Downloads\crm-juridico-<versão>.mcpb`;
+    3. subir a versão no `manifest.json` e no `package.json` (o teste confere se as duas batem);
+    4. listar as ferramentas novas no `manifest.json`.
+  - **Conferir se o pacote está velho:** `find extensao-claude/server -newer extensao-claude/crm-juridico.mcpb`.
   - **No Claude Code:** `claude mcp add crm-juridico --scope user -e CRM_URL=... -e CRM_CHAVE=... -- node <repo>/extensao-claude/server/index.js`.
 - **Cada perfil do Claude Code guarda os seus MCPs à parte:** repita a ligação em cada perfil.
 - **Plano Pro individual:** desligar o treino em Privacidade.

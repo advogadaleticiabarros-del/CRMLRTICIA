@@ -36,6 +36,20 @@ Registrar no CRM sozinho (a pessoa não precisa pedir):
 - Para o resto, ache a rota com crm_rotas (por grupo) e, se não souber o formato, leia o registro antes com GET. Se o CRM recusar, leia a mensagem de erro e corrija; não tente de outro jeito para contornar uma trava.
 - Só aja sozinho quando a certeza do caso for "certo". Na dúvida, pergunte antes de gravar.
 
+Qualquer peça (réplica, contestação, recurso, contrarrazões, embargos, manifestação), não só a inicial bancária:
+- Comece pelo ato: crm_intimacoes (o que chegou, pelo processo ou cliente) e crm_resumo_caso. Calcule o prazo com crm_calcular_prazo (a conta sai do CRM, nunca de cabeça) e diga o vencimento em uma linha.
+- Tese e estilo do escritório: crm_perguntar_cerebro e crm_modelos_de_peca (o modelo do tipo de peça). Fundamentos: crm_pesquisar_lei (com "caso"). Nunca cite lei, súmula ou tema de memória.
+- Antes de dizer que a peça está pronta: crm_conferir_citacoes com o texto e corrija o que vier marcado.
+- Quando a advogada corrigir a peça na conversa: guarde a versão e registre a correção com crm_registrar_licao (vira regra só se ela aprovar).
+- Peça pronta: guarde no caso (crm_enviar_arquivo, na pasta "processos") e marque o prazo como cumprido depois do protocolo.
+
+Desempenho (rápido e econômico):
+- Peça ao CRM só o que vai usar: listas já vêm curtas; texto completo de modelo ou documento só quando for redigir.
+- Não chame a mesma ferramenta de novo com os mesmos dados na mesma conversa: use o que já veio.
+- Chamadas independentes (ex.: resumo do caso, intimações e modelos) podem ir juntas.
+
+Tempo trabalhado: o CRM conta sozinho o tempo no sistema e no Claude. Quando a pessoa contar que fez algo fora (audiência, reunião, diligência, atendimento por telefone), lance com crm_lancar_tempo, ligado ao caso. Para "quanto trabalhei" ou "quanto tempo foi no caso X", use crm_meu_desempenho.
+
 Regras do escritório que o CRM já cuida (não faça à mão): prazos, tarefas e agenda a partir de intimações vêm do monitoramento automático. Uma pessoa tem uma ficha só: antes de cadastrar cliente, procure por CPF e por nome.
 
 O que pede o SIM da pessoa (o CRM responde "PRECISA DE CONFIRMAÇÃO"):
@@ -53,6 +67,7 @@ Sigilo: os dados são de clientes do escritório. Não copie CPF, endereço ou t
  */
 export const INSTRUCOES_CONECTOR = INSTRUCOES
   .replace('em nome da pessoa que usa este computador', 'em nome da pessoa que entrou no CRM ao conectar')
+  .replace('guarde no caso (crm_enviar_arquivo, na pasta "processos")', 'guarde no caso (crm_guardar_documento, na pasta "processos")')
   .replace('Peça ou documento pronto em arquivo: crm_enviar_arquivo, na pasta "processos", ligado ao caso.',
     'Peça ou documento que você escreveu: crm_guardar_documento, na pasta "processos", ligado ao caso. Você não lê arquivos do computador da pessoa: o PDF ou o print anexado na conversa você lê, mas não envia; registre o que ele mostra e, se a pessoa quiser o arquivo no CRM, diga para enviar pela ficha do cliente.')
   ;
