@@ -83,3 +83,82 @@ test('termômetro conta as decisões (quente/morno/frio) e soma o valor em causa
   assert.deepEqual(t.por_decisao, { quente: 1, morno: 1, frio: 0 });
   assert.equal(t.valor_em_causa, 1000.5);
 });
+
+// Desempenho por área, tribunal, fase e instância — 17/12/2026 (Jessica: "onde ganhamos mais e onde ganhamos menos").
+// Conta ativos E encerrados: o resultado final costuma estar no encerrado.
+test('tribunal pelo número CNJ', async () => {
+  const { tribunalDoProcesso } = await import('../dist/services/termometroCasos.js');
+  assert.deepEqual(tribunalDoProcesso(TJES), { id: 'tjes', nome: 'TJES' });
+  assert.equal(tribunalDoProcesso(TJES_2G).id, 'tjes', '2º grau do TJES é o mesmo tribunal');
+  assert.deepEqual(tribunalDoProcesso(JFES), { id: 'trf2', nome: 'Justiça Federal (TRF2)' });
+  assert.deepEqual(tribunalDoProcesso(TRT17), { id: 'trt17', nome: 'TRT17' });
+  assert.deepEqual(tribunalDoProcesso(TJMG), { id: 'tj13', nome: 'TJMG' });
+  assert.equal(tribunalDoProcesso('0000001-11.2026.3.00.0000').nome, 'STJ');
+  assert.deepEqual(tribunalDoProcesso(null), { id: 'sem_numero', nome: 'Sem número CNJ' });
+});
+
+test('desempenho: taxa de êxito por grupo, com encerrados, e onde ganhamos mais e menos', async () => {
+  const { desempenhoPorGrupo } = await import('../dist/services/termometroCasos.js');
+  const p = (id, numero, judicial_area, phase, instancia, temperatura_decisao_tipo, status = 'ativo') =>
+    ({ id, process_number: numero, judicial_area, phase, instancia, temperatura_decisao_tipo, status });
+  const lista = [
+    // Consumidor no TJES: 3 ganhos, 1 perdido (75%), um deles encerrado.
+    p(1, TJES, 'consumidor', 'encerrado', 'juizado', 'quente', 'arquivado'),
+    p(2, TJES, 'consumidor', 'sentenca', 'juizado', 'quente'),
+    p(3, TJES, 'consumidor', 'recurso', 'turma_recursal', 'quente'),
+    p(4, TJES, 'consumidor', 'recurso', 'turma_recursal', 'frio'),
+    // Previdenciário na JF: 1 ganho, 3 perdidos (25%).
+    p(5, JFES, 'previdenciario', 'sentenca', 'juizado', 'frio'),
+    p(6, JFES, 'previdenciario', 'sentenca', 'juizado', 'frio'),
+    p(7, JFES, 'previdenciario', 'encerrado', 'juizado', 'frio'),
+    p(8, JFES, 'previdenciario', 'recurso', 'turma_recursal', 'quente'),
+    // Sem decisão e sem área: entra no total, não na taxa.
+    p(9, TRT17, null, 'inicial', null, null),
+  ];
+  const d = desempenhoPorGrupo(lista);
+  assert.deepEqual(d.geral, { quente: 4, morno: 1, frio: 4, total: 9, taxa_exito: 50 });
+
+  const area = Object.fromEntries(d.area.map((g) => [g.chave, g]));
+  assert.equal(area.consumidor.taxa_exito, 75);
+  assert.equal(area.previdenciario.taxa_exito, 25);
+  assert.equal(area.nao_classificada.total, 1);
+  assert.equal(area.nao_classificada.taxa_exito, null, 'sem decisão de mérito não tem taxa');
+  assert.equal(d.area[0].total >= d.area[1].total, true, 'ordenado por total');
+
+  const trib = Object.fromEntries(d.tribunal.map((g) => [g.chave, g]));
+  assert.equal(trib.tjes.nome, 'TJES');
+  assert.equal(trib.tjes.taxa_exito, 75);
+  assert.equal(trib.trf2.taxa_exito, 25);
+
+  const fase = Object.fromEntries(d.fase.map((g) => [g.chave, g]));
+  assert.equal(fase.encerrado.total, 2, 'encerrados contam');
+  assert.equal(fase.encerrado.taxa_exito, 50);
+
+  const inst = Object.fromEntries(d.instancia.map((g) => [g.chave, g]));
+  assert.equal(inst.nao_informada.total, 1);
+  assert.equal(inst.turma_recursal.taxa_exito, 67);
+
+  // Ranking: só grupos com pelo menos 3 decisões de mérito; melhores e piores não se repetem.
+  assert.ok(d.melhores.length > 0 && d.piores.length > 0);
+  assert.ok(d.melhores.every((g) => g.quente + g.frio >= 3));
+  assert.equal(d.melhores[0].taxa_exito, 75);
+  assert.equal(d.piores[0].taxa_exito, 25);
+  const chaves = (l) => l.map((g) => `${g.dimensao}:${g.chave}`);
+  assert.equal(chaves(d.melhores).filter((c) => chaves(d.piores).includes(c)).length, 0);
+  assert.ok(['area', 'tribunal', 'fase', 'instancia'].includes(d.melhores[0].dimensao));
+
+  // Grupo sem informação (sem instância) não entra no ranking, mesmo com decisões suficientes.
+  const semInst = desempenhoPorGrupo([1, 2, 3].map((i) => p(i, TJES, 'civel', 'sentenca', null, 'quente')));
+  assert.equal(semInst.instancia[0].chave, 'nao_informada');
+  assert.ok(![...semInst.melhores, ...semInst.piores].some((g) => g.chave === 'nao_informada'));
+});
+
+test('montarTermometro devolve o desempenho com encerrados', () => {
+  const t = montarTermometro([
+    { id: 1, process_number: TJES, status: 'arquivado', phase: 'encerrado', temperatura_decisao_tipo: 'quente' },
+    { id: 2, process_number: TJES, status: 'ativo', phase: 'inicial', temperatura_decisao_tipo: 'frio' },
+  ], [], HOJE);
+  assert.equal(t.total_ativos, 1);
+  assert.equal(t.desempenho.geral.total, 2);
+  assert.equal(t.desempenho.geral.taxa_exito, 50);
+});

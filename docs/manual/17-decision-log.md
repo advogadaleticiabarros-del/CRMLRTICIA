@@ -431,10 +431,21 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 **Alternativa descartada:** skills locais do Claude Code para cada tipo de peça. Funcionariam só no computador onde estão, e não em qualquer conta ligada ao CRM.
 
+## 17/12/2026 — Onde ganhamos: êxito conta os encerrados e o ranking pede 3 decisões
+
+**Contexto:** a Jessica pediu para saber onde ganhamos mais e onde ganhamos menos, por tribunal, fase, área e instância. O Termômetro só contava os processos ativos.
+
+**Decisão:** o desempenho (`desempenhoPorGrupo` em `src/services/termometroCasos.ts`) conta todos os processos, ativos e encerrados, e usa a temperatura da última decisão de mérito. Êxito é a favor ÷ (a favor + contra); quem não tem decisão de mérito fica de fora da taxa. O ranking só usa grupos com pelo menos 3 decisões de mérito e deixa de fora os grupos sem informação (sem área, instância, fase ou número CNJ). O tribunal sai do número CNJ, com 1º e 2º grau juntos; o grau aparece na Instância.
+
+**Por quê:** o resultado final está no processo encerrado; contar só os ativos esconderia os casos já ganhos ou perdidos. Com 1 ou 2 decisões, qualquer grupo daria 0% ou 100% e ocuparia o topo do ranking por acaso.
+
+**Alternativa descartada:** calcular no navegador com a lista de ativos, que já vem na tela. Seria mais simples, mas daria a taxa errada pelo motivo acima.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 17/12/2026 | Claude | Onde ganhamos: êxito conta os encerrados; ranking com 3 decisões no mínimo |
 | 11/12/2026 | Claude | O Claude redige com a peça preparada pelo CRM (dossiê e plano do cliente pelo conector) |
 | 10/12/2026 | Claude | Busca pelo nome não cadastra processo fora do CRM: vai para conferência |
 | 09/12/2026 | Claude | Todos os tribunais: robô do PJe-JT reaproveitado em vez de pedir credenciamento a cada TRT |

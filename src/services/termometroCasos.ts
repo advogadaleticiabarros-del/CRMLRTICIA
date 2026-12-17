@@ -52,6 +52,81 @@ export function sistemaDoProcesso(numero: string | null): SistemaProcesso {
   return { id: `j${p.j}`, nome: `Outro tribunal (${p.j}.${p.tr})`, ligavel: false };
 }
 
+// Código do TJ no número CNJ (J = 8) → sigla do estado.
+const UF_TJ: Record<string, string> = {
+  '01': 'AC', '02': 'AL', '03': 'AP', '04': 'AM', '05': 'BA', '06': 'CE', '07': 'DFT', '08': 'ES', '09': 'GO',
+  '10': 'MA', '11': 'MT', '12': 'MS', '13': 'MG', '14': 'PA', '15': 'PB', '16': 'PR', '17': 'PE', '18': 'PI',
+  '19': 'RJ', '20': 'RN', '21': 'RS', '22': 'RO', '23': 'RR', '24': 'SC', '25': 'SE', '26': 'SP', '27': 'TO',
+};
+
+/** Tribunal do processo pelo número CNJ (1º e 2º grau do mesmo tribunal juntos). */
+export function tribunalDoProcesso(numero: string | null): { id: string; nome: string } {
+  const p = partesCnj(numero || '');
+  if (!p) return { id: 'sem_numero', nome: 'Sem número CNJ' };
+  const tr = Number(p.tr);
+  if (p.j === '8') return { id: `tj${p.tr}`.replace('tj08', 'tjes'), nome: `TJ${UF_TJ[p.tr] || ` (código ${p.tr})`}` };
+  if (p.j === '4') return { id: `trf${tr}`, nome: `Justiça Federal (TRF${tr})` };
+  if (p.j === '5') return { id: `trt${tr}`, nome: `TRT${tr}` };
+  if (p.j === '6') return { id: `tre${p.tr}`, nome: `TRE${UF_TJ[p.tr] ? `-${UF_TJ[p.tr]}` : ''}` };
+  if (p.j === '3') return { id: 'stj', nome: 'STJ' };
+  if (p.j === '1') return { id: 'stf', nome: 'STF' };
+  return { id: `j${p.j}_${p.tr}`, nome: `Outro tribunal (${p.j}.${p.tr})` };
+}
+
+export interface GrupoDesempenho {
+  dimensao: 'area' | 'tribunal' | 'fase' | 'instancia';
+  chave: string; nome: string;
+  quente: number; morno: number; frio: number; total: number;
+  /** a favor ÷ (a favor + contra), em %; null sem decisão de mérito. */
+  taxa_exito: number | null;
+}
+
+const MIN_DECISOES_RANKING = 3;
+const SEM_INFORMACAO = new Set(['nao_classificada', 'nao_informada', 'sem_fase', 'sem_numero']);
+const taxa = (q: number, f: number) => (q + f ? Math.round((q / (q + f)) * 100) : null);
+
+/**
+ * Onde ganhamos mais e onde ganhamos menos (17/12/2026). Conta todos os processos,
+ * ativos e encerrados, pela temperatura da última decisão de mérito.
+ */
+export function desempenhoPorGrupo(processos: ProcessoTermometro[]) {
+  const dims: Record<GrupoDesempenho['dimensao'], (p: ProcessoTermometro) => { chave: string; nome: string }> = {
+    area: (p) => ({ chave: p.judicial_area || 'nao_classificada', nome: p.judicial_area || 'nao_classificada' }),
+    tribunal: (p) => { const t = tribunalDoProcesso(p.process_number); return { chave: t.id, nome: t.nome }; },
+    fase: (p) => ({ chave: p.phase || 'sem_fase', nome: p.phase || 'sem_fase' }),
+    instancia: (p) => ({ chave: p.instancia || 'nao_informada', nome: p.instancia || 'nao_informada' }),
+  };
+  const geral = { quente: 0, morno: 0, frio: 0, total: 0, taxa_exito: null as number | null };
+  const grupos = {} as Record<GrupoDesempenho['dimensao'], Map<string, GrupoDesempenho>>;
+  for (const d of Object.keys(dims) as GrupoDesempenho['dimensao'][]) grupos[d] = new Map();
+  for (const p of processos) {
+    const k = (['quente', 'frio'].includes(p.temperatura_decisao_tipo || '') ? p.temperatura_decisao_tipo : 'morno') as 'quente' | 'morno' | 'frio';
+    geral[k]++; geral.total++;
+    for (const d of Object.keys(dims) as GrupoDesempenho['dimensao'][]) {
+      const { chave, nome } = dims[d](p);
+      const g = grupos[d].get(chave) || { dimensao: d, chave, nome, quente: 0, morno: 0, frio: 0, total: 0, taxa_exito: null };
+      g[k]++; g.total++;
+      grupos[d].set(chave, g);
+    }
+  }
+  geral.taxa_exito = taxa(geral.quente, geral.frio);
+  const lista = (d: GrupoDesempenho['dimensao']) => [...grupos[d].values()]
+    .map((g) => ({ ...g, taxa_exito: taxa(g.quente, g.frio) }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
+  const out = { geral, area: lista('area'), tribunal: lista('tribunal'), fase: lista('fase'), instancia: lista('instancia') };
+  const candidatos = [...out.area, ...out.tribunal, ...out.fase, ...out.instancia]
+    // Grupos "sem informação" aparecem nas linhas, mas não dizem onde ganhamos: fora do ranking.
+    .filter((g) => g.quente + g.frio >= MIN_DECISOES_RANKING && !SEM_INFORMACAO.has(g.chave));
+  const decididos = (g: GrupoDesempenho) => g.quente + g.frio;
+  // Metade de cima vai para "melhores" (até 5); o resto, do pior para o melhor, para "piores" (até 5).
+  const melhores = [...candidatos].sort((a, b) => b.taxa_exito! - a.taxa_exito! || decididos(b) - decididos(a))
+    .slice(0, Math.min(5, Math.ceil(candidatos.length / 2)));
+  const ja = new Set(melhores.map((g) => `${g.dimensao}:${g.chave}`));
+  const piores = [...candidatos].filter((g) => !ja.has(`${g.dimensao}:${g.chave}`))
+    .sort((a, b) => a.taxa_exito! - b.taxa_exito! || decididos(b) - decididos(a)).slice(0, 5);
+  return { ...out, melhores, piores, minimo_decisoes: MIN_DECISOES_RANKING };
+}
+
 export function faixaDeDias(dias: number | null): Faixa {
   if (dias == null) return 'sem_movimento';
   if (dias <= 30) return 'em_dia';
@@ -134,6 +209,7 @@ export function montarTermometro(processos: ProcessoTermometro[], sistemasLigado
     por_decisao,
     valor_em_causa: linhas.reduce((a, l) => a + (Number(l.valor_causa) || 0), 0),
     logins: [...sistemas.values()].sort((a, b) => b.processos - a.processos),
+    desempenho: desempenhoPorGrupo(processos),
     processos: linhas,
   };
 }

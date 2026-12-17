@@ -4792,7 +4792,7 @@ async function andamentosTermometro(box) {
       <div class="sub" style="font-size:12px;margin-top:10px">Fases dos ativos: ${Object.entries(t.por_fase).map(([f, n]) => `${esc(FASE[f] || f)} ${n}`).join(' · ')}
         · ${t.encerrados} encerrados/arquivados fora da conta · <strong>${t.fases_a_conferir}</strong> com fase a conferir.</div>
     </div>
-    ${graficoGeralTermometro(t, FAIXAS, AREA_PT)}
+    ${graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE)}
     <div class="card" style="padding:16px 20px;margin-bottom:14px">
       <h4 style="margin:0 0 4px">Como estão as decisões</h4>
       <p class="sub" style="font-size:12px;margin:0 0 10px">Pela última decisão de mérito de cada processo ativo: quente = a nosso favor, frio = contra, morno = ainda sem decisão. "Conferir" quando depende de recurso ou do polo da cliente.${t.valor_em_causa ? ` Valor em causa nos ativos: <strong>${money(t.valor_em_causa)}</strong>.` : ''}</p>
@@ -4855,77 +4855,127 @@ async function andamentosTermometro(box) {
   ligarGraficoGeralTermometro(box, (d) => {
     if (d.gFaixa && filtro.faixa !== d.gFaixa) box.querySelector(`#term-faixas [data-faixa="${d.gFaixa}"]`).click();
     if (d.gDecisao && filtro.decisao !== d.gDecisao) box.querySelector(`#term-decisoes [data-decisao="${d.gDecisao}"]`).click();
-    if (d.gArea || d.gDecisao) { const s = $('#term-area'); const a = d.gArea || ''; if (s.value !== a) { s.value = a; s.dispatchEvent(new Event('change')); } }
     $('#term-tab').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   desenhar();
 }
 
-// Gráfico geral do Termômetro (12/12/2026, pedido da Jessica): linhas horizontais finas,
-// cada uma dividida em partes. Passar o mouse mostra quantidade e porcentagem; clicar filtra a tabela.
-function graficoGeralTermometro(t, FAIXAS, AREA_PT) {
+// Gráfico geral do Termômetro (12/12/2026; desempenho em 17/12/2026, pedidos da Jessica):
+// linhas horizontais finas divididas em partes. Passar o mouse mostra quantidade e porcentagem.
+// Decisões e Movimentação (só ativos) filtram a lista ao clicar; o desempenho (ativos + encerrados)
+// mostra onde ganhamos mais e menos por área, tribunal, fase e instância.
+function graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE) {
   const DEC = [['quente', 'A nosso favor'], ['morno', 'Sem decisão'], ['frio', 'Contra nós']];
   const ORDEM_FAIXA = ['em_dia', 'atencao', 'alerta', 'parado', 'sem_movimento'];
+  const DIM = { area: 'Área', tribunal: 'Tribunal', fase: 'Fase', instancia: 'Instância' };
   const pd = t.por_decisao || {};
+  const de = t.desempenho || null;
   const pct = (n, tot) => (tot ? `${((n / tot) * 100).toFixed(n / tot < 0.1 ? 1 : 0).replace('.', ',')}%` : '0%');
-  // partes: [{ n, cor, rotulo, attrs }]
-  const linha = (titulo, partes, total) => {
+  const nomeGrupo = (g) => (g.dimensao === 'area' ? AREA_PT[g.chave] || 'Não classificada'
+    : g.dimensao === 'fase' ? FASE[g.chave] || 'Sem fase'
+      : g.dimensao === 'instancia' ? INSTANCIA_PT[g.chave] || 'Não informada' : g.nome);
+  const corTaxa = (v) => (v == null ? 'var(--text-muted)' : v >= 60 ? '#1f6b3a' : v >= 40 ? '#9a5b00' : 'var(--red)');
+  const txtTaxa = (v) => (v == null ? '—' : `${v}%`);
+
+  // partes: [{ n, cor, rotulo, attrs }]; extra = 4ª coluna (taxa de êxito)
+  const linha = (titulo, partes, total, extra = '') => {
     const tot = partes.reduce((s, p) => s + p.n, 0);
     return `<div class="tg-linha">
       <span class="tg-rot" title="${esc(titulo)}">${esc(titulo)}</span>
       <span class="tg-barra" role="group" aria-label="${esc(titulo)}">
-        ${tot ? partes.filter((p) => p.n).map((p) => `<button type="button" class="tg-parte" ${p.attrs}
-          style="flex:${p.n};background:${p.cor}" data-tip="${esc(`${p.rotulo}: ${p.n} de ${tot} (${pct(p.n, tot)})`)}"
+        ${tot ? partes.filter((p) => p.n).map((p) => `<button type="button" class="tg-parte${p.attrs ? '' : ' tg-so-dica'}" ${p.attrs || ''}
+          style="flex:${p.n};background:${p.cor}" data-tip="${esc(`${titulo} · ${p.rotulo}: ${p.n} de ${tot} (${pct(p.n, tot)})`)}"
           aria-label="${esc(`${titulo}, ${p.rotulo}: ${p.n} de ${tot}, ${pct(p.n, tot)}`)}"></button>`).join('') : ''}
       </span>
-      <span class="tg-num">${total ?? tot}</span>
+      <span class="tg-num">${total ?? tot}</span><span class="tg-tx">${extra}</span>
     </div>`;
   };
+  const partesDec = (g, attrs) => DEC.map(([k, r]) => ({ n: g[k] || 0, cor: TEMP_PROC[k][2], rotulo: r, attrs: attrs ? attrs(k) : '' }));
+  const celTaxa = (g) => `<strong style="color:${corTaxa(g.taxa_exito)}" title="Taxa de êxito: a favor ÷ (a favor + contra)">${txtTaxa(g.taxa_exito)}</strong>`;
 
-  const decisoes = linha('Decisões', DEC.map(([k, r]) => ({ n: pd[k] || 0, cor: TEMP_PROC[k][2], rotulo: r, attrs: `data-g-decisao="${k}"` })), t.total_ativos);
+  const decisoes = linha('Decisões', partesDec(pd, (k) => `data-g-decisao="${k}"`), t.total_ativos);
   const movim = linha('Movimentação', ORDEM_FAIXA.map((f) => ({ n: t.por_faixa[f] || 0, cor: FAIXAS[f][1], rotulo: FAIXAS[f][0], attrs: `data-g-faixa="${f}"` })), t.total_ativos);
-
-  const areas = {};
-  for (const p of t.processos) {
-    const a = p.judicial_area || 'outro';
-    const k = p.temperatura_decisao_tipo || 'morno';
-    areas[a] = areas[a] || { quente: 0, morno: 0, frio: 0, total: 0 };
-    areas[a][k] = (areas[a][k] || 0) + 1; areas[a].total++;
-  }
-  const porArea = Object.entries(areas).sort((x, y) => y[1].total - x[1].total)
-    .map(([a, v]) => linha(AREA_PT[a] || a, DEC.map(([k, r]) => ({ n: v[k], cor: TEMP_PROC[k][2], rotulo: r, attrs: `data-g-area="${esc(a)}" data-g-decisao="${k}"` })), v.total)).join('');
-
   const legDec = DEC.map(([k, r]) => `<span><i style="background:${TEMP_PROC[k][2]}"></i>${r}</span>`).join('');
   const legFaixa = ORDEM_FAIXA.map((f) => `<span><i style="background:${FAIXAS[f][1]}"></i>${esc(FAIXAS[f][0])}</span>`).join('');
+
+  let dimSalva = 'area';
+  try { dimSalva = localStorage.getItem('termometro.dim') || 'area'; } catch { /* sem armazenamento */ }
+  if (!DIM[dimSalva]) dimSalva = 'area';
+
+  const ranking = (titulo, lista, vazio) => `<div class="tg-rank">
+      <div class="tg-rank-tit">${titulo}</div>
+      ${lista.length ? lista.map((g) => `<div class="tg-rank-item" title="${esc(`${g.quente} a favor, ${g.frio} contra, ${g.morno} sem decisão`)}">
+        <span class="tg-rank-dim">${DIM[g.dimensao]}</span>
+        <span class="tg-rank-nome">${esc(nomeGrupo(g))}</span>
+        <span class="tg-rank-tx" style="color:${corTaxa(g.taxa_exito)}">${txtTaxa(g.taxa_exito)}</span>
+        <span class="tg-rank-n">${g.quente} de ${g.quente + g.frio}</span>
+      </div>`).join('') : `<div class="sub" style="font-size:12px">${vazio}</div>`}
+    </div>`;
+
+  const desempenho = de ? `
+      <div class="tg-sep">Onde ganhamos · ${de.geral.total} processos, com os encerrados · êxito geral
+        <strong style="color:${corTaxa(de.geral.taxa_exito)}">${txtTaxa(de.geral.taxa_exito)}</strong>
+        (${de.geral.quente} a favor de ${de.geral.quente + de.geral.frio} decididos)</div>
+      <div class="tg-ranks">
+        ${ranking('▲ Onde ganhamos mais', de.melhores, 'Ainda sem decisões suficientes.')}
+        ${ranking('▼ Onde ganhamos menos', de.piores, 'Ainda sem decisões suficientes.')}
+      </div>
+      <div class="tg-sep tg-sep-dim">Desempenho por
+        <span class="tg-seg" role="tablist" aria-label="Agrupar desempenho por">
+          ${Object.entries(DIM).map(([d, n]) => `<button type="button" role="tab" data-tg-dim="${d}" aria-selected="${d === dimSalva}">${n}</button>`).join('')}
+        </span>
+        <span class="tg-tx-cab">Êxito</span></div>
+      ${Object.keys(DIM).map((d) => `<div data-tg-painel="${d}" ${d === dimSalva ? '' : 'hidden'}>
+        ${de[d].map((g) => linha(nomeGrupo(g), partesDec(g), g.total, celTaxa(g))).join('') || '<div class="sub" style="font-size:12px">Sem processos.</div>'}
+      </div>`).join('')}
+      <p class="sub" style="font-size:11px;margin:6px 0 0">Êxito = a favor ÷ (a favor + contra), pela última decisão de mérito de cada processo. Ranking só com grupos de pelo menos ${de.minimo_decisoes} decisões. Para conferir caso a caso: aba Partes contrárias ou a lista abaixo.</p>` : '';
 
   return `
     <style>
       .tg-card{padding:14px 20px;margin-bottom:14px}
       .tg-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-      .tg-linha{display:grid;grid-template-columns:118px 1fr 40px;align-items:center;gap:10px;padding:3px 0}
+      .tg-linha{display:grid;grid-template-columns:minmax(80px,150px) 1fr 36px 44px;align-items:center;gap:10px;padding:3px 0}
       .tg-rot{font-size:13px;color:var(--text-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .tg-barra{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:var(--border-soft)}
-      .tg-parte{border:0;padding:0;margin:0;min-width:3px;cursor:pointer;transition:filter .15s,transform .15s}
+      .tg-parte{border:0;padding:0;margin:0;min-width:3px;cursor:pointer;transition:filter .15s}
+      .tg-parte.tg-so-dica{cursor:default}
       .tg-parte:hover,.tg-parte:focus-visible{filter:brightness(1.18);outline:none}
       .tg-parte:focus-visible{box-shadow:inset 0 0 0 2px #fff}
       .tg-num{font-size:12px;color:var(--text-muted);text-align:right;font-variant-numeric:tabular-nums}
-      .tg-sep{border-top:1px solid var(--border-soft);margin:8px 0 6px;padding-top:6px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+      .tg-tx{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+      .tg-sep{border-top:1px solid var(--border-soft);margin:10px 0 6px;padding-top:8px;font-size:12px;color:var(--text-muted)}
+      .tg-sep-dim{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      .tg-tx-cab{margin-left:auto;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+      .tg-seg{display:inline-flex;background:var(--border-soft);border-radius:7px;padding:2px;gap:2px}
+      .tg-seg button{border:0;background:none;font:inherit;font-size:12px;padding:3px 10px;border-radius:5px;cursor:pointer;color:var(--text-soft)}
+      .tg-seg button[aria-selected="true"]{background:var(--surface,#fff);color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+      .tg-seg button:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+      .tg-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 24px}
+      .tg-rank-tit{font-size:12px;font-weight:600;margin-bottom:2px;color:var(--text-soft)}
+      .tg-rank-item{display:grid;grid-template-columns:64px 1fr 40px 52px;gap:8px;align-items:baseline;font-size:13px;padding:2px 0}
+      .tg-rank-dim{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+      .tg-rank-nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .tg-rank-tx{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+      .tg-rank-n{font-size:11px;color:var(--text-muted);text-align:right;white-space:nowrap}
       .tg-leg{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:6px}
       .tg-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
       #tg-tip{position:fixed;z-index:9999;pointer-events:none;background:#1b2433;color:#fff;font-size:12px;padding:5px 9px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;opacity:0;transition:opacity .1s}
+      @media (max-width:560px){.tg-linha{grid-template-columns:90px 1fr 30px 38px;gap:6px}}
     </style>
     <div class="card tg-card">
       <div class="tg-cab"><h4 style="margin:0">Visão geral</h4>
-        <span class="sub" style="font-size:12px">${t.total_ativos} processos ativos · passe o mouse para ver a porcentagem, clique para filtrar</span></div>
+        <span class="sub" style="font-size:12px">${t.total_ativos} processos ativos · passe o mouse para ver a porcentagem</span></div>
       ${decisoes}${movim}
       <div class="tg-leg">${legDec}</div>
       <div class="tg-leg">${legFaixa}</div>
-      ${porArea ? `<div class="tg-sep">Decisões por área</div>${porArea}` : ''}
+      ${desempenho}
     </div>`;
 }
 
-// Liga a dica do mouse e o clique de filtro nas partes do gráfico geral.
+// Liga a dica do mouse, a troca de agrupamento e o clique de filtro no gráfico geral.
 function ligarGraficoGeralTermometro(box, aoClicar) {
+  const card = box.querySelector('.tg-card');
+  if (!card) return;
   let tip = document.getElementById('tg-tip');
   if (!tip) { tip = document.createElement('div'); tip.id = 'tg-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
   const mostrar = (el, x, y) => {
@@ -4936,12 +4986,21 @@ function ligarGraficoGeralTermometro(box, aoClicar) {
     tip.style.opacity = '1';
   };
   const esconder = () => { tip.style.opacity = '0'; };
-  box.querySelectorAll('.tg-parte').forEach((el) => {
-    el.addEventListener('pointermove', (e) => mostrar(el, e.clientX, e.clientY));
-    el.addEventListener('pointerleave', esconder);
-    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); mostrar(el, r.left + r.width / 2, r.top); });
-    el.addEventListener('blur', esconder);
-    el.addEventListener('click', () => { esconder(); aoClicar(el.dataset); });
+  const parte = (e) => e.target.closest && e.target.closest('.tg-parte');
+  card.addEventListener('pointermove', (e) => { const el = parte(e); if (el) mostrar(el, e.clientX, e.clientY); else esconder(); });
+  card.addEventListener('pointerleave', esconder);
+  card.addEventListener('focusin', (e) => { const el = parte(e); if (el) { const r = el.getBoundingClientRect(); mostrar(el, r.left + r.width / 2, r.top); } });
+  card.addEventListener('focusout', esconder);
+  card.addEventListener('click', (e) => {
+    const dim = e.target.closest('[data-tg-dim]');
+    if (dim) {
+      card.querySelectorAll('[data-tg-dim]').forEach((b) => b.setAttribute('aria-selected', b === dim ? 'true' : 'false'));
+      card.querySelectorAll('[data-tg-painel]').forEach((p) => { p.hidden = p.dataset.tgPainel !== dim.dataset.tgDim; });
+      try { localStorage.setItem('termometro.dim', dim.dataset.tgDim); } catch { /* sem armazenamento */ }
+      return;
+    }
+    const el = parte(e);
+    if (el && (el.dataset.gFaixa || el.dataset.gDecisao)) { esconder(); aoClicar(el.dataset); }
   });
 }
 
