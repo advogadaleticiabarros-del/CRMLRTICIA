@@ -43,7 +43,7 @@ A Fase 2 do plano (`2026-12-17-pesquisa-mcp-juridico.md`) trata da réplica, dos
 - `npm test`: 1.999 passam e 1 falha. A falha é `leituraEmParalelo` ("é mais rápido que um por vez"), um teste de tempo que falha com a máquina carregada; rodado sozinho, passou 3 de 3 vezes. Não tem relação com esta mudança.
 - Testes novos: `tests/pecasIntermediarias.test.mjs` (9) e 4 a mais em `tests/mcpJuridico.test.mjs`.
 - `npm run docs:api`: 576 rotas.
-- Em produção, depois do deploy: dossiê real conferido só por leitura (ver a resposta da sessão).
+- **Em produção, só leitura, 5 casos reais com prazo pendente:** dossiê em 11 a 99 ms; tipo de peça, rito, ato e "protocolar até" corretos; 13 defesas reconhecidas no texto de teste. Nenhum modelo vinha sugerido (o cofre não tem recurso nem manifestação nas áreas de consumo e previdenciária); corrigido: o mesmo tipo de outra área serve, marcado `outraArea`, com palavras-chave próprias de cada tipo.
 
 ## Decisões
 - As 13 respostas de base são **sugeridas** até a Dra. aprovar. Cada citação passa pelo `crm_conferir_citacoes` antes de ir para a peça. Registrado no decision log.

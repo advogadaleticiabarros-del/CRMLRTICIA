@@ -97,6 +97,15 @@ const RESPONDE: Record<TipoPeca, TipoDocumento[]> = {
   contestacao: ['inicial'], cumprimento_sentenca: ['sentenca', 'acordao'],
 };
 
+/** Palavras que identificam o modelo de cada tipo no cofre (tipo e título do peca_modelos). */
+const PALAVRAS_DO_MODELO: Record<TipoPeca, string[]> = {
+  replica: ['réplica', 'replica', 'impugnação à contestação'], contrarrazoes: ['contrarraz'], recurso_inominado: ['inominado'],
+  apelacao: ['apelação', 'apelacao'], embargos_declaracao: ['embargos de declaração', 'embargos de declaracao'],
+  recurso_ordinario: ['recurso ordinário', 'recurso ordinario'], recurso_revista: ['revista'], agravo_instrumento: ['agravo'],
+  manifestacao: ['manifestação', 'manifestacao'], impugnacao_laudo: ['laudo', 'perícia', 'pericia'], contestacao: ['contestação', 'contestacao'],
+  cumprimento_sentenca: ['cumprimento de sentença', 'execução', 'execucao'],
+};
+
 const dia = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : d ? String(d).slice(0, 10) : null);
 
 export async function dossieDaProximaPeca(caseId: number, o: { prazoId?: number | null; trechos?: boolean } = {}) {
@@ -157,15 +166,15 @@ export async function dossieDaProximaPeca(caseId: number, o: { prazoId?: number 
   const defesas = textoRespondido && (tipo === 'replica' || tipo === 'contrarrazoes') ? await defesasNoTexto(textoRespondido, area) : [];
 
   // Modelos do cofre para este tipo de peça (por palavras do tipo; sem IA).
-  const palavras = peca.nome.toLowerCase().split(/[^a-zà-ú]+/).filter((w) => w.length > 4);
-  const [modelos] = await db.query(
-    'SELECT id, titulo, tipo, area, assunto FROM peca_modelos WHERE area = ? OR area IS NULL', [area || ''],
-  ) as any;
+  const palavras = PALAVRAS_DO_MODELO[tipo];
+  // Todas as áreas: a da causa vem primeiro; sem modelo do tipo na área, serve o de outra (estrutura e estilo).
+  const [modelos] = await db.query('SELECT id, titulo, tipo, area, assunto FROM peca_modelos') as any;
   const pontuados = modelos.map((m: any) => {
     const alvo = `${m.tipo || ''} ${m.titulo || ''}`.toLowerCase();
-    return { m, pts: palavras.reduce((s, w) => s + (alvo.includes(w) ? 1 : 0), 0) };
+    const pts = palavras.reduce((s, w) => s + (alvo.includes(w) ? 1 : 0), 0);
+    return { m, pts: pts ? pts + (m.area === area ? 0.5 : 0) : 0 };
   }).filter((x: any) => x.pts > 0).sort((a: any, b: any) => b.pts - a.pts).slice(0, 3)
-    .map((x: any) => ({ id: x.m.id, titulo: x.m.titulo, tipo: x.m.tipo, assunto: x.m.assunto }));
+    .map((x: any) => ({ id: x.m.id, titulo: x.m.titulo, tipo: x.m.tipo, area: x.m.area, assunto: x.m.assunto, outraArea: x.m.area !== area }));
 
   const [regras] = await db.query(
     "SELECT titulo, regra FROM peca_licoes WHERE decisao = 'regra' AND area = ? ORDER BY id DESC LIMIT 40", [area || ''],
