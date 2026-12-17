@@ -6,6 +6,15 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **17/12/2026: pesquisa da reforma tributária para a advocacia (2027)** (Jessica: "busque tudo, tudo mesmo, que precisamos saber e veja o que dá para colocar dentro do CRM"). Documento: `docs/pesquisas/2026-12-17-reforma-tributaria-advocacia.md`.
+  - CBS de 2027: 10,5% de referência e 10,4% cobrada (Res. Senado 61/2026). IBS: 0,1%. Advogado tem 30% de desconto (art. 127), o que dá ≈ 7,35% sobre honorários.
+  - Advogado pessoa física autônomo vira contribuinte (custo novo) e precisa do CNPJ da pessoa física a partir de 01/01/2027.
+  - Proposta de 10 recursos para o CRM (perfil fiscal, natureza fiscal do recebimento, imposto a reservar, controle de nota fiscal, relatório para o contador, calendário fiscal...). **Nada construído ainda.**
+  - **Pendente (Dra./contador, urgente):** dizer em que regime ela fatura. Se for Simples, a escolha de pagar CBS/IBS por fora pode ser cancelada só até 20/12/2026.
+  - **Pendente:** decidir se a sucumbência entra na base e quem emite a nota na parceria.
+  - **Pendente (Jessica):** quais recursos construir.
+  - Relatório: `docs/contexto/relatorios/2026-12-17-reforma-tributaria-advocacia.md`.
+
 - **17/12/2026 (3): MCP fase 2, peças do meio do processo pelo Claude** (Jessica: "você tem várias produções dela [...] vamos seguir").
   - **Levantamento:** as intermediárias do CRM são minutas curtas do Estagiário IA (OpenAI), e as contestações dos bancos ficam no PJe, não no CRM.
   - **Dossiê:** `crm_dossie_da_proxima_peca`, preparado sem IA. Traz ato e prazo (pela análise da intimação), tipo de peça (12 tipos, com prazo por rito, estrutura e cuidados), documento a responder, nossa inicial, defesas, modelos e regras da Dra.
