@@ -41,6 +41,7 @@ import caseRoutes from './routes/cases';
 import deadlineRoutes from './routes/deadlines';
 import taskRoutes from './routes/tasks';
 import financialRoutes from './routes/financial';
+import fiscalRoutes from './routes/fiscal';
 import receitaRoutes from './routes/receitas';
 import parcelaRoutes from './routes/parcelas';
 import acordoRoutes from './routes/acordos';
@@ -211,6 +212,7 @@ export function createApp() {
   app.use('/api/andamentos',            authenticate, requireStaff, andamentosRoutes);
   app.use('/api/tasks',                 authenticate, requireStaff, taskRoutes);
   app.use('/api/financial',             authenticate, requireStaff, financialRoutes);
+  app.use('/api/fiscal',                authenticate, requireStaff, fiscalRoutes);
   app.use('/api/whatsapp-queue',        authenticate, requireStaff, requireWhatsappAccess, whatsappQueueRoutes);
   // Mídia do WhatsApp com link ASSINADO (HMAC, 24h) — sem assinatura, cai no login
   app.get('/api/whatsapp-instance/media/:id', mediaHandler as any);

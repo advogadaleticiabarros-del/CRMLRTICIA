@@ -191,6 +191,42 @@ Pedido: "todo o meu financeiro está errado [...] observe de onde vem todas as e
 
 Para auditar de novo: skill do projeto `auditar-financeiro`.
 
+## Impostos da reforma tributária: CBS/IBS (desde 17/12/2026)
+
+Pedido: "construa tudo, deve ser ligado em todas as áreas do CRM, tudo que envolve recebimentos". Pesquisa e fontes: `docs/pesquisas/2026-12-17-reforma-tributaria-advocacia.md`.
+
+**Os dois CNPJs (decisão da Dra.):** a partir de 2027, a Dra. recebe como **pessoa física com CNPJ técnico** e pela **sociedade individual de advocacia**. O perfil fica em Financeiro → **Impostos (reforma)**; só o administrador edita.
+- A sociedade começa sem data de abertura: enquanto isso, tudo fica na pessoa física.
+- Informe o CNPJ, a data e o regime quando abrir. Os regimes são: Simples com CBS/IBS no DAS, Simples com CBS/IBS por fora, presumido, pessoa física contribuinte ou nanoempreendedor.
+
+**Como cada recebimento é tratado** (todas as áreas, pela mesma lista do A Receber: contratos, propostas, parceria, acordos, êxito/RPV, sucumbência, dativo e correspondente):
+- **Qual CNPJ recebe:** dativo, sucumbência e RPV/alvará/precatório ficam na **pessoa física**, porque saem no CPF dela. O resto vai para a **sociedade** quando o fato gerador cai a partir da abertura; antes disso, fica na pessoa física.
+- **Natureza:** sai da origem e da descrição (contratual, êxito, sucumbência, dativo, correspondente, entrada de parceria, acordo, reembolso). Reembolso de despesa do cliente não é base.
+- **Quando nasce o imposto (LC 214, art. 10):** no dativo, no pagamento, porque quem paga é a administração pública. Nos demais, o primeiro entre o vencimento e o pagamento.
+- **Cálculo:**
+  - 2026 é ano de teste (compensável), sem reserva;
+  - 2027–2028: CBS 10,4% + IBS 0,1%, com 30% de desconto ⇒ 7,35% sobre o honorário;
+  - de 2029 em diante a alíquota é estimada, e o administrador troca quando sair a norma;
+  - no Simples com DAS, o imposto vai no DAS e não se reserva à parte;
+  - a sucumbência é calculada, mas fica **"à parte"**, até o contador decidir.
+- **Correções:** CNPJ, natureza e nº da NFS-e são corrigidos na própria linha e ficam em `fiscal_classificacao`. As tabelas financeiras não mudam.
+- **Créditos:** despesas pagas da empresa (regra única do caixa) marcadas "nota com CBS/IBS" abatem o imposto do CNPJ fora do DAS.
+
+**Onde aparece:**
+- **A Receber:** cada linha mostra o CNPJ, o CBS/IBS e o aviso "sem NFS-e".
+- **Visão geral:** "Imposto a reservar no mês" no painel do topo.
+- **Relatório do contador (DRE):** seção "Impostos da reforma" e o resultado depois dos impostos.
+- **Aba Impostos:**
+  - resumo por CNPJ;
+  - calendário fiscal (cancelamento do Simples até 20/12/2026, CNPJ técnico em 01/01/2027, prazo de 60 dias para a sociedade nova optar pelo Simples, fechamento mensal);
+  - planilha do contador (CSV);
+  - alíquotas;
+  - cláusula de tributos para contratos;
+  - alerta de lucros acima de R$ 50 mil/mês (Lei 15.270/2025).
+- **WhatsApp do escritório:** todo dia 1º às 8h10 chega o resumo do mês anterior (a partir de fev/2027), rotina `financeiro:impostos-mensal`. Nada vai a cliente.
+
+Código: `src/services/fiscal/regrasFiscais.ts` (regras, testes em `tests/regrasFiscais.test.mjs`), `src/services/fiscal/fiscalMysql.ts`, `src/routes/fiscal.ts`, `public/impostos.js`. Migration 202. Skill do projeto: `impostos-reforma`.
+
 ## FAQ
 
 **A despesa pessoal da família aparece no resultado do escritório?** Não deveria — o sistema guarda despesa pessoal/familiar separada por escopo, e o DRE do escritório filtra só `escopo='empresa'`.
@@ -208,6 +244,7 @@ Para auditar de novo: skill do projeto `auditar-financeiro`.
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 17/12/2026 | Claude | **Impostos da reforma (CBS/IBS):** dois CNPJs (pessoa física com CNPJ técnico e sociedade individual), imposto a reservar em todo recebimento (A Receber, Visão geral, DRE, aba Impostos), NFS-e por recebimento, créditos das despesas, calendário fiscal, planilha do contador, cláusula de contrato e aviso mensal no WhatsApp do escritório |
 | 12/12/2026 | Claude | **Auditoria do financeiro:** regra única do caixa (`regrasCaixa.ts`) em todas as telas (reserva RDB, crédito de cliente, fatura de cartão e repasse ao cliente do extrato não contam); Fluxo de caixa com escolha escritório/pessoal/tudo, sem acordo em dobro e sem cancelados; rentabilidade sem acordo em dobro; inadimplência só da empresa; contrato não duplica proposta aceita |
 | 17/11/2026 | Claude | Encargos de atraso pela cláusula do contrato de cada cliente (multa, juros e IPCA pro rata die), no aviso, na cobrança e no portal; campos de multa/juros saem de Configurações |
 | 17/11/2026 | Claude | Vencimentos diários no WhatsApp do escritório (vencidas com multa 2% + juros 1% a.m. do dia); cobrança ao cliente só como rascunho para aprovar, recalculado todo dia; régua automática de e-mail e WhatsApp ao cliente desligada |

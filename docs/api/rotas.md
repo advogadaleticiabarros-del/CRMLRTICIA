@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**576 rotas em 91 grupos.**
+**583 rotas em 92 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -564,6 +564,18 @@
 | GET | `/api/financial/receita-origem` |
 | POST | `/api/financial/renegociar` |
 | PATCH | `/api/financial/installments/:id/pay` |
+
+## `/api/fiscal` · equipe · `src/routes/fiscal.ts`
+
+| Método | Caminho |
+|---|---|
+| GET | `/api/fiscal/resumo` |
+| GET | `/api/fiscal/emitentes` |
+| PUT | `/api/fiscal/emitentes/:id` |
+| PUT | `/api/fiscal/aliquotas` |
+| PATCH | `/api/fiscal/classificacao/:fonte/:id` |
+| GET | `/api/fiscal/contador.csv` |
+| POST | `/api/fiscal/aviso-mensal` |
 
 ## `/api/goals` · equipe · `src/routes/goals.ts`
 

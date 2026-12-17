@@ -64,7 +64,10 @@ router.get('/opcoes', async (_req: Request, res: Response) => {
 // o financeiro do escritório é um só.
 router.get('/summary', async (_req: Request, res: Response) => {
   const { getFinanceSummary } = await import('../services/financeSummary');
-  res.json(await getFinanceSummary());
+  const { impostoDoMes } = await import('../services/fiscal/fiscalMysql');
+  const [resumo, imposto] = await Promise.all([getFinanceSummary(), impostoDoMes(new Date().toISOString().slice(0, 7))]);
+  // Reforma tributária: CBS/IBS a reservar no mês corrente (todas as fontes).
+  res.json({ ...resumo, imposto_mes: imposto });
 });
 
 // ── GET /api/financial/inteligencia — projeção de caixa, DRE e inadimplência ──
@@ -268,7 +271,11 @@ router.get('/a-receber', async (req: Request, res: Response) => {
   // Totais: período + origem + busca, SEM a situação — os próprios cards já
   // separam recebido / a receber / vencido (senão "A receber" zeraria o "Já recebido").
   const kpis = kpisAReceber(filtrarAReceber(todos, { ...filtro, status: '' }));
-  res.json({ kpis, rows: filtrarAReceber(todos, filtro), filtro });
+  const lista = filtrarAReceber(todos, filtro);
+  // Reforma tributária (17/12/2026): cada linha diz qual CNPJ recebe e o imposto.
+  const { anotarFiscal } = await import('../services/fiscal/fiscalMysql');
+  await anotarFiscal(lista);
+  res.json({ kpis, rows: lista, filtro });
 });
 
 // ── GET /api/financial/parcerias/a-receber — itemizado, só parcerias ────────
@@ -399,7 +406,12 @@ router.get('/dre', async (req: Request, res: Response) => {
   const despesas = desp.por_categoria.map((d) => ({ categoria: d.categoria, total: Number(d.total) }));
   const despesa_total = desp.pagas;
   const resultado = Math.round((receita_total - despesa_total - desp.repasses_pagos) * 100) / 100;
+  // Reforma tributária: CBS/IBS do mês (fato gerador no mês) e o resultado depois dele.
+  const { impostoDoMes } = await import('../services/fiscal/fiscalMysql');
+  const imposto = await impostoDoMes(month);
   res.json({
+    impostos_cbs_ibs: imposto?.reservar ?? 0, impostos_sucumbencia_a_parte: imposto?.controverso ?? 0,
+    resultado_apos_impostos: Math.round((resultado - (imposto?.reservar ?? 0)) * 100) / 100,
     month, receitas, receita_total, despesas, despesa_total,
     repasses_pagos: desp.repasses_pagos,
     despesas_a_pagar_mes: desp.a_pagar, despesas_vencidas: desp.vencidas, repasses_a_pagar: desp.repasses_a_pagar,

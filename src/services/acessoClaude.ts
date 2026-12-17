@@ -27,7 +27,7 @@ const BLOQUEADOS = ['/api/claude-chaves', '/api/claude-conector', '/api/auth', '
 /** Grupos de dinheiro: gravar aqui pede confirmação. */
 const FINANCEIRO = [
   '/api/financial', '/api/receitas', '/api/parcelas', '/api/acordos', '/api/repasses', '/api/inadimplencias',
-  '/api/cashflow', '/api/bank-statement', '/api/card-statement', '/api/payments', '/api/auditoria-financeira',
+  '/api/cashflow', '/api/fiscal', '/api/bank-statement', '/api/card-statement', '/api/payments', '/api/auditoria-financeira',
   '/api/dative/payments',
 ];
 /** Rotas de dinheiro dentro de grupos que não são só financeiros. */

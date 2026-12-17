@@ -6,6 +6,16 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **17/12/2026: impostos da reforma (CBS/IBS) ligados a todos os recebimentos** (Jessica: "construa tudo, deve ser ligado em todas as áreas do CRM, tudo que envolve recebimentos").
+  - **Aba nova:** Financeiro → Impostos (reforma), com:
+    - perfil fiscal dos 2 CNPJs (PF com CNPJ técnico e sociedade individual);
+    - imposto a reservar por CNPJ e recebimentos do mês de todas as áreas, com CNPJ, natureza e NFS-e corrigíveis;
+    - créditos das despesas, calendário fiscal, alíquotas por ano, planilha do contador e cláusula de contrato.
+  - **Também no** A Receber (por linha), no painel da Visão geral, no Relatório do contador e no WhatsApp do escritório (dia 1º, 8h10, a partir de fev/2027).
+  - Migration 202; skill `impostos-reforma`.
+  - **Pendente (Dra./contador):** ao abrir a sociedade, informar CNPJ, data e regime na aba (hoje ela está sem data, então tudo fica na PF); informar o CNPJ técnico quando sair; decidir a sucumbência (hoje "à parte"); revisar a cláusula antes de pôr no modelo de contrato.
+  - Relatório: `docs/contexto/relatorios/2026-12-17-impostos-reforma-no-crm.md`.
+
 - **17/12/2026: Termômetro mostra onde ganhamos mais e onde ganhamos menos** (Jessica: "faça tudo, tribunal, por fase, preciso saber onde ganhamos mais e onde ganhamos menos"). No cartão "Visão geral":
   - êxito geral;
   - ranking dos 5 melhores e dos 5 piores grupos (com pelo menos 3 decisões);

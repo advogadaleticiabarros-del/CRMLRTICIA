@@ -1997,12 +1997,13 @@ const ROUTES = {
         <button class="tab" data-tab="acordos">Acordos</button>
         <button class="tab" data-tab="inadimplencia">Inadimplência</button>
         <button class="tab" data-tab="fluxo">Fluxo de Caixa</button>
+        <button class="tab" data-tab="impostos">Impostos (reforma)</button>
         <button class="tab" data-tab="extrato">Extrato Consolidado</button>
         <button class="tab" data-tab="fatura">Fatura do Cartão</button>
         <button class="tab" data-tab="auditoria">Auditoria</button>
       </div>
       <div id="fin-content"></div>`;
-    const tabs = { geral: finVisaoGeral, acordos: finAcordos, receitas: finReceitas, pagar: finContasPagar, repasses: finRepasses, inadimplencia: finInadimplencia, fluxo: finFluxoCaixa, extrato: finExtratoConsolidado, fatura: finFaturaCartao, auditoria: finAuditoria };
+    const tabs = { geral: finVisaoGeral, acordos: finAcordos, receitas: finReceitas, pagar: finContasPagar, repasses: finRepasses, inadimplencia: finInadimplencia, fluxo: finFluxoCaixa, impostos: (el) => window.finImpostos(el), extrato: finExtratoConsolidado, fatura: finFaturaCartao, auditoria: finAuditoria };
     const show = async (name) => {
       document.querySelectorAll('#fin-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
       const c = $('#fin-content'); c.innerHTML = '<div class="spinner"></div>';
@@ -6633,6 +6634,8 @@ async function finVisaoGeral(c) {
           <div style="font-size:26px;font-weight:700;color:#e8c887">${money(cx.d30.entradas)}</div></div>
         <div><div style="font-size:11.5px;opacity:.75;margin-bottom:4px">Projeção acumulada (90 dias)</div>
           <div style="font-size:26px;font-weight:700;color:${cx.acumulado.d90 >= 0 ? '#7fd9a8' : '#f0968a'}">${money(cx.acumulado.d90)}</div></div>
+        ${s.imposto_mes ? `<div><div style="font-size:11.5px;opacity:.75;margin-bottom:4px">Imposto a reservar no mês (CBS/IBS)</div>
+          <div style="font-size:26px;font-weight:700;color:#e8c887">${money(s.imposto_mes.reservar)}</div>${s.imposto_mes.sem_nfse ? `<div style="font-size:11px;opacity:.8">${s.imposto_mes.sem_nfse} recebimento(s) sem nota</div>` : ''}</div>` : ''}
       </div>
     </div>` : '';
   c.innerHTML = `
@@ -6838,6 +6841,8 @@ async function finVisaoGeral(c) {
         </table>
         <h3 style="margin:16px 0 4px">Repasses a parceiros</h3>
         <table style="width:100%;border-collapse:collapse">${linha('Repasses pagos no mês', d.repasses_pagos, 1)}</table>
+        ${Number(d.impostos_cbs_ibs) || Number(d.impostos_sucumbencia_a_parte) ? `<h3 style="margin:16px 0 4px">Impostos da reforma (CBS/IBS, estimativa)</h3>
+        <table style="width:100%;border-collapse:collapse">${linha('A reservar no mês', d.impostos_cbs_ibs, 1)}${Number(d.impostos_sucumbencia_a_parte) ? linha('Sucumbência (à parte, até o contador decidir)', d.impostos_sucumbencia_a_parte) : ''}${linha('Resultado depois dos impostos', d.resultado_apos_impostos, 1)}</table>` : ''}
         <div style="margin-top:18px;padding:12px 14px;border:2px solid #0d1b2e;border-radius:8px;display:flex;justify-content:space-between;font-size:16px">
           <strong>RESULTADO DO MÊS (caixa)</strong><strong style="color:${d.resultado >= 0 ? '#1c7a3d' : '#c0392b'}">${money(d.resultado)}</strong>
         </div>
@@ -7090,7 +7095,7 @@ async function finReceitas(c) {
         <td><strong>${esc(x.descricao || '—')}</strong></td>
         <td>${esc(x.cliente || '—')}</td>
         <td style="white-space:nowrap;font-size:12.5px">${x.processo ? esc(x.processo) : '<small style="color:var(--text-muted)">—</small>'}</td>
-        <td><strong>${money(Number(x.parceiro) > 0 ? x.seu : x.valor)}</strong>${Number(x.parceiro) > 0 ? `<br><small style="color:var(--text-muted);white-space:nowrap">só a sua parte · total ${money(x.valor)} (${esc(x.parceiroNome || 'parceira')} ${money(x.parceiro)})</small>` : ''}</td>
+        <td><strong>${money(Number(x.parceiro) > 0 ? x.seu : x.valor)}</strong>${Number(x.parceiro) > 0 ? `<br><small style="color:var(--text-muted);white-space:nowrap">só a sua parte · total ${money(x.valor)} (${esc(x.parceiroNome || 'parceira')} ${money(x.parceiro)})</small>` : ''}${x.fiscal && x.fiscal.cnpj ? `<br><small style="color:var(--text-muted);white-space:nowrap" title="${esc(x.fiscal.natureza)}">${esc(x.fiscal.cnpj)}${x.fiscal.incide === 'sim' ? ' · CBS/IBS ' + money(x.fiscal.imposto) : x.fiscal.incide === 'no_das' ? ' · no DAS' : x.fiscal.incide === 'controverso' ? ' · sucumbência à parte' : ''}${x.recebido && !x.fiscal.nfse && x.fiscal.incide !== 'nao' && x.fiscal.incide !== 'teste' ? ' · <span style="color:var(--red)">sem NFS-e</span>' : ''}</small>` : ''}</td>
         <td>${x.disponivel && !x.recebido ? `<small style="color:var(--text-muted)">sem data${x.na_lista_em ? ' · na lista desde ' + fmtDate(x.na_lista_em) : ''}</small>` : fmtDate(x.vencimento)}</td>
         <td>${x.recebido ? `<span class="badge pago">recebido${x.pago_em ? ' ' + fmtDate(x.pago_em) : ''}</span>` : x.disponivel ? '<span class="badge realizada" style="text-transform:none">disponível para recebimento</span>' : x.vencido ? '<span class="badge vencido">vencido</span>' : '<span class="badge">a receber</span>'}</td>
         <td style="white-space:nowrap">${x.recebido

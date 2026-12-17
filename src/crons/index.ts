@@ -369,6 +369,15 @@ export function startCronJobs() {
     }, { timezone: 'America/Sao_Paulo' });
   }
 
+  // ── dia 1º, 8h10: fecha CBS/IBS do mês anterior e avisa o escritório ─────
+  // Reforma tributária (17/12/2026). Só a partir de fev/2027 (mês de jan/2027).
+  cron.schedule('10 8 1 * *', () => {
+    runJob('financeiro:impostos-mensal', async () => {
+      const { avisarFechamentoFiscal } = await import('../services/fiscal/fiscalMysql');
+      return await avisarFechamentoFiscal();
+    });
+  }, { timezone: 'America/Sao_Paulo' });
+
   // ── diário 00:40: gera despesas/receitas RECORRENTES do dia ── CRÍTICO ────
   cron.schedule('40 0 * * *', () => {
     runJob('financeiro:recorrentes', async () => {
