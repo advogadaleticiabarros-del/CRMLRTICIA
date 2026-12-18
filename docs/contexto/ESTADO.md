@@ -6,6 +6,16 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **18/12/2026: extratos abr–out/2026 separados** (Jessica: "separe entradas, saídas, repasses [...] qual foi a minha entrada real em 2026").
+  - 509 linhas, com os totais conferidos ao centavo.
+  - Entrada real da advogada: R$ 45.553,27. Repassado a clientes: R$ 25.708,53.
+  - A planilha fica na pasta de documentos da Dra. (fora do git). Skill `separar-extrato-bancario`.
+  - **Pendente:**
+    - extratos de jan, fev, mar, nov e dez/2026 e faturas do cartão;
+    - 59 linhas a conferir;
+    - lançar no CRM o que falta, com o "sim" dela.
+  - Relatório: `docs/contexto/relatorios/2026-12-18-separacao-extratos.md`.
+
 - **17/12/2026: aviso "Unexpected token '<'… is not valid JSON" corrigido** (print da Jessica). Era o 502 em HTML do nginx enquanto o deploy reinicia o CRM; às 19h15, a reinicialização foi de um commit só de documentação. A tela agora repete sozinha as leituras (GET) e, numa ação, mostra aviso claro sem repetir. O deploy só de `docs/`/`*.md` não reinicia mais (`~/.ultimo-deploy-completo` na VPS). Runbook e decision log atualizados. Relatório: `docs/contexto/relatorios/2026-12-17-erro-json-no-deploy.md`.
 
 - **17/12/2026: guia da sociedade individual (unipessoal) de advocacia** (Jessica: "procure todas as regras de contabilidade e tudo que deve ser feito em um CNPJ unipessoal de advogado"). Documento: `docs/pesquisas/2026-12-17-sociedade-unipessoal-advocacia.md`.

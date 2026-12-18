@@ -1,0 +1,60 @@
+---
+name: separar-extrato-bancario
+description: Separar o extrato bancário da Dra. (Nubank, PDF ou CSV) em o que é dela (honorários, sucumbência, correspondente, parceria), o que era do cliente (acordo/alvará) e foi repassado, pagamentos de audiência, despesas, cartão, pessoal e reserva, e calcular a entrada real do mês/ano. Use quando pedirem "separe o extrato", "quanto ficou para mim", "o que foi repassado ao cliente", "faltou algum mês".
+---
+
+# Separar extrato bancário (entrada real da advogada)
+
+## Quando usar
+A Dra. ou a Jessica mandam extratos (pasta `Downloads\PASTA DOCUMENTOS LETICIA\...`) e querem saber o que entrou de verdade para a advogada, o que era de cliente e o que foi repassado.
+
+## Onde fica cada informação
+- **Leitor do PDF (no git, sem dado pessoal):** `scripts/extrato-pdf/ler_extrato_nubank.py` (`carregar`, `conferir`).
+- **Classificação e planilha (fora do git, têm nomes de clientes):** `C:\Users\prosy\relatorios-claude\extratos-2026\` (`classificar.py` com a lista `PARES` de entrada → repasse, e `planilha.py`). Copie para o scratchpad e rode lá.
+- **Dados do CRM para cruzar** (só leitura, exportados para o scratchpad com `mysql -B` na VPS):
+  - `clients` (os 6 dígitos do meio do CPF batem com o `•••.XXX.XXX-••` do extrato);
+  - `agreements` + `agreement_client_payouts` (bruto, honorários e repasse ao cliente);
+  - `correspondent_hearings` (quem paga a audiência);
+  - `financial_records`, `parcelas` e `case_awards`;
+  - `dative_payments`.
+
+## Passo a passo
+1. **Ler:** extraia o texto de cada PDF (pymupdf) e rode `conferir()`. Os totais de cada mês têm de bater ao centavo com os impressos pelo Nubank; se não baterem, o leitor perdeu linha.
+2. **Ligar ao CRM** pelo CPF parcial e pelo nome. A cônjuge está cadastrada como cliente, mas é família.
+3. **Classificar** em grupos:
+   - 1 da advogada;
+   - 2 acordo/alvará bruto;
+   - 3 repasse ao cliente;
+   - 4 correspondente/ajudante pago;
+   - 5 despesa do escritório;
+   - 6 cartão;
+   - 7 pessoal/família;
+   - 8 reserva RDB;
+   - 9 neutro (estorno, rendimento, conta própria);
+   - 0 a conferir.
+
+   O padrão do acordo: a empresa ou o banco deposita o valor cheio e, no mesmo dia ou logo depois, sai o Pix ao cliente. Ligue a entrada ao repasse: **parte da advogada = entrada − repasse**. Sucumbência = 100% da advogada.
+4. **Confiança:** "CRM confirma" / "provável" / "a conferir". Nunca chute: na dúvida, "a conferir".
+5. **Planilha** em `Downloads\PASTA DOCUMENTOS LETICIA\`. Abas:
+   - Resumo (entrada real por mês);
+   - Acordos e repasses;
+   - Por pagador;
+   - Todas as movimentações;
+   - A conferir;
+   - Conferência com o CRM (por mês e origem, porque um Pix do parceiro ou do escritório paga vários itens do CRM);
+   - Extratos que faltam;
+   - Como foi feito.
+6. **Conferir:** a soma das partes (reserva + família + neutros + dinheiro de cliente + a conferir + entrada real) = total de entradas, em cada mês. Uma linha "a conferir" não pode entrar também em "dinheiro de cliente" (dupla contagem já aconteceu uma vez).
+
+## Regra fiscal
+Só o honorário é receita. O dinheiro do cliente que passa pela conta não é, desde que haja **comprovante do repasse** (recibo ou prestação de contas); sem ele, é receita omitida (cartilha de tributação da OAB-GO).
+
+## O que pede o "sim" da Jessica ou da Dra.
+- Classificar as linhas "a conferir".
+- Lançar no CRM o que entrou no banco e não está lá. Isso é gravar no financeiro: mostre a lista antes.
+
+## Cuidados
+- Nada com nome de cliente vai para o git (relatório só com totais). A planilha fica na pasta da Dra.
+
+## Histórico
+- **18/12/2026:** abr–out/2026, 509 linhas, totais conferidos. Entrada real de R$ 45.553,27; R$ 25.708,53 repassados a clientes; 59 linhas a conferir. Faltam jan, fev, mar, nov e dez/2026 e as faturas detalhadas do cartão.
