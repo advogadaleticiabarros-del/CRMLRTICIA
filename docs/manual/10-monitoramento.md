@@ -155,6 +155,7 @@ O TRT17 recusa a ligação direta (MNI) sem credenciamento (HTTP 403). Sem pedir
 - **Leitura:** `src/services/pushTribunal.ts` reconhece o e-mail Push (de qualquer tribunal `.jus.br`) e lê a tabela do e-mail: cada linha (data + texto) vira um movimento separado, com a data do tribunal e o texto original, sem resumo de IA. O número do processo sai do assunto. Se o formato não for reconhecido, o e-mail segue o caminho antigo (um movimento resumido por e-mail).
 - **Gravação:** `registrarMovimentoDoPush` (monitoringService) confere cada movimento contra as outras fontes pelo **dia e pelo texto** (o caminho antigo descartava tudo que tivesse outra movimentação em ±3 dias). Fonte `email_monitoramento`, com `movement_metadata.push = 'TRT17'`; prazo, audiência e acordo são detectados como nas outras fontes. WhatsApp da equipe: um aviso por e-mail com até 5 movimentos.
 - **Processo que não está no CRM:** antes era descartado no log. Agora aparece em Andamentos → **Ações novas de clientes**, no quadro "Processos que chegam por e-mail do tribunal e não estão no CRM", com "Cadastrar processo" (abre o formulário com o número e a área trabalhista). Rota `GET /api/court-email-monitor/processos-sem-cadastro`. Sai da lista quando o processo é cadastrado.
+  - **Em lote (desde 18/12/2026):** a skill `cadastrar-processos-do-email` descobre o cliente de cada item (demanda dativa pelo número, partes pelo MNI/DJEN), cadastra ligado ao cliente e à demanda dativa, e marca como `ignorado` o e-mail de processo que não é da Dra. (sai da lista; volta se o status voltar a `sem_processo_identificado`).
 - **Depende da conexão do Gmail** em Configurações → Monitoramento por e-mail. Se o Google cancelar a autorização (`invalid_grant`), nada entra: desde 18/11/2026 isso avisa no WhatsApp (ver abaixo).
 - **Termômetro:** desde a ligação pelo site (abaixo, mesmo dia), o TRT17 aparece como sistema com login ("TRT17 — PJe-JT 1º grau (site)"); o Push continua como fonte extra.
 
@@ -265,6 +266,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 18/12/2026 | Claude | Processos do e-mail sem cadastro: cadastro em lote com cliente e dativo, e "ignorado" para o que não é da Dra. (skill `cadastrar-processos-do-email`) |
 | 10/12/2026 | Claude | Audiência: formato de ficha e "comparecer no dia"; forma pelo trecho perto da audiência; link só de sala de vídeo |
 | 10/12/2026 | Claude | Busca no DJEN pelo nome da advogada, com variações de grafia (7h10, 13h10, 19h10); processo fora do CRM vai para conferência |
 | 10/12/2026 | Claude | Varredura diária (6h50) das publicações antigas com audiência futura ainda fora da agenda; audiência híbrida reconhecida |
