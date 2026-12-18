@@ -16,11 +16,11 @@
 
 - **18/12/2026: extratos abr–out/2026 separados** (Jessica: "separe entradas, saídas, repasses [...] qual foi a minha entrada real em 2026").
   - 509 linhas, com os totais conferidos ao centavo.
-  - Entrada real da advogada: R$ 45.553,27. Repassado a clientes: R$ 25.708,53.
+  - **Ano completo (até 17/12), com jan–mar, nov e dez em OFX:** entrada real de R$ 78.490,48; R$ 49.731,28 de clientes, todos repassados; 89 linhas a conferir. Planilha `Extratos 2026 - separacao (ano completo).xlsx`. Os dativos de 12/12 não caíram nesta conta.
   - A planilha fica na pasta de documentos da Dra. (fora do git). Skill `separar-extrato-bancario`.
   - **Pendente:**
-    - extratos de jan, fev, mar, nov e dez/2026 e faturas do cartão;
-    - 59 linhas a conferir;
+    - 18 a 31/12 e faturas do cartão;
+    - 89 linhas a conferir;
     - lançar no CRM o que falta, com o "sim" dela.
   - Relatório: `docs/contexto/relatorios/2026-12-18-separacao-extratos.md`.
 

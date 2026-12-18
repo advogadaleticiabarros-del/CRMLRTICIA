@@ -29,3 +29,17 @@ Jessica: separar entradas, saídas, repasses e categorias dos extratos; entender
 - Extratos de jan, fev, mar, nov e dez/2026; faturas detalhadas do cartão; outras contas, se houver.
 - Respostas da Dra. na aba "A conferir".
 - Lançar no CRM o que está no banco e falta no CRM (aba "Conferência com o CRM"), com o "sim" dela.
+
+## Atualização: ano completo (18/12/2026)
+- Chegaram jan, fev, mar, nov e dez (até 17/12) em OFX. São 846 movimentações no ano. O saldo final de cada mês é o saldo inicial do seguinte; a única diferença é R$ 0,03 de rendimento em outubro.
+- **Entrada real da advogada em 2026: R$ 78.490,48**, dividida em:
+  - honorários de clientes: R$ 26.290,32;
+  - acordos/alvarás: R$ 16.618,50;
+  - correspondente: R$ 17.690,00;
+  - parcerias: R$ 14.397,41;
+  - sucumbência: R$ 3.494,25.
+- Dinheiro de clientes que passou pela conta: R$ 49.731,28, todo repassado.
+- 89 linhas a conferir: entradas de R$ 2.175,30 e saídas de R$ 4.145,11.
+- Os dativos que o CRM registra como recebidos em 12/12 não caíram nesta conta (outra conta?).
+- Planilha nova (local): `Extratos 2026 - separacao (ano completo).xlsx`.
+- A leitura do OFX entrou em `scripts/extrato-pdf/ler_extrato_nubank.py`.

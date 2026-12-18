@@ -97,3 +97,33 @@ def conferir(pasta):
         ok = bool(r) and abs(e - r['entradas']) < 0.01 and abs(s - r['saidas']) < 0.01
         out.append((f, e, r.get('entradas'), s, r.get('saidas'), ok))
     return out
+
+
+# ── OFX (exportado pelo app: Extrato → Exportar → OFX) ─────────────────────
+def ler_ofx(path):
+    """Devolve (saldo_final, data_saldo, inicio, fim, [movimentações no mesmo formato do PDF])."""
+    raw = open(path, encoding='utf-8').read()
+    tag = lambda t, s: (re.search(rf'<{t}>([^<\r\n]*)', s) or [None, ''])[1].strip()
+    tx = []
+    for bloco in re.findall(r'<STMTTRN>(.*?)</STMTTRN>', raw, re.S):
+        v = float(tag('TRNAMT', bloco)); d = tag('DTPOSTED', bloco)[:8]; memo = tag('MEMO', bloco)
+        partes = memo.split(' - ', 1)
+        tipo = partes[0].strip()
+        if tipo.startswith('Estorno'):
+            tipo, det = memo, ''
+        tx.append(dict(data=f'{d[:4]}-{d[4:6]}-{d[6:8]}', direcao='entrada' if v > 0 else 'saida', tipo=tipo,
+                       detalhe=partes[1].strip() if len(partes) > 1 and not tipo.startswith('Estorno') else '', valor=round(abs(v), 2),
+                       fitid=tag('FITID', bloco)))
+    bal = re.search(r'<LEDGERBAL>\s*<BALAMT>([-\d\.]+)</BALAMT>\s*<DTASOF>(\d{8})', raw)
+    return (float(bal.group(1)) if bal else None, bal.group(2) if bal else None, tag('DTSTART', raw)[:8], tag('DTEND', raw)[:8], tx)
+
+
+def carregar_ofx(arquivos, primeiro_id=1):
+    tx = []
+    for f in arquivos:
+        tx += ler_ofx(f)[4]
+    tx.sort(key=lambda x: (x['data'], x['direcao']))
+    for i, x in enumerate(tx, primeiro_id):
+        x['id'] = i
+        _completar(x)
+    return tx

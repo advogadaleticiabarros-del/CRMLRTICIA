@@ -9,7 +9,7 @@ description: Separar o extrato bancário da Dra. (Nubank, PDF ou CSV) em o que �
 A Dra. ou a Jessica mandam extratos (pasta `Downloads\PASTA DOCUMENTOS LETICIA\...`) e querem saber o que entrou de verdade para a advogada, o que era de cliente e o que foi repassado.
 
 ## Onde fica cada informação
-- **Leitor do PDF (no git, sem dado pessoal):** `scripts/extrato-pdf/ler_extrato_nubank.py` (`carregar`, `conferir`).
+- **Leitor do PDF e do OFX (no git, sem dado pessoal):** `scripts/extrato-pdf/ler_extrato_nubank.py` (`carregar`, `conferir` para PDF; `ler_ofx`, `carregar_ofx` para OFX). O OFX não traz total impresso: confira pela **corrente de saldos**, em que o saldo final de cada mês tem de ser o saldo inicial do seguinte. Novos meses entram com `primeiro_id` alto (ex.: 1001), para não mudar os números das linhas já classificadas.
 - **Classificação e planilha (fora do git, têm nomes de clientes):** `C:\Users\prosy\relatorios-claude\extratos-2026\` (`classificar.py` com a lista `PARES` de entrada → repasse, e `planilha.py`). Copie para o scratchpad e rode lá.
 - **Dados do CRM para cruzar** (só leitura, exportados para o scratchpad com `mysql -B` na VPS):
   - `clients` (os 6 dígitos do meio do CPF batem com o `•••.XXX.XXX-••` do extrato);
@@ -59,3 +59,4 @@ Só o honorário é receita. O dinheiro do cliente que passa pela conta não é,
 ## Histórico
 - **18/12/2026:** abr–out/2026, 509 linhas, totais conferidos. Entrada real de R$ 45.553,27; R$ 25.708,53 repassados a clientes; 59 linhas a conferir. Faltam jan, fev, mar, nov e dez/2026 e as faturas detalhadas do cartão.
 - **18/12/2026 (respostas da Dra.):** duas pessoas que recebiam Pix frequentes foram confirmadas como audiência/parceria. Os Pix para elas viram "pago a correspondente/parceria" e os que vêm delas viram receita (parceria ou correspondente). Os nomes estão no `classificar.py` local, no bloco "Respostas da Dra.". Ficaram 49 linhas a conferir. **Regra:** resposta da Dra. vira confiança "Dra. confirmou" e é gravada no bloco de respostas, para valer nos próximos extratos.
+- **18/12/2026 (ano completo):** chegaram jan–mar, nov e dez (até 17/12) em OFX. São 846 linhas; a corrente de saldos fecha o ano (só R$ 0,03 de rendimento sem lançamento em out). Entrada real em 2026: R$ 78.490,48; R$ 49.731,28 de clientes, todos repassados; 89 linhas a conferir. Caso novo, o **RPV de parceria**: o banco deposita tudo na conta da Dra., ela envia à parceira os 70% do cliente e os 30% de honorários, e a parceira devolve a metade dos honorários. Só essa devolução é entrada real.
