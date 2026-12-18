@@ -58,3 +58,4 @@ Só o honorário é receita. O dinheiro do cliente que passa pela conta não é,
 
 ## Histórico
 - **18/12/2026:** abr–out/2026, 509 linhas, totais conferidos. Entrada real de R$ 45.553,27; R$ 25.708,53 repassados a clientes; 59 linhas a conferir. Faltam jan, fev, mar, nov e dez/2026 e as faturas detalhadas do cartão.
+- **18/12/2026 (respostas da Dra.):** duas pessoas que recebiam Pix frequentes foram confirmadas como audiência/parceria. Os Pix para elas viram "pago a correspondente/parceria" e os que vêm delas viram receita (parceria ou correspondente). Os nomes estão no `classificar.py` local, no bloco "Respostas da Dra.". Ficaram 49 linhas a conferir. **Regra:** resposta da Dra. vira confiança "Dra. confirmou" e é gravada no bloco de respostas, para valer nos próximos extratos.
