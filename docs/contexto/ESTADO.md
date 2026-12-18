@@ -6,6 +6,12 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **18/12/2026: correção no CRM de uma execução trabalhista (acordo nº 10)**, com o "sim" da Dra.
+  - O depósito de R$ 1.432,54 incluía o FGTS do cliente, depositado por engano na conta da Dra. e devolvido ao BB em 04/12 (R$ 1.340,11). O honorário real é R$ 92,43.
+  - Foram ajustados o acordo (honorários), o repasse nº 11 (R$ 1.340,11, "FGTS devolvido ao BB", 04/12) e o lançamento nº 66 (R$ 92,43), com registro na auditoria financeira.
+  - Cópia de antes: `/root/backups/carlos-fgts-antes-20261218.sql`.
+  - Planilha do ano atualizada com as respostas da Dra.: dativos de 12/12 em dinheiro e parceria em consultoria confirmada. Entrada real de 2026, até 17/12: R$ 81.458,14.
+
 - **18/12/2026: quadro "Processos que chegam por e-mail do tribunal e não estão no CRM" zerado** (Jessica: "faça isso e tire da lista").
   - 8 processos cadastrados (223 a 230), cada um ligado ao cliente. Os 5 de dativo foram ligados às demandas 27, 34, 12, 2 e 20.
   - 1 ignorado: 5039677-15.2025.4.02.5001, da Justiça Federal, com outro advogado e parte que não é cliente.

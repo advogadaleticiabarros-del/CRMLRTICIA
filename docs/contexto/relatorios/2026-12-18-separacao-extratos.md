@@ -43,3 +43,11 @@ Jessica: separar entradas, saídas, repasses e categorias dos extratos; entender
 - Os dativos que o CRM registra como recebidos em 12/12 não caíram nesta conta (outra conta?).
 - Planilha nova (local): `Extratos 2026 - separacao (ano completo).xlsx`.
 - A leitura do OFX entrou em `scripts/extrato-pdf/ler_extrato_nubank.py`.
+
+## Respostas da Dra. e correção no CRM (18/12/2026)
+- Dativos de 12/12 (R$ 2.875,23) recebidos em dinheiro: entram na planilha como "fora do extrato".
+- O pagamento de R$ 1.340,11 ao BB (04/12) foi a devolução de FGTS depositado por engano numa execução trabalhista. O honorário real ficou em R$ 92,43; o CRM foi corrigido com o "sim" da Dra. (acordo nº 10, repasse nº 11, lançamento nº 66 e auditoria). Cópia de antes: `/root/backups/carlos-fgts-antes-20261218.sql`.
+- Pix pequenos e frequentes a três pessoas eram gastos pessoais (beleza).
+- Dois pagamentos de escritório parceiro (R$ 5.000 e R$ 600) foram confirmados como parceria em consultoria extrajudicial, valor inteiro da Dra.
+- **Entrada real de 2026 (até 17/12): R$ 81.458,14**, com o dinheiro em mãos. Ficaram 64 linhas a conferir.
+- Pendente: faturas dos cartões (a Dra. vai enviar) e o extrato de 18 a 31/12.
