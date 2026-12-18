@@ -10,7 +10,8 @@
   - 8 processos cadastrados (223 a 230), cada um ligado ao cliente. Os 5 de dativo foram ligados às demandas 27, 34, 12, 2 e 20.
   - 1 ignorado: 5039677-15.2025.4.02.5001, da Justiça Federal, com outro advogado e parte que não é cliente.
   - Skill nova: `cadastrar-processos-do-email`.
-  - **Pendente (Dra.):** confirmar o cliente do 5019672-27.2026.8.08.0024. Jenifer (ré) e Daniela (terceira) são clientes do CRM em lados opostos; o processo ficou com a Jenifer.
+  - 5019672-27.2026.8.08.0024 corrigido: a cliente é a Daniela (44). A Jenifer (122) é a parte contrária; a ficha dela ficou inativa com essa observação.
+  - **Pendente (Jessica):** apagar a ficha da Jenifer, se ela quiser.
   - Relatório: `docs/contexto/relatorios/2026-12-18-processos-do-email-cadastrados.md`.
 
 - **18/12/2026: extratos abr–out/2026 separados** (Jessica: "separe entradas, saídas, repasses [...] qual foi a minha entrada real em 2026").

@@ -23,7 +23,9 @@ description: Cadastrar de uma vez os processos do quadro "Processos que chegam p
   - Outros tribunais: DJEN público,
     `https://comunicaapi.pje.jus.br/api/v1/comunicacao?numeroProcesso=<20 dígitos>`, com os destinatários e o advogado.
 - **Cliente e dativo:**
-  - `clients`: a varredura de e-mail costuma pré-cadastrar a parte como `prospecto`, com o número na observação.
+  - `clients`: a varredura de e-mail costuma pré-cadastrar uma parte como `prospecto`, com o número na observação.
+    **Cuidado:** esse pré-cadastro pode ser a **parte contrária** (caso real em 18/12/2026). Quando outra parte do
+    processo já for cliente ativo, ela é a cliente. Na dúvida, pergunte antes de ligar.
   - `dative_cases`: procure pelo número, só dígitos. A demanda dativa já diz o cliente (`client_id`). Processo de
     dativo em segredo se resolve assim.
 
@@ -56,5 +58,7 @@ description: Cadastrar de uma vez os processos do quadro "Processos que chegam p
 ## Histórico
 - 18/12/2026: criada. 9 itens: 8 cadastrados (processos 223 a 230; 5 dativos ligados às demandas 27, 34, 12, 2 e 20)
   e 1 ignorado (Justiça Federal, processo de outro advogado).
-  - No 5019672-27.2026.8.08.0024, duas clientes do CRM estão em lados opostos (Jenifer, ré, e Daniela, terceira).
-    Ficou ligado à Jenifer, que a varredura pré-cadastrou a partir do Push. A Dra. deve confirmar.
+  - Erro corrigido no mesmo dia: o 5019672-27.2026.8.08.0024 foi ligado à Jenifer, pré-cadastrada pela varredura.
+    A Jessica avisou que a Jenifer é a parte contrária e que a cliente é a Daniela (cliente 44, ativa).
+    - O processo 225 passou para a Daniela.
+    - A ficha da Jenifer (122) virou `inativo`, com a observação "PARTE CONTRÁRIA". Não foi apagada.

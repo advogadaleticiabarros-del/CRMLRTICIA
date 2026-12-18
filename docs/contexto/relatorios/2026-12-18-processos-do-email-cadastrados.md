@@ -26,12 +26,15 @@ perguntou se cadastrar duplicaria o processo. Depois pediu: "faça isso e tire d
 - Depois da gravação, `processosSemCadastroPorEmail()` na produção voltou 0 itens.
 
 ## Decisões
-- 5019672-27.2026.8.08.0024: duas clientes do CRM estão em lados opostos (ré e terceira). O processo ficou com a
-  cliente que a varredura pré-cadastrou a partir do Push. A Dra. precisa confirmar.
+- 5019672-27.2026.8.08.0024: primeiro foi ligado à cliente que a varredura pré-cadastrou a partir do Push. A Jessica
+  corrigiu: essa pessoa é a parte contrária, e a cliente é a outra parte (cliente 44).
+  - O processo foi religado à cliente 44.
+  - A ficha pré-cadastrada (122) ficou `inativo`, com a observação "PARTE CONTRÁRIA". Não foi apagada.
+  - A skill agora avisa que o pré-cadastro da varredura pode ser a parte contrária.
 - "Tirar da lista" o que não é da Dra. muda o status do e-mail para `ignorado` e não apaga nada. Dá para desfazer.
 
 ## Pendente
-- A Dra. confirmar o cliente do 5019672.
+- Decidir se apaga a ficha 122 (parte contrária, hoje inativa).
 - Os clientes pré-cadastrados como "prospecto" continuam assim: decidir se viram ativos.
 
 ## Próxima sessão
