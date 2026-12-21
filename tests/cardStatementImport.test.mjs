@@ -95,6 +95,35 @@ test('importCardStatement: categoriza por regra, exclui pagamento/estorno do gas
   }
 });
 
+test('importCardStatement: duas compras idênticas na mesma fatura entram as duas, e reimportar não duplica', async (t) => {
+  // Caso real (21/12/2026): fatura de jul/2026 com 2 compras iguais no mesmo dia
+  // (mesma loja, mesmo valor). As duas tinham o mesmo row_hash e a importação
+  // parava no meio com "Duplicate entry".
+  const mes = '2031-03';
+  const filename = `Nubank_2031-03-08_${crypto.randomUUID().slice(0, 8)}.csv`;
+  const csv = [
+    'date,title,amount',
+    '2031-02-20,Loja Igual,"69,93"',
+    '2031-02-20,Loja Igual,"69,93"',
+    '2031-02-21,Outra Loja,"10,00"',
+  ].join('\n');
+  try {
+    const r1 = await importCardStatement(csv, filename, 1);
+    assert.strictEqual(r1.imported, 3);
+    const [[{ n }]] = await db.query("SELECT COUNT(*) AS n FROM card_statement_entries WHERE bill_ref_month = ? AND title = 'Loja Igual'", [mes]);
+    assert.strictEqual(Number(n), 2);
+    const r2 = await importCardStatement(csv, filename, 1);
+    assert.strictEqual(r2.imported, 0);
+    assert.strictEqual(r2.duplicates, 3);
+  } catch (err) {
+    if (isDbUnavailable(err)) { t.skip(`banco indisponível: ${err.message}`); return; }
+    throw err;
+  } finally {
+    await db.query('DELETE FROM card_statement_entries WHERE bill_ref_month = ?', [mes]).catch(() => {});
+    await db.query('DELETE FROM card_statement_imports WHERE bill_ref_month = ?', [mes]).catch(() => {});
+  }
+});
+
 test('reviewCardEntry: confirma categoria e opcionalmente salva regra pro comerciante', async (t) => {
   const marker = `TESTE MARCA ${crypto.randomUUID().slice(0, 8)}`;
   const csv = `date,title,amount\n2031-02-10,${marker},"42,00"`;

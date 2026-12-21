@@ -1282,6 +1282,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - Ficha com nome que não é de pessoa ("SEGREDO", "SIGILO", empresa ré) e vários processos: veja `process_parties` com `nossa_parte = 1` de cada processo e religue ao adulto representado.
   - Processo que o tribunal lista com outros advogados e sem a Dra.: pergunte se é cliente antes de manter.
 
+## Incidente: importação da fatura do cartão parava com "Duplicate entry" (21/12/2026)
+
+- **Sintoma:** ao importar a fatura Nubank de jul/2026, a importação parou no meio com `Duplicate entry ... for key 'uq_card_row_hash'`. As linhas anteriores ficaram gravadas e o resto não.
+- **Causa:** a "impressão digital" de cada linha (`row_hash`) era data + loja + valor + mês da fatura. Duas compras idênticas no mesmo dia (mesma loja, mesmo valor) davam o mesmo hash.
+- **Correção:** `importCardStatement` numera as repetições dentro do arquivo; a 1ª mantém o hash antigo (não duplica o que já entrou) e a 2ª em diante leva `|2`, `|3`. Teste em `tests/cardStatementImport.test.mjs`.
+- **Se acontecer de novo:** reimportar o mesmo CSV completa o que faltou; o que já entrou é pulado.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1323,6 +1330,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | +1 incidente: importação da fatura do cartão parava com "Duplicate entry" em compras idênticas no mesmo dia |
 | 21/12/2026 | Claude | +1 incidente: fichas erradas do DJEN ("EM SEGREDO DE JUSTIÇA", empresas, PJ trocado), parte contrária como cliente e dativos sem processo |
 | 17/12/2026 | Claude | +1 incidente: "Unexpected token '<'" durante a reinicialização do deploy; leitura tenta de novo e deploy só de documentação não reinicia |
 | 12/12/2026 | Claude | +1 incidente: trabalhista com a cliente "ré" (lado lido do recurso) e temperatura invertida; temperatura revisada pela equipe |

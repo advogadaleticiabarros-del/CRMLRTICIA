@@ -85,8 +85,12 @@ export function parseCardCsv(csvText: string, filename?: string): ParseCardResul
   return { rows, billRefMonth };
 }
 
-function rowHash(row: CardRow, billRefMonth: string): string {
-  return crypto.createHash('sha256').update(`${row.date}|${row.title}|${row.amount}|${billRefMonth}`).digest('hex');
+// `ocorrencia` separa compras idênticas na mesma fatura (mesmo dia, loja e
+// valor — caso real em jul/2026). A 1ª mantém o hash antigo, para não
+// duplicar o que já foi importado; da 2ª em diante entra o número.
+function rowHash(row: CardRow, billRefMonth: string, ocorrencia = 1): string {
+  const base = `${row.date}|${row.title}|${row.amount}|${billRefMonth}`;
+  return crypto.createHash('sha256').update(ocorrencia > 1 ? `${base}|${ocorrencia}` : base).digest('hex');
 }
 
 // "- Parcela 3/6" no fim do título — extrai e devolve o título limpo, pra
@@ -115,7 +119,13 @@ export async function importCardStatement(csvText: string, filename: string | nu
   const { rows, billRefMonth } = parseCardCsv(csvText, filename || undefined);
   if (!rows.length) throw new Error('Nenhuma linha válida encontrada no CSV');
 
-  const hashes = rows.map((r) => rowHash(r, billRefMonth));
+  const vistas = new Map<string, number>();
+  const hashes = rows.map((r) => {
+    const chave = `${r.date}|${r.title}|${r.amount}`;
+    const n = (vistas.get(chave) || 0) + 1;
+    vistas.set(chave, n);
+    return rowHash(r, billRefMonth, n);
+  });
   const [existingRows] = await db.query(
     `SELECT row_hash FROM card_statement_entries WHERE row_hash IN (${hashes.map(() => '?').join(',')})`, hashes
   ) as any;
