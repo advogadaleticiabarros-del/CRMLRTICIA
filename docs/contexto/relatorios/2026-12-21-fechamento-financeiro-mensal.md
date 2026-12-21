@@ -30,8 +30,17 @@ Jessica perguntou se já estava tudo no CRM ("preciso do financeiro redondo"). D
 - O dia 1º é para o mês anterior. Os lembretes param quando a tarefa é concluída.
 - Nos lançamentos, dar baixa no que está em aberto vem antes de criar lançamento novo, para não duplicar.
 
+## Gravação no CRM (com o "sim" da Jessica)
+- 137 receitas recebidas (R$ 49.187,93), cada uma com "[extrato 2026 nº N]" na descrição, o que permite desfazer.
+- 5 baixas: 2 parcelas de contrato, com o recebimento e o recálculo do contrato, e 3 lançamentos.
+- Tudo numa transação, com a auditoria registrada. Cópia de antes: `/root/backups/financeiro-extrato-antes-20261221.sql`.
+- Conferência:
+  - jan a mai batem ao centavo;
+  - no ano, o CRM soma R$ 81.869,76 e o banco R$ 78.582,91;
+  - a diferença de R$ 3.286,85 é de itens que o CRM dá como recebidos fora do Nubank, e entre jun e dez há só datas deslocadas.
+
 ## Pendente
-- O "sim" da Jessica para gravar os lançamentos no CRM.
+- Confirmação da Jessica dos itens recebidos fora do Nubank.
 - As faturas dos cartões e o extrato de 18 a 31/12.
 - As linhas "a conferir".
 

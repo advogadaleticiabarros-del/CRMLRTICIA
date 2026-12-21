@@ -13,7 +13,9 @@
     - 4 têm item em aberto para dar baixa (R$ 2.360,53);
     - 7 precisam de complemento e 130 não têm registro nenhum (R$ 49.187,93 juntos).
   - Planilha local para revisão: `Financeiro 2026 - lancamentos propostos para o CRM.xlsx`.
-  - **Pendente ("sim" da Jessica):** gravar esses lançamentos no CRM. Depois disso, a receita de 2026 no CRM bate com o banco.
+  - **Gravado em 21/12, com o "sim" da Jessica:** 137 receitas recebidas (R$ 49.187,93, com a marca "[extrato 2026 nº N]" na descrição) e 5 baixas (2 parcelas e 3 lançamentos), numa transação só, com registro na auditoria. Cópia de antes: `/root/backups/financeiro-extrato-antes-20261221.sql`.
+  - Resultado: jan a mai batem ao centavo. No ano, o CRM tem R$ 81.869,76, contra R$ 78.582,91 do banco. A diferença de R$ 3.286,85 são itens que o CRM dá como recebidos, mas que não passaram pelo Nubank (dinheiro ou outra conta: 3 parcelas de um contrato, 15% de mensalidade, 3 parcelas de outro contrato, 2 audiências e 1 parcela pequena). Nos meses de jun a dez há só deslocamento de data (a baixa no CRM em data diferente do Pix).
+  - **Pendente (Jessica):** confirmar que esses itens foram recebidos fora do Nubank.
   - Pendente: faturas dos cartões e o extrato de 18 a 31/12.
 
 - **18/12/2026: correção no CRM de uma execução trabalhista (acordo nº 10)**, com o "sim" da Dra.
