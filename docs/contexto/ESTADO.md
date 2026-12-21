@@ -26,10 +26,13 @@
     - quadro do e-mail sugere o cliente pelo dativo;
     - aba Clientes → **Fichas incompletas**.
   - Skills: `revisar-fichas-clientes` (nova) e `cadastrar-processos-do-email`.
+  - **Validado sem a Dra. (mesmo dia):**
+    - processos 96 e 108 → Joadson Figueiredo Almeida (164, agora ativo), pelo texto do DJEN;
+    - demanda 4 confirmada no DJEN;
+    - demanda 26 → 5007366-17.2025.8.08.0006 (MNI), processo 259.
   - **Pendente:**
-    - a Dra. indicar o cliente dos processos 96 (5049814-82.2024.8.08.0024) e 108 (5003612-13.2025.8.08.0024), em segredo total;
-    - confirmar os números corrigidos dos dativos 4 e 17 (segredo, não deu para ver no TJES);
-    - 2 demandas sem número válido;
+    - demanda 17 (Gisele): o número tem dígito verificador certo, mas nem o MNI nem o DJEN mostram o processo; conferir na nomeação;
+    - demanda 9 (Jefferson): sem número;
     - equipe completar telefone e e-mail pela aba nova.
   - Relatório: `docs/contexto/relatorios/2026-12-21-fichas-de-clientes-2027.md`.
 

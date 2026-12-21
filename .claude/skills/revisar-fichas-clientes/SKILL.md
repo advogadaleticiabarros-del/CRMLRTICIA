@@ -37,12 +37,21 @@ description: Revisar as fichas dos clientes do CRM — achar fichas erradas (nom
    `nossa_parte = 1`.
    - Com mãe e filho menor, a ficha é do adulto: compare `data_nascimento`.
    - Religue `legal_processes.client_id` e as `dative_cases` desse cliente.
-   - Processo sem nenhuma parte legível (segredo total) fica sem cliente até a Dra. indicar.
+   - Processo sem parte legível no MNI (segredo): leia o texto das intimações do DJEN em
+     `process_movements.description`. Em família, o adulto costuma aparecer pelo nome, e a linha
+     "Advogados do(a) REQUERIDO/REQUERENTE: ... LETICIA ELIAS BARROS" mostra de que lado a Dra. está. Também valem
+     o pré-cadastro do e-mail push do mesmo número (`clients.notes`) e outro processo da mesma vara com a mesma
+     criança (iniciais) e a mesma advogada contrária.
+   - Só fica sem cliente, à espera da Dra., o processo em que nada disso mostra nome.
 3. **Ficha órfã** (sem processo, caso, contrato, dativo, lead ou conversa) que é empresa, ente público ou nome
    escondido: inative com observação. Não apague.
 4. **Pessoa marcada como PJ:** troque para PF quando `isCompanyName` e `isEntePublico` derem falso.
 5. **Dativo sem processo:** a rotina liga sozinha. Para fazer na hora, use a skill `cadastrar-processos-do-email`.
-   O número com dígito verificador errado precisa ser confirmado no MNI antes de ser corrigido.
+   O número com dígito verificador errado precisa ser confirmado antes de ser corrigido:
+   - MNI: `node .claude/skills/registrar-dativo-pelo-tribunal/consultar-tjes.mjs <num>`. Criminal costuma abrir.
+   - DJEN: `comunicaapi.pje.jus.br/api/v1/comunicacao?numeroProcesso=<20 dígitos>`. Família em segredo aparece
+     com o nome do órgão; confira se é a vara da nomeação.
+   - Número com 19 dígitos: quase sempre falta um 0 no código da origem (`.0006`). Teste e confirme no MNI.
 6. **Completar dados:** o MNI preenche só campos vazios e só com nome idêntico. Telefone e e-mail só a equipe ou o
    cliente preenchem, pela aba "Fichas incompletas".
 7. Faça cada correção como script numa transação, com simulação antes de `--gravar`.
@@ -65,3 +74,9 @@ description: Revisar as fichas dos clientes do CRM — achar fichas erradas (nom
   - **Código:** `ehNomeOculto`, `dativoNoProcesso` e a aba Fichas incompletas.
   - **Medição:** antes, 85 de 177 fichas ativas estavam sem CPF, endereço ou nascimento; 139 sem telefone; 158 sem
     e-mail. Leads, contratos e WhatsApp não tinham dado a mais para aproveitar.
+- 21/12/2026 (mais tarde): a Jessica pediu para validar sozinho o que tinha ficado para a Dra.
+  - Processos 96 e 108 → Joadson Figueiredo Almeida (cliente 164, de prospecto para ativo), pelo texto do DJEN.
+  - Demanda 26 → 5007366-17.2025.8.08.0006, confirmado no MNI; virou o processo 259.
+  - Demanda 4 confirmada no DJEN (mesma vara).
+  - Ficaram abertas a demanda 17 (nem o MNI nem o DJEN mostram o processo) e a 9 (sem número; o processo não
+    aparece nem pela OAB da Dra. no DJEN).

@@ -60,10 +60,24 @@ Veio depois da correção do 5019672-27.2026.8.08.0024, em que a parte contrári
   - nenhum processo continua na ficha 15;
   - sobraram 2 dativos sem processo, ambos sem número válido.
 
+## Validação sem a Dra. (mesmo dia, pedido da Jessica: "valide isso sozinho")
+- **Processos 96 e 108:** são do **Joadson Figueiredo Almeida** (cliente 164, que passou de prospecto para ativo).
+  - No 96 (alimentos), o DJEN traz a OAB da Dra. no polo do requerido Joadson.
+  - O 108 tem a mesma vara, a mesma criança (iniciais E. S. F.) e a mesma advogada contrária, com a Dra. do lado do
+    requerente. O e-mail push do 108 já tinha pré-cadastrado o Joadson.
+- **Demanda 4 (Jackson):** o número corrigido existe no DJEN, na 4ª Vara de Família de Vitória, a vara da nomeação.
+  Confirmado.
+- **Demanda 26 (Igor):** o número tinha 19 dígitos. O certo é 5007366-17.2025.8.08.0006, confirmado no MNI (2ª Vara
+  Criminal de Aracruz, réu Igor dos Santos Maciel). A rotina criou o processo 259 e ligou a demanda.
+- **Demanda 17 (Gisele):** o dígito verificador do número corrigido está certo, mas o MNI e o DJEN não mostram o
+  processo. Fica a confirmar com a nomeação.
+- **Demanda 9 (Jefferson):** não tem número. O processo não aparece nos e-mails, nos andamentos nem nas 383
+  intimações do DJEN pela OAB da Dra. desde junho.
+- A skill `revisar-fichas-clientes` ganhou o método (texto do DJEN, consulta de número com 19 dígitos).
+
 ## Pendente
-- A Dra. indicar o cliente dos processos 96 e 108 (família, segredo total).
-- Confirmar os números corrigidos das demandas 4 e 17.
-- Duas demandas não têm número válido.
+- Demanda 17: conferir o número na nomeação (a Dra. ou a equipe).
+- Demanda 9: informar o número do processo do Jefferson.
 - A equipe completar telefone e e-mail pela aba nova, em janeiro.
 - As fichas de clientes com processo no TRT17 ou no eproc continuam dependendo da equipe. A consulta oficial só lê
   as partes no TJES 1º grau.
