@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**584 rotas em 92 grupos.**
+**586 rotas em 92 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -153,6 +153,8 @@
 | GET | `/api/bank-statement/pendentes` |
 | PATCH | `/api/bank-statement/:id/review` |
 | GET | `/api/bank-statement/imports` |
+| GET | `/api/bank-statement/reserva` |
+| POST | `/api/bank-statement/reserva` |
 
 ## `/api/briefing` · admin · `src/routes/briefing.ts`
 

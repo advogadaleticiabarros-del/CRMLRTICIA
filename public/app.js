@@ -7820,6 +7820,7 @@ async function finExtratoConsolidado(c) {
       <label class="btn-gold" style="cursor:pointer">Importar extrato do mês<input type="file" id="ext-file" accept=".csv,text/csv" style="display:none" /></label>
     </div>
     <div id="ext-kpis" class="kpi-grid"></div>
+    <div class="card" id="ext-reserva" style="margin-bottom:20px"></div>
     <div class="card" id="ext-pend-card" style="margin-bottom:20px;display:none">
       <div style="padding:14px 18px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">Pendências de categorização</strong> <small style="color:var(--text-muted)">novo ou ambíguo — confirme a categoria certa</small></div>
       <div id="ext-pend"></div>
@@ -7959,7 +7960,72 @@ async function finExtratoConsolidado(c) {
   $('#ext-cat').onchange = load;
   $('#ext-escopo').onchange = load;
   $('#ext-cp').onchange = load;
+  renderReserva($('#ext-reserva'));
   await load();
+}
+
+// ── Reserva (RDB): evolução do saldo com meta e supermeta (21/12/2026) ─────
+// O saldo vem dos pontos informados (fim de 2025 e o do app hoje); entre eles,
+// a curva soma aplicações e resgates do extrato e espalha o rendimento.
+function graficoReserva(d) {
+  const W = 760, H = 260, P = { l: 64, r: 16, t: 16, b: 30 };
+  const metas = d.metas || [];
+  const vals = d.meses.map((m) => m.saldo).concat(metas.map((m) => m.valor));
+  const max = Math.max(...vals) * 1.08, min = 0;
+  const x = (i) => P.l + (i * (W - P.l - P.r)) / Math.max(1, d.meses.length - 1);
+  const y = (v) => P.t + (H - P.t - P.b) * (1 - (v - min) / (max - min));
+  const mesLbl = (ym) => ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][Number(ym.slice(5)) - 1] + '/' + ym.slice(2, 4);
+  const linha = d.meses.map((m, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(m.saldo).toFixed(1)}`).join(' ');
+  const area = `${linha} L${x(d.meses.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
+  const grade = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+    const v = min + f * (max - min);
+    return `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)" stroke-width="1"/>
+      <text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${Math.round(v / 1000)} mil</text>`;
+  }).join('');
+  const cores = { meta: '#b8860b', supermeta: '#2e7d32' };
+  const nomes = { meta: 'Meta', supermeta: 'Supermeta' };
+  const linhasMeta = metas.map((m) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(m.valor)}" y2="${y(m.valor)}" stroke="${cores[m.tipo]}" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="${W - P.r}" y="${y(m.valor) - 6}" text-anchor="end" font-size="11.5" font-weight="600" fill="${cores[m.tipo]}">${nomes[m.tipo]} ${money(m.valor)} até ${m.data.split('-').reverse().join('/')}</text>`).join('');
+  const pontos = d.meses.map((m, i) => `<circle cx="${x(i)}" cy="${y(m.saldo)}" r="${m.informado ? 4.5 : 3}" fill="${m.informado ? 'var(--navy)' : '#fff'}" stroke="var(--navy)" stroke-width="1.5"><title>${mesLbl(m.mes)}: ${money(m.saldo)}${m.informado ? ' (saldo informado)' : ''}\nAplicado ${money(m.aplicado)} · Resgatado ${money(m.resgatado)} · Rendimento ${money(m.rendimento)}</title></circle>`).join('');
+  const rotulos = d.meses.map((m, i) => (i % 2 === 0 || i === d.meses.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${mesLbl(m.mes)}</text>` : '').join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Evolução da reserva">
+    ${grade}<path d="${area}" fill="var(--navy)" opacity=".08"/><path d="${linha}" fill="none" stroke="var(--navy)" stroke-width="2.2"/>${linhasMeta}${pontos}${rotulos}</svg>`;
+}
+
+async function renderReserva(box) {
+  let d;
+  try { d = await api('/api/bank-statement/reserva'); } catch (e) { box.innerHTML = `<div style="padding:16px">${esc(e.message)}</div>`; return; }
+  const admin = USER?.role === 'admin';
+  const rend = d.meses.reduce((s, m) => s + m.rendimento, 0);
+  const inicio = d.meses[0];
+  const resumo = d.saldo_atual == null ? '' : `
+    <div style="display:flex;flex-wrap:wrap;gap:24px;padding:14px 18px 0">
+      <div><small style="color:var(--text-muted)">Saldo em ${d.data_saldo.split('-').reverse().join('/')}</small><div style="font-size:22px;font-weight:700;color:var(--navy)">${money(d.saldo_atual)}</div></div>
+      <div><small style="color:var(--text-muted)">Cresceu desde ${inicio.mes.split('-').reverse().join('/')}</small><div style="font-size:18px;font-weight:600">${money(d.saldo_atual - inicio.saldo)}</div></div>
+      <div><small style="color:var(--text-muted)">Dos quais rendimento</small><div style="font-size:18px;font-weight:600">${money(rend)}</div></div>
+      ${(d.metas || []).map((m) => `<div><small style="color:var(--text-muted)">Falta para a ${m.tipo === 'meta' ? 'meta' : 'supermeta'}</small><div style="font-size:18px;font-weight:600">${money(m.falta)}</div></div>`).join('')}
+    </div>`;
+  const form = admin ? `
+    <form id="res-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:12px 18px;border-top:1px solid var(--border)">
+      <label style="display:flex;flex-direction:column;font-size:12px">O que é
+        <select name="tipo"><option value="saldo">Saldo de hoje (do app)</option><option value="meta">Meta</option><option value="supermeta">Supermeta</option></select></label>
+      <label style="display:flex;flex-direction:column;font-size:12px">Data<input type="date" name="data" required value="${new Date().toISOString().slice(0, 10)}"></label>
+      <label style="display:flex;flex-direction:column;font-size:12px">Valor (R$)<input type="number" name="valor" step="0.01" min="0" required style="max-width:140px"></label>
+      <button class="btn-gold" type="submit">Gravar</button>
+    </form>` : '';
+  box.innerHTML = `
+    <div style="padding:14px 18px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">Reserva (RDB)</strong>
+      <small style="color:var(--text-muted)"> evolução do saldo; os pontos cheios são saldos informados, os vazios são calculados pelo extrato</small></div>
+    ${resumo}
+    <div style="padding:8px 18px 12px">${d.meses.length ? graficoReserva(d) : '<p style="color:var(--text-muted)">Informe um saldo para começar o gráfico.</p>'}</div>
+    ${form}`;
+  const f = box.querySelector('#res-form');
+  if (f) f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fd = Object.fromEntries(new FormData(f));
+    try { await api('/api/bank-statement/reserva', { method: 'POST', body: JSON.stringify(fd) }); toast('Reserva atualizada'); renderReserva(box); }
+    catch (e) { toast(e.message, 'error'); }
+  };
 }
 
 // ── Fatura do Cartão — detalhamento da fatura por comerciante/categoria.

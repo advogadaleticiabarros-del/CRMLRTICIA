@@ -235,6 +235,13 @@ Pedido da Jessica: o financeiro precisa estar sempre 100% certo e consolidado. T
 
 Código: `src/services/fechamentoMensalFinanceiro.ts` (testes em `tests/fechamentoMensalFinanceiro.test.mjs`).
 
+### Reserva (Financeiro → Extrato consolidado, desde 21/12/2026)
+- Gráfico da evolução do saldo da reserva (RDB da conta Nubank), mês a mês, com as linhas da **meta** e da **supermeta**.
+- O extrato só traz aplicações e resgates. O **saldo** vem de pontos informados: R$ 15.000 em 31/12/2025 e o que o app mostra no dia. Entre dois pontos, a curva soma as aplicações, tira os resgates e espalha o rendimento a uma taxa constante. Assim ela passa exatamente pelos saldos informados.
+- Pontos cheios são saldos informados; pontos vazios são calculados. Passando o mouse, aparecem o aplicado, o resgatado e o rendimento do mês.
+- A administração grava pelo próprio cartão um saldo novo (de preferência todo mês, no fechamento), a meta ou a supermeta. Há uma meta e uma supermeta por vez; a nova substitui a anterior.
+- Código: `src/services/reservaService.ts`, rotas `GET/POST /api/bank-statement/reserva`, tabela `reserva_registros` (migration 203). Testes em `tests/reservaEvolucao.test.mjs`.
+
 ### Fatura do cartão (Financeiro → Fatura do Cartão)
 - Importa o CSV da fatura Nubank (date,title,amount). É só o **detalhe** do que foi comprado; não entra no saldo, porque o pagamento da fatura já é uma saída do extrato.
 - Categorias: mercado, farmácia, alimentação, compras online, vestuário, combustível, transporte, viagem, assinaturas, pet, saúde, casa e móveis, lazer, **IA para trabalho (escritório)** e outros.
@@ -261,6 +268,7 @@ Código: `src/services/fiscal/regrasFiscais.ts` (regras, testes em `tests/regras
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | **Reserva:** gráfico de evolução do saldo do RDB com meta e supermeta; saídas do extrato de 2026 lançadas e estorno de Pix corrigido na importação |
 | 21/12/2026 | Claude | **Fatura do cartão:** categorias novas saúde, casa e móveis, lazer e **IA para trabalho (escritório)** (Jusbrasil, Claude Code); faturas de fev/2026 a jan/2027 importadas |
 | 21/12/2026 | Claude | **Fechamento financeiro do mês:** dia 1º cria a tarefa e avisa no WhatsApp do escritório para lançar o extrato bancário e as faturas do cartão; dias 5 e 10 insistem se a tarefa seguir aberta |
 | 17/12/2026 | Claude | **Impostos da reforma (CBS/IBS):** dois CNPJs (pessoa física com CNPJ técnico e sociedade individual), imposto a reservar em todo recebimento (A Receber, Visão geral, DRE, aba Impostos), NFS-e por recebimento, créditos das despesas, calendário fiscal, planilha do contador, cláusula de contrato e aviso mensal no WhatsApp do escritório |

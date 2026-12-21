@@ -451,10 +451,24 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 **Alternativa descartada:** PM2 em modo cluster com `pm2 reload`, sem queda nenhuma. Os agendadores e a ponte rodam dentro do processo e duplicariam com duas instâncias; fica para quando forem separados.
 
+## 21/12/2026 — Saldo da reserva por pontos informados; extrato do cartão e da família só para conferência
+
+**Contexto:** o extrato do Nubank traz as aplicações e os resgates do RDB, mas não o saldo. A Jessica pediu o gráfico da evolução da reserva com meta e supermeta. Na mesma tarefa entraram as saídas do extrato de 2026.
+
+**Decisão:**
+- O saldo da reserva vem de pontos informados à mão (`reserva_registros`). Entre dois pontos, a curva soma as aplicações, tira os resgates e espalha o rendimento a uma taxa diária constante, passando exatamente pelos dois saldos.
+- No extrato, o pagamento da fatura do cartão continua só para conferência. O gasto do cartão entra num lançamento mensal pessoal; o Jusbrasil, como despesa do escritório.
+- O Pix entre a Dra. e a cônjuge, nos dois sentidos, é transferência dentro da casa. O salário da cônjuge já entra no lançamento mensal "salário cônjuge", e as faturas do Itaú dela, como gasto pessoal.
+
+**Por quê:** somar o saldo pelo extrato daria R$ 118 mil "aplicados", porque o mesmo dinheiro vai e volta da reserva muitas vezes. Os Pix da casa e o cartão contariam duas vezes: o Pix como gasto e de novo a fatura que ele paga.
+
+**Alternativa descartada:** estimar o rendimento pelo CDI. Exige saber o saldo dia a dia; com os pontos informados, a conta fecha com o que o banco mostra.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | Reserva por pontos informados; cartão e Pix da casa só para conferência no extrato |
 | 21/12/2026 | Claude | Ficha errada inativada (não apagada); sugestão de cliente só pela demanda dativa |
 | 17/12/2026 | Claude | Deploy: leitura repete na reinicialização, ação não; só documentação não reinicia |
 | 17/12/2026 | Claude | Onde ganhamos: êxito conta os encerrados; ranking com 3 decisões no mínimo |

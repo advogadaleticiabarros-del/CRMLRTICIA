@@ -4,6 +4,7 @@ import {
   saveRuleFromReview, RuleConflictError,
 } from '../services/bankStatementService';
 import { db } from '../config/database';
+import { getEvolucaoReserva, registrarReserva } from '../services/reservaService';
 
 const router = Router();
 
@@ -86,6 +87,24 @@ router.patch('/:id/review', async (req: Request, res: Response) => {
 router.get('/imports', async (_req: Request, res: Response) => {
   const [rows] = await db.query('SELECT * FROM bank_statement_imports ORDER BY created_at DESC LIMIT 50') as any;
   res.json(rows);
+});
+
+// ── Reserva (RDB): evolução do saldo, meta e supermeta (21/12/2026) ──────────
+router.get('/reserva', async (_req: Request, res: Response) => {
+  try { res.json(await getEvolucaoReserva()); }
+  catch (e: any) { res.status(500).json({ error: e.message || 'Não foi possível montar a reserva' }); }
+});
+
+// Saldo informado (ex.: o que o app do Nubank mostra hoje) ou meta/supermeta.
+router.post('/reserva', async (req: Request, res: Response) => {
+  if (req.user?.role !== 'admin') { res.status(403).json({ error: 'Só a administração altera a reserva' }); return; }
+  const { tipo, data, valor, nota } = req.body || {};
+  try {
+    await registrarReserva({ tipo: String(tipo || ''), data: String(data || ''), valor: Number(valor), nota: nota ? String(nota).slice(0, 255) : null, userId: req.user!.id });
+    res.status(201).json(await getEvolucaoReserva());
+  } catch (e: any) {
+    res.status(e.status || 500).json({ error: e.message || 'Não foi possível gravar' });
+  }
 });
 
 export default router;
