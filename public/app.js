@@ -1501,6 +1501,12 @@ const ROUTES = {
     page.innerHTML = `
       <div class="page-header"><div><h2>Clientes</h2><p class="sub">Cadastro de clientes</p></div>
         <button class="btn-gold" id="new-client">+ Novo cliente</button></div>
+      <div class="tabs" id="cli-abas" style="margin-bottom:12px">
+        <button class="tab active" data-tab="todos">Todos</button>
+        <button class="tab" data-tab="incompletas">Fichas incompletas <span id="cli-inc-n" class="sub"></span></button>
+      </div>
+      <div id="cli-incompletas" hidden></div>
+      <div id="cli-todos">
       <div class="toolbar">
         <input id="cli-search" placeholder="Buscar por nome, CPF/CNPJ ou e-mail…" />
         <select id="cli-status"><option value="">Todos status</option><option value="ativo">Ativo</option><option value="inativo">Inativo</option><option value="prospecto">Prospecto</option></select>
@@ -1508,7 +1514,37 @@ const ROUTES = {
         <span class="spacer"></span>
         <button class="btn-ghost" id="cli-export">${svgIcon('docs')}Exportar CSV</button>
       </div>
-      <div class="card"><div id="cli-table"></div></div>`;
+      <div class="card"><div id="cli-table"></div></div>
+      </div>`;
+    // Aba "Fichas incompletas" (21/12/2026): o que falta e quem completa (tribunal ou cliente).
+    const carregarIncompletas = async () => {
+      const box = $('#cli-incompletas');
+      box.innerHTML = '<div class="card"><div class="empty">Carregando…</div></div>';
+      const r = await api('/api/clients/fichas-incompletas').catch(() => null);
+      if (!r) { box.innerHTML = '<div class="card"><div class="empty">Não foi possível carregar agora.</div></div>'; return; }
+      $('#cli-inc-n').textContent = `· ${r.incompletas.length}`;
+      const chips = (l, cor) => l.map((x) => `<span style="display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:10px;margin:2px 4px 2px 0;background:${cor[0]};color:${cor[1]}">${esc(x)}</span>`).join('');
+      box.innerHTML = `
+        <p class="sub" style="font-size:13px;margin:0 0 10px">${r.incompletas.length} de ${r.total_ativos} clientes ativos com dado faltando.
+          <span style="background:#eef2f8;color:var(--navy);padding:1px 8px;border-radius:10px;font-size:11.5px">o tribunal completa</span> chega sozinho na próxima consulta;
+          <span style="background:var(--border-soft);color:var(--text-soft);padding:1px 8px;border-radius:10px;font-size:11.5px">pedir</span> só o cliente ou a equipe sabe.
+          ${r.processos_sem_cliente ? `<br><strong>${r.processos_sem_cliente}</strong> processo(s) ativo(s) sem cliente ligado.` : ''}</p>
+        ${r.incompletas.length ? `<div class="card"><div class="table-scroll"><table><thead><tr><th>Cliente</th><th>Processos ativos</th><th>Falta</th><th></th></tr></thead><tbody>
+          ${r.incompletas.map((c) => `<tr>
+            <td><strong>${esc(c.nome)}</strong> ${c.dativo ? '<span class="badge dativo">DATIVO</span>' : ''}</td>
+            <td>${c.processos_ativos || '—'}</td>
+            <td>${chips(c.tribunalCompleta, ['#eef2f8', 'var(--navy)'])}${chips(c.pedirAoCliente, ['var(--border-soft)', 'var(--text-soft)'])}</td>
+            <td style="white-space:nowrap"><button class="btn-sm" data-inc-edit="${c.id}">Completar</button></td></tr>`).join('')}
+        </tbody></table></div></div>` : '<div class="card"><div class="empty">Todas as fichas ativas estão completas.</div></div>'}`;
+      box.querySelectorAll('[data-inc-edit]').forEach((b) => b.onclick = () => clientForm(b.dataset.incEdit, carregarIncompletas));
+    };
+    $('#cli-abas').querySelectorAll('[data-tab]').forEach((t) => t.onclick = () => {
+      $('#cli-abas').querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+      const inc = t.dataset.tab === 'incompletas';
+      $('#cli-incompletas').hidden = !inc; $('#cli-todos').hidden = inc;
+      if (inc) carregarIncompletas();
+    });
+    api('/api/clients/fichas-incompletas').then((r) => { if (r) $('#cli-inc-n').textContent = `· ${r.incompletas.length}`; }).catch(() => {});
     let cliPage = 1;
     const load = async () => {
       const q = new URLSearchParams();
@@ -5185,14 +5221,17 @@ async function andamentosPushSemCadastro(alvo, aoMudar) {
   alvo.innerHTML = `<div class="card" style="padding:14px 20px;margin-bottom:12px">
     <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><strong style="color:var(--navy-deep)">Processos que chegam por e-mail do tribunal e não estão no CRM · ${lista.length}</strong>
       <span class="sub" style="font-size:12.5px">O aviso Push do PJe (TRT17) só manda processo em que a Dra. atua. Cadastre para os andamentos entrarem sozinhos.</span></div>
-    ${lista.map((p) => `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border-soft)">
+    ${lista.map((p, i) => `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border-soft)">
       <strong style="color:var(--gold);font-size:14px">${esc(p.process_number)}</strong>
       <span class="sub" style="font-size:12.5px">${esc(p.tribunal)} · ${p.emails} e-mail(s) · último em ${fmtDate(p.ultimo_em)}${p.via_push ? ' · Push' : ''}</span>
+      ${p.sugestao ? `<span class="sub" style="font-size:12.5px">Dativo de <strong>${esc(p.sugestao.client_name)}</strong> · entra sozinho na próxima consulta ao tribunal</span>` : ''}
       <span class="spacer" style="flex:1"></span>
-      <button type="button" class="btn-gold btn-sm" data-push-num="${esc(p.process_number)}">Cadastrar processo</button>
-    </div>`).join('')}</div>`;
-  alvo.querySelectorAll('[data-push-num]').forEach((b) => {
-    b.onclick = () => processForm(() => { andamentosPushSemCadastro(alvo, aoMudar); if (aoMudar) aoMudar(); }, b.dataset.pushNum);
+      <button type="button" class="btn-gold btn-sm" data-push-i="${i}">${p.sugestao ? 'Cadastrar agora' : 'Cadastrar processo'}</button>
+    </div>`).join('')}
+    <p class="sub" style="font-size:12px;margin:8px 0 0">Confira o cliente antes de salvar: quem aparece no e-mail pode ser a parte contrária.</p></div>`;
+  alvo.querySelectorAll('[data-push-i]').forEach((b) => {
+    const p = lista[Number(b.dataset.pushI)];
+    b.onclick = () => processForm(() => { andamentosPushSemCadastro(alvo, aoMudar); if (aoMudar) aoMudar(); }, p.process_number, p.sugestao);
   });
 }
 
@@ -11956,7 +11995,8 @@ function showClientCredentials(cred, processNumber) {
   openModal('Acesso do cliente gerado', wrap);
 }
 
-async function processForm(onSave, numeroInicial) {
+// sugestao (opcional): { client_id, judicial_area } — ex.: o assistido da demanda dativa com o mesmo número.
+async function processForm(onSave, numeroInicial, sugestao) {
   const [clients, lawyers, tri] = await Promise.all([
     api('/api/clients?limit=2000'), api('/api/lawyers'), api('/api/processes/tribunais'),
   ]);
@@ -11981,6 +12021,11 @@ async function processForm(onSave, numeroInicial) {
     form.querySelector('[name=process_number]').value = numeroInicial;
     // Justiça do Trabalho (segmento 5 do número CNJ) → área trabalhista.
     if (String(numeroInicial).replace(/\D/g, '').charAt(13) === '5') form.querySelector('[name=judicial_area]').value = 'trabalhista';
+  }
+  if (sugestao) {
+    if (sugestao.client_id) form.querySelector('[name=client_id]').value = String(sugestao.client_id);
+    const area = form.querySelector('[name=judicial_area]');
+    if (sugestao.judicial_area && [...area.options].some((o) => o.value === sugestao.judicial_area)) area.value = sugestao.judicial_area;
   }
   openModal('Monitorar processo', form);
 }

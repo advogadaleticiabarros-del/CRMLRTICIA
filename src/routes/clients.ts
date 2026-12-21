@@ -137,6 +137,12 @@ router.get('/', async (req: Request, res: Response) => {
 // ── Visão completa do cliente (18/10/2026): busca da página inicial ────────
 // Nome, CPF, telefone, nº de processo (cível, trabalhista, dativo) e assistido.
 // Fica ANTES de '/:id' para o Express não ler 'busca-360' como um id.
+// Fichas incompletas (21/12/2026): o que falta em cada cliente ativo e quem pode completar.
+router.get('/fichas-incompletas', async (_req: Request, res: Response) => {
+  const { listarFichasIncompletas } = await import('../services/fichasIncompletas');
+  res.json(await listarFichasIncompletas());
+});
+
 router.get('/busca-360', async (req: Request, res: Response) => {
   const { buscarClientes } = await import('../services/visaoClienteServico');
   res.json(await buscarClientes(String(req.query.q || '')));

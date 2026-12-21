@@ -178,10 +178,21 @@ Na tela Parcerias, a tabela "Importados do e-mail — aguardando revisão" tem a
 
 A ficha tem também **RG, sexo, nome da mãe, nome do pai, naturalidade e nacionalidade** (migration 184; aparecem ao editar uma ficha existente). Com o login do PJe salvo, a rodada do MNI preenche esses campos, além de CPF, nascimento e endereço, **só quando estão vazios** e só quando o nome da ficha é idêntico ao da parte (regras em `src/services/mni/fichaPeloTribunal.ts`). Fichas criadas automaticamente a partir do tribunal trazem a observação "Cadastrado automaticamente com os dados do tribunal".
 
+## Fichas incompletas (desde 21/12/2026)
+
+Clientes → aba **Fichas incompletas**: cada cliente ativo com dado faltando (CPF, telefone, e-mail, endereço, nascimento, nome da mãe e RG; empresa só CNPJ, telefone, e-mail e endereço). Cada item diz quem completa:
+- **o tribunal completa** (azul): o cliente tem processo ativo do TJES 1º grau que a consulta oficial (MNI) ainda não leu. CPF, endereço, nascimento, mãe e RG chegam sozinhos na próxima rodada (7h10, 11h10, 15h10, 19h10);
+- **pedir** (cinza): só o cliente ou a equipe sabe. Telefone e e-mail são sempre "pedir".
+
+Clientes com processo ativo vêm primeiro; dentro disso, quem falta mais. "Completar" abre a ficha para editar. O topo mostra quantos processos ativos estão sem cliente ligado. Regras em `src/services/fichasIncompletas.ts`; rota `GET /api/clients/fichas-incompletas`.
+
+**Nome escondido pelo tribunal não vira ficha (desde 21/12/2026):** "EM SEGREDO DE JUSTIÇA", "SIGILO" e "***" não são nome de pessoa (`ehNomeOculto`, `src/services/fichaUnica.ts`). Antes, o DJEN criou uma ficha "EM SEGREDO DE JUSTIÇA" com 7 processos de pessoas diferentes.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | Aba "Fichas incompletas" (o que falta e se o tribunal completa ou é preciso pedir); "segredo de justiça"/"sigilo" não abrem ficha |
 | 18/11/2026 | Claude | Ficha com RG, sexo, mãe, pai, naturalidade e nacionalidade, preenchidos pelo tribunal (MNI) só se vazios; fichas novas cadastradas a partir das partes que a Dra. representa |
 | 23/10/2026 | Claude | Fila de e-mails da parceria mostra a data em que o e-mail chegou (coluna "Chegou em") |
 | 18/10/2026 | Claude | Visão completa do cliente: busca na página inicial e tudo dele num lugar só (dativo/parceria/próprio, processos, financeiro, acordos, movimentações, prazos, documentos) |

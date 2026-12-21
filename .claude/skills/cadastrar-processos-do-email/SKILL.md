@@ -43,6 +43,9 @@ description: Cadastrar de uma vez os processos do quadro "Processos que chegam p
    ssh -i ~/.ssh/id_ed25519_crmvps root@179.199.128.68 'cd /home/crmapp/app && chown crmapp _cadastrar.js _lista.json && sudo -u crmapp node ./_cadastrar.js ./_lista.json; rm -f _cadastrar.js _lista.json'
    ```
    Tudo roda numa transação: se um item falhar, nada é gravado.
+   - Número com dígito verificador errado é pulado. Se for digitação na demanda dativa (ex.: "8.20" no lugar de
+     "8.08"), confirme o número certo no MNI e use `corrigir_numero_do_dativo` com o número antigo.
+   - `dative_case_id` aceita lista: duas demandas com o mesmo processo.
 
 ## O que pede o "sim" da Jessica
 - O pedido "cadastre e tire da lista" já é o "sim" para cadastrar e ignorar.
@@ -55,6 +58,11 @@ description: Cadastrar de uma vez os processos do quadro "Processos que chegam p
 - `select id, client_id, court_alias, confidential from legal_processes where id in (...)`.
 - `select id, legal_process_id from dative_cases where id in (...)`.
 
+## O que já é automático (desde 21/12/2026)
+- Demanda dativa com número vira processo sozinha antes de cada rodada do MNI (`src/services/dativoNoProcesso.ts`).
+  Então, no quadro do e-mail, processo de dativo some sozinho em poucas horas.
+- O quadro sugere o cliente só pela demanda dativa e avisa para conferir o cliente.
+
 ## Histórico
 - 18/12/2026: criada. 9 itens: 8 cadastrados (processos 223 a 230; 5 dativos ligados às demandas 27, 34, 12, 2 e 20)
   e 1 ignorado (Justiça Federal, processo de outro advogado).
@@ -62,3 +70,5 @@ description: Cadastrar de uma vez os processos do quadro "Processos que chegam p
     A Jessica avisou que a Jenifer é a parte contrária e que a cliente é a Daniela (cliente 44, ativa).
     - O processo 225 passou para a Daniela.
     - A ficha da Jenifer (122) virou `inativo`, com a observação "PARTE CONTRÁRIA". Não foi apagada.
+- 21/12/2026: o script passou a conferir o dígito verificador CNJ, a aceitar lista de demandas e a corrigir o número
+  da demanda. Usado para ligar 16 demandas dativas sem processo (processos 231 a 244, mais 192 e 203).

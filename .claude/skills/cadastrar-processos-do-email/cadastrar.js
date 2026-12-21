@@ -19,6 +19,13 @@ const fs = require('fs');
 const mysql = require('mysql2/promise');
 const { TRIBUNAIS, aliasFromProcessNumber } = require('./dist/services/datajud');
 
+/** Número CNJ: NNNNNNN DD AAAA J TR OOOO, com DD = 98 - (N AAAA J TR OOOO 00 mod 97). */
+function cnjValido(d) {
+  if (!/^\d{20}$/.test(d)) return false;
+  const resto = BigInt(d.slice(0, 7) + d.slice(9) + '00') % 97n;
+  return Number(98n - resto) === Number(d.slice(7, 9));
+}
+
 (async () => {
   const entrada = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const c = await mysql.createConnection(process.env.DATABASE_URL || {
@@ -29,7 +36,7 @@ const { TRIBUNAIS, aliasFromProcessNumber } = require('./dist/services/datajud')
     const [[adv]] = await c.query('SELECT id FROM lawyers WHERE active = 1 ORDER BY id LIMIT 1');
     for (const p of entrada.cadastrar || []) {
       const dig = String(p.numero).replace(/\D/g, '');
-      if (dig.length !== 20) throw new Error(`Número inválido: ${p.numero}`);
+      if (!cnjValido(dig)) { console.log(`${p.numero}: número CNJ inválido (dígito verificador), pulado`); continue; }
       if (p.client_id) {
         const [[cl]] = await c.query('SELECT id FROM clients WHERE id = ?', [p.client_id]);
         if (!cl) throw new Error(`Cliente ${p.client_id} não existe (${p.numero})`);
@@ -49,9 +56,16 @@ const { TRIBUNAIS, aliasFromProcessNumber } = require('./dist/services/datajud')
         id = ins.insertId;
         console.log(`${p.numero}: cadastrado (processo ${id}, cliente ${p.client_id || '-'}, ${court})`);
       }
-      if (p.dative_case_id) {
-        const [r] = await c.query('UPDATE dative_cases SET legal_process_id = ? WHERE id = ? AND legal_process_id IS NULL', [id, p.dative_case_id]);
-        console.log(`   demanda dativa ${p.dative_case_id}: ${r.affectedRows ? 'ligada' : 'já tinha processo, não mexi'}`);
+      for (const did of [].concat(p.dative_case_id || [])) {
+        const [r] = await c.query('UPDATE dative_cases SET legal_process_id = ? WHERE id = ? AND legal_process_id IS NULL', [id, did]);
+        console.log(`   demanda dativa ${did}: ${r.affectedRows ? 'ligada' : 'já tinha processo, não mexi'}`);
+        if (p.corrigir_numero_do_dativo) {
+          // Número digitado errado na demanda (dígito verificador não fechava): grava o certo e anota o antigo.
+          await c.query(
+            "UPDATE dative_cases SET notes = CONCAT(COALESCE(notes,''), ?), process_number = ? WHERE id = ? AND REGEXP_REPLACE(process_number,'[^0-9]','') <> ?",
+            [`\nNúmero corrigido em ${new Date().toLocaleDateString('pt-BR')}: era ${p.corrigir_numero_do_dativo} (${p.motivo_correcao || 'dígito verificador não conferia'}).`, p.numero, did, dig]);
+          console.log(`   número da demanda ${did} corrigido (era ${p.corrigir_numero_do_dativo})`);
+        }
       }
       await c.query("UPDATE court_email_messages SET process_id = ? WHERE status = 'sem_processo_identificado' AND REGEXP_REPLACE(process_number, '[^0-9]', '') = ? AND process_id IS NULL", [id, dig]);
     }

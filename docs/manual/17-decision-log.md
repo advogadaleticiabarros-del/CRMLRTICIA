@@ -455,6 +455,7 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | Ficha errada inativada (não apagada); sugestão de cliente só pela demanda dativa |
 | 17/12/2026 | Claude | Deploy: leitura repete na reinicialização, ação não; só documentação não reinicia |
 | 17/12/2026 | Claude | Onde ganhamos: êxito conta os encerrados; ranking com 3 decisões no mínimo |
 | 11/12/2026 | Claude | O Claude redige com a peça preparada pelo CRM (dossiê e plano do cliente pelo conector) |
@@ -529,6 +530,7 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 | 17/12/2026 | Claude | **Tempo trabalhado contado pelo uso, sem cronômetro** (decisão da Jessica: automático com ajuste). O minuto vem de gravação, chamada do Claude ou sinal da tela, que só é mandado com interação real. Pausas de até 10 min contam. Por quê: advogado esquece cronômetro, e consulta em segundo plano (sino, alertas) contaria aba esquecida. O registro é feito depois da resposta e no máximo uma vez por minuto, para não deixar o CRM mais lento. Cada pessoa vê o seu e a administração vê todos. |
 | 17/12/2026 | Claude | **Réplica e recursos pelo Claude com dossiê preparado sem IA, e defesas do réu reconhecidas por regra.** O Estagiário IA continua gerando minutas curtas com a OpenAI. Para o Claude, o CRM junta o ato, o prazo, o tipo de peça, o documento a responder, os modelos e as regras, e reconhece as defesas por expressões, sem custo. A contestação do banco não fica no CRM, vem do PJe: o Claude lê o PDF uma vez e manda o texto. As 13 respostas de base são **sugeridas** até a Dra. aprovar, e cada citação passa pelo `crm_conferir_citacoes`. |
 | 17/12/2026 | Claude | **Impostos da reforma calculados na hora, sem coluna nova nas tabelas financeiras.** A lista vem do A Receber (todas as áreas de recebimento), e só a correção manual fica gravada (`fiscal_classificacao`): área nova entra sozinha e não há segunda verdade para divergir. Qual CNPJ recebe segue a regra "no CPF dela → pessoa física" (dativo, sucumbência, RPV/alvará) e "contratado depois da abertura → sociedade". A sucumbência fica "à parte" porque a LC 214 não a trata expressamente (tese da OAB: não incide). Alíquotas de 2026–2028 ficam no código (Res. Senado 61/2026); de 2029 em diante são estimadas e trocadas pelo administrador. |
+| 21/12/2026 | Claude | **Ficha errada é inativada, não apagada; cliente sugerido só por fonte segura.** As 15 fichas órfãs do DJEN (empresas, INSS, "SIGILO") ficaram `inativo` com observação, decisão da Jessica, porque dá para desfazer. No quadro de processos do e-mail, o cliente só é sugerido pela demanda dativa com o mesmo número; a pessoa do e-mail não, porque em 18/12/2026 o pré-cadastro por e-mail ligou a parte contrária. Processo com segredo total fica sem cliente até a Dra. indicar. |
 
 ---
 ◀ [Ferramentas e acessos](16-ferramentas-acessos.md) · [Visão geral](00-visao-geral.md) · Próximo: [Pesquisa de Leis](18-pesquisa-de-leis.md) ▶

@@ -431,6 +431,8 @@ export async function runCourtEmailScan(): Promise<ScanResult> {
 
 export interface ProcessoSemCadastro {
   process_number: string; tribunal: string; emails: number; ultimo_em: string | Date; via_push: boolean;
+  /** Cliente sugerido: só quando o número é de uma demanda dativa (fonte segura). Nunca pela parte do e-mail. */
+  sugestao: { client_id: number; client_name: string; judicial_area: string | null; dativo_id: number } | null;
 }
 
 /**
@@ -453,11 +455,24 @@ export async function processosSemCadastroPorEmail(): Promise<ProcessoSemCadastr
       ORDER BY ultimo_em DESC
       LIMIT 200`
   ) as any;
-  return (rows as any[]).map((r) => ({
-    process_number: r.process_number,
-    tribunal: sistemaDoProcesso(r.process_number).nome,
-    emails: Number(r.emails),
-    ultimo_em: r.ultimo_em,
-    via_push: !!Number(r.via_push) || /\.5\.17\./.test(String(r.process_number)),
-  }));
+  // Dativo com o mesmo número: o cliente é o assistido da demanda (21/12/2026). O pré-cadastro
+  // automático pela parte do e-mail já ligou a PARTE CONTRÁRIA como cliente — não é usado aqui.
+  const digs = (rows as any[]).map((r) => String(r.process_number).replace(/\D/g, '')).filter(Boolean);
+  const [dats] = digs.length ? await db.query(
+    `SELECT d.id, REGEXP_REPLACE(d.process_number, '[^0-9]', '') AS dig, d.client_id, d.area, c.name
+       FROM dative_cases d JOIN clients c ON c.id = d.client_id
+      WHERE d.status <> 'recusada' AND REGEXP_REPLACE(d.process_number, '[^0-9]', '') IN (?) ORDER BY d.id`, [digs]) as any : [[]];
+  const porDig = new Map<string, any>();
+  for (const d of dats as any[]) if (!porDig.has(String(d.dig))) porDig.set(String(d.dig), d);
+  return (rows as any[]).map((r) => {
+    const d = porDig.get(String(r.process_number).replace(/\D/g, ''));
+    return {
+      process_number: r.process_number,
+      tribunal: sistemaDoProcesso(r.process_number).nome,
+      emails: Number(r.emails),
+      ultimo_em: r.ultimo_em,
+      via_push: !!Number(r.via_push) || /\.5\.17\./.test(String(r.process_number)),
+      sugestao: d ? { client_id: Number(d.client_id), client_name: d.name, judicial_area: d.area || null, dativo_id: Number(d.id) } : null,
+    };
+  });
 }

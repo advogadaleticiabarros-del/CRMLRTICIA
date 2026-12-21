@@ -6,6 +6,26 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **21/12/2026: fichas de cliente revisadas para 2027** (Jessica: "para o ano que vem isso esteja correto, com a ficha do cliente o máximo preenchido possível").
+  - **Dados corrigidos:**
+    - 5 processos da ficha falsa "EM SEGREDO DE JUSTIÇA" ligados ao adulto que a Dra. representa;
+    - 15 fichas órfãs (empresas, INSS, "SIGILO") inativadas com aviso;
+    - 8 pessoas trocadas de PJ para PF;
+    - Rian inativo e processo 223 arquivado (não é cliente);
+    - 16 demandas dativas ligadas a processos (14 novos), 3 números de dativo corrigidos.
+  - **Código:**
+    - "segredo de justiça"/"sigilo" não abrem ficha;
+    - dativo com número vira processo antes de cada rodada do MNI;
+    - quadro do e-mail sugere o cliente pelo dativo;
+    - aba Clientes → **Fichas incompletas**.
+  - Skills: `revisar-fichas-clientes` (nova) e `cadastrar-processos-do-email`.
+  - **Pendente:**
+    - a Dra. indicar o cliente dos processos 96 (5049814-82.2024.8.08.0024) e 108 (5003612-13.2025.8.08.0024), em segredo total;
+    - confirmar os números corrigidos dos dativos 4 e 17 (segredo, não deu para ver no TJES);
+    - 2 demandas sem número válido;
+    - equipe completar telefone e e-mail pela aba nova.
+  - Relatório: `docs/contexto/relatorios/2026-12-21-fichas-de-clientes-2027.md`.
+
 - **21/12/2026: fechamento financeiro do mês e conferência banco × CRM** (Jessica: "o financeiro sempre precisa estar 100% correto e consolidado [...] lembretes para lançar as faturas do cartão [...] e o extrato bancário, todo dia 01").
   - Rotina `financeiro:fechamento-mensal`: no dia 1º cria a tarefa do mês anterior e avisa no WhatsApp do escritório; nos dias 5 e 10 avisa de novo se a tarefa seguir aberta. Código em `src/services/fechamentoMensalFinanceiro.ts`, com 7 testes.
   - Conferência linha a linha das 176 entradas da advogada em 2026:

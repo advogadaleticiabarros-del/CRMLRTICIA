@@ -80,3 +80,15 @@ test('representante + iniciais dos assistidos (segredo de justiça)', () => {
   assert.strictEqual(representanteDoNome('KAYLANE VITORIA MIRANDA LIMA'), 'KAYLANE VITORIA MIRANDA LIMA');
   assert.strictEqual(representanteDoNome('B. F. S. C.'), null);
 });
+
+// 21/12/2026: o DJEN publica "EM SEGREDO DE JUSTIÇA"/"SIGILO" no lugar do nome, e isso virou
+// uma ficha de cliente com 7 processos de pessoas diferentes. Não é nome de ninguém.
+test('"segredo de justiça" e "sigilo" não são nome de pessoa (não abrem ficha)', async () => {
+  const { ehNomeOculto } = await import('../dist/services/fichaUnica.js');
+  for (const n of ['EM SEGREDO DE JUSTIÇA', 'Segredo de Justica', 'SIGILO', 'SIGILOSO', 'Parte em sigilo', 'NOME SOB SIGILO', '***']) {
+    assert.strictEqual(ehNomeOculto(n), true, n);
+    assert.strictEqual(representanteDoNome(n), null, n);
+    assert.strictEqual(titularDoNome(n), null, n);
+  }
+  for (const n of ['MARIA SIGILOTTI', 'JESSICA VIANA VIEIRA', 'SEGREDO ALVES DA COSTA']) assert.strictEqual(ehNomeOculto(n), false, n);
+});

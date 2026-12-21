@@ -66,6 +66,15 @@ export const ehSoIniciais = (parte: string) => {
   const ws = normalizarNome(parte).split(' ').filter(Boolean);
   return ws.length > 0 && ws.every((w) => w.length === 1);
 };
+/**
+ * Nome escondido pelo tribunal ("EM SEGREDO DE JUSTIÇA", "SIGILO", "***"): não é
+ * ninguém. Em 06/2026 isso virou UMA ficha com 7 processos de pessoas diferentes.
+ */
+export function ehNomeOculto(nome: string): boolean {
+  const n = normalizarNome(nome);
+  if (!n) return String(nome ?? '').trim().length > 0; // só símbolos ("***")
+  return /\bSEGREDO DE JUSTICA\b|^(PARTE |NOME )?(EM |SOB )?SIGILO(SO|SA)?$|^PARTE (EM|SOB) SIGILO$/.test(n);
+}
 const partesDoNome = (nome: string) => String(nome ?? '').split(/;|,|\s+e\s+/i).map((x) => x.trim()).filter(Boolean);
 
 /** Iniciais dos assistidos menores que vieram junto do nome ("MÃE e B. F. S. C." → ["B. F. S. C."]). */
@@ -80,6 +89,7 @@ export function iniciaisDoNome(nome: string): string[] {
  */
 export function titularDoNome(nome: string): string | null {
   const limpo = String(nome ?? '').trim();
+  if (ehNomeOculto(limpo)) return null;
   if (!ehVariasPessoas(limpo)) return ehSoIniciais(limpo) || !limpo ? null : limpo;
   return partesDoNome(limpo).find((x) => !ehSoIniciais(x)) ?? null;
 }
@@ -87,6 +97,7 @@ export function titularDoNome(nome: string): string | null {
 /** Versão estrita (captura automática): só aceita UM nome completo — dois adultos juntos não viram ficha. */
 export function representanteDoNome(nome: string): string | null {
   const limpo = String(nome ?? '').trim();
+  if (ehNomeOculto(limpo)) return null;
   if (!ehVariasPessoas(limpo)) return titularDoNome(limpo);
   const completos = partesDoNome(limpo).filter((x) => !ehSoIniciais(x));
   return completos.length === 1 ? completos[0] : null;
@@ -105,6 +116,7 @@ export interface NovaFicha {
 export async function encontrarOuCriarCliente(n: NovaFicha): Promise<{ id: number; criado: boolean }> {
   const nome = String(n.nome || '').trim().slice(0, 255);
   if (!nome) throw new Error('Nome do cliente vazio');
+  if (ehNomeOculto(nome)) throw new Error(`"${nome}" não é nome de pessoa (segredo de justiça) — a ficha é de quem a Dra. representa`);
   if (ehVariasPessoas(nome)) throw new Error(`"${nome}" junta mais de uma pessoa — cadastre cada uma separadamente`);
   if (ehSoIniciais(nome)) throw new Error(`"${nome}" tem só iniciais (menor em segredo de justiça) — a ficha é do representante`);
   const [fichas] = await db.query('SELECT id, name, cpf_cnpj, phone, email FROM clients') as any;

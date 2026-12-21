@@ -615,8 +615,14 @@ export function startCronJobs() {
 
   cron.schedule('10 7,11,15,19 * * *', () => {
     runJob('monitoramento:tribunais-mni', async () => {
+      // Demanda dativa com número vira processo monitorado antes da rodada (21/12/2026):
+      // assim o tribunal já lê o processo e completa a ficha do assistido. Falha aqui não para o MNI.
+      let dativos: any = null;
+      try { dativos = await (await import('../services/dativoNoProcesso')).ligarDativosAosProcessos(); }
+      catch (e: any) { dativos = { erro: e?.message || String(e) }; }
       const { rodarMonitoramentoMniAgora } = await import('../services/mni');
-      return await rodarMonitoramentoMniAgora();
+      const r = await rodarMonitoramentoMniAgora();
+      return r && typeof r === 'object' ? { ...r, dativos } : r;
     });
   }, { timezone: 'America/Sao_Paulo' });
 

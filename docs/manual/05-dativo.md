@@ -92,6 +92,15 @@ Desde 16/11/2026, no **Kanban por fase** (aba Demandas) e no quadro **Caminho do
 - Colou o link com o código vazio: o código é tirado do final do link sozinho (e, como o protocolo foi preenchido, a data do protocolo vira hoje se estiver vazia).
 - Só aceita endereço completo começando com `http://` ou `https://`, até 500 caracteres; vazio apaga. Coluna `dative_cases.eflow_link` (migration 191); regra em `validarCamposFluxo` (`src/services/fluxoPagamentoDativo.ts`). O link sozinho não muda a etapa: quem avança para "Protocolada" é o código.
 
+## Demanda com número vira processo monitorado (desde 21/12/2026)
+
+Antes de cada consulta oficial aos tribunais (7h10, 11h10, 15h10, 19h10), o CRM liga cada demanda dativa que tem número de processo e ainda não tem processo ligado (`src/services/dativoNoProcesso.ts`):
+- se o processo já existe (mesmos dígitos), só liga;
+- se não existe, cadastra com o cliente da demanda, monitoramento ligado e sigiloso quando a área é família;
+- número com dígito verificador errado não vira processo e aparece no resumo da rotina (`numerosInvalidos`).
+
+Com isso o tribunal passa a mandar os andamentos e a completar a ficha do assistido. Antes, 17 demandas tinham número e nunca viraram processo.
+
 ## Buscar e filtrar demandas
 
 Desde 16/11/2026 a lista tem também o campo **Buscar por protocolo**: acha pelo protocolo do e-Flow, inteiro ou só um pedaço, em maiúscula ou minúscula, com ou sem hífen ("2026-c35xph", "C35XPH"). A regra fica em `filtroProtocoloDativo` (`src/services/buscaDativo.ts`), parâmetro `protocolo` em `GET /api/dative/cases`.
@@ -117,6 +126,7 @@ Desde 16/11/2026 o mesmo campo ("Buscar por assistido ou número do processo…"
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | Demanda com número vira processo monitorado antes de cada consulta ao tribunal; número com dígito verificador errado é apontado |
 | 26/11/2026 | Claude | Campo "Link de consulta" do protocolo na ficha (migration 191) e botão "Consultar protocolo ↗" no caminho do pagamento |
 | 23/11/2026 | Claude | Aba Recebimentos mostra no topo as demandas "Na lista da Sefaz — disponível para saque", com Dar baixa e Abrir na linha |
 | 16/11/2026 | Claude | Arrastar o card para mudar a etapa, no Kanban por fase e no Caminho do pagamento (`PATCH /api/dative/cases/:id/etapa`); coluna Indeferida sempre visível nos dois quadros |

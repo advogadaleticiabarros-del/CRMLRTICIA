@@ -1253,6 +1253,35 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - Se não coincidir, é outra rota devolvendo HTML: procure "Resposta não-JSON" em Escritório virtual → Dr. Bento → Erros do sistema.
   - Para forçar um deploy completo com reinício, apague `~/.ultimo-deploy-completo` na VPS (como `crmapp`) e rode o workflow de novo.
 
+## Incidente: fichas de cliente erradas criadas pelo DJEN e pelo pré-cadastro de e-mail (21/12/2026)
+
+- **Sintoma:** ao revisar as fichas para 2027, apareceram:
+  1. uma ficha "EM SEGREDO DE JUSTIÇA" com 7 processos de pessoas diferentes;
+  2. empresas, INSS e "SIGILO" como clientes ativos, sem processo, caso ou contrato;
+  3. pessoas cadastradas como empresa (PJ);
+  4. a parte contrária como cliente no 5019672-27.2026.8.08.0024;
+  5. 17 demandas dativas com número que nunca viraram processo, deixando a ficha do assistido vazia.
+- **Causa:**
+  1. Em 06/2026, a descoberta pela OAB no DJEN aceitava o texto "EM SEGREDO DE JUSTIÇA"/"SIGILO" como nome e escolhia a 1ª parte (às vezes a empresa ré).
+  2. A heurística antiga de empresa casava "SANTOS" com S.A. e "MELO" com ME.
+  3. O pré-cadastro avulso por e-mail (30/08/2026, `backfillClientesEmailMovimentacao.ts`) criou a parte do e-mail como prospecto, sem saber o lado.
+  4. A demanda dativa não criava o processo.
+- **Correção:**
+  1. Os 5 processos da ficha "EM SEGREDO" foram ligados ao representante adulto que a Dra. representa (`process_parties.nossa_parte`), e os dativos 37 e 40 também.
+  2. Os processos 96 e 108 ficaram sem cliente, porque estão em segredo total; a Dra. indica de quem são.
+  3. 15 fichas órfãs ficaram `inativo`, com observação, sem apagar.
+  4. 8 pessoas passaram de PJ para PF.
+  5. O Rian (processo 223) e a Jenifer (parte contrária) ficaram inativos; o processo 223 foi arquivado.
+  6. 16 demandas dativas foram ligadas a processos (14 novos). Os números errados das demandas 4, 17 e 36 foram corrigidos pelo dígito verificador; o 36 foi confirmado no TJES.
+- **No código:**
+  - `ehNomeOculto` recusa nome escondido;
+  - `dativoNoProcesso` roda antes de cada MNI;
+  - o quadro do e-mail sugere cliente só pela demanda dativa;
+  - aba Clientes → Fichas incompletas.
+- **Como reconhecer e resolver:**
+  - Ficha com nome que não é de pessoa ("SEGREDO", "SIGILO", empresa ré) e vários processos: veja `process_parties` com `nossa_parte = 1` de cada processo e religue ao adulto representado.
+  - Processo que o tribunal lista com outros advogados e sem a Dra.: pergunte se é cliente antes de manter.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1294,6 +1323,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | +1 incidente: fichas erradas do DJEN ("EM SEGREDO DE JUSTIÇA", empresas, PJ trocado), parte contrária como cliente e dativos sem processo |
 | 17/12/2026 | Claude | +1 incidente: "Unexpected token '<'" durante a reinicialização do deploy; leitura tenta de novo e deploy só de documentação não reinicia |
 | 12/12/2026 | Claude | +1 incidente: trabalhista com a cliente "ré" (lado lido do recurso) e temperatura invertida; temperatura revisada pela equipe |
 | 10/12/2026 | Claude | Incidente: prazos falsos de "Cumprir / manifestar" (prazo de outra parte lido como nosso); regra corrigida e prazos ajustados |
