@@ -79,3 +79,13 @@ Só o honorário é receita. O dinheiro do cliente que passa pela conta não é,
   - Ficaram 64 linhas a conferir. Entrada real de 2026, com o dinheiro em mãos: R$ 81.458,14.
 - **21/12/2026 (conferência linha a linha):** das 176 entradas da advogada em 2026, 35 já estavam no CRM (R$ 23.254,92), 4 tinham item em aberto para dar baixa (R$ 2.360,53), 7 precisavam de complemento e 130 não tinham registro nenhum (R$ 49.187,93 entre novos e complementos). Há itens pagos no CRM sem Pix nesta conta (pagos em outra conta ou em dinheiro): não se apagam, ficam anotados. Daqui em diante, o fechamento é mensal, com lembrete do CRM.
 - **21/12/2026 (gravação):** com o "sim", foi um SQL gerado (`gerar_sql.py`, local) e aplicado numa transação: baixa de parcela = `recebimentos` + `parcelas` + recálculo de `receitas` + `inadimplencias` + auditoria; receita nova em `financial_records` (pago, data do Pix, banco Nubank, marca "[extrato AAAA nº N]" na descrição, para desfazer). Antes de gravar, faça o mysqldump das tabelas. Não use `pagarInstallment` em lote: ele manda recibo por e-mail ao cliente.
+- **21/12/2026 (saídas no CRM):** os CSV da conta vieram do e-mail da Dra., na busca "Extrato da sua conta" (autorizado pela Jessica). Mesmo script de `scripts/fatura-cartao/baixar-do-email.js`, trocando o assunto e a extensão.
+  - Importados os 12 meses pelo importador do CRM (`importStatement`), que usa o identificador do Nubank como `bank_ref`. Depois, a classificação da planilha foi aplicada linha a linha, por `bank_ref`, numa transação.
+  - Regras de classificação:
+    - **Pix entre a Dra. e a cônjuge, nos dois sentidos:** transferência dentro da casa (`is_transferencia_interna=1`). O salário dela entra no lançamento mensal "salário cônjuge", e as faturas do Itaú dela, como gasto pessoal.
+    - **Pagamento da fatura do cartão:** `cartao`, só conferência. O gasto entra num lançamento mensal "Fatura cartão Nubank — pagamentos de AAAA-MM" (pessoal), e o Jusbrasil sai dele como despesa do escritório (skill `lancar-fatura-cartao`).
+    - **RDB:** transferência interna. O saldo da reserva fica em `reserva_registros`; informe o saldo do app em todo fechamento.
+    - **Entradas do escritório:** só conferência; a receita está no CRM. Estornos pessoais entram como entrada pessoal e descontam do gasto.
+  - Defeito corrigido: estorno de Pix com o mesmo identificador era descartado (runbook).
+  - Marca para desfazer: "[extrato 2026 - saídas]" nos lançamentos de cartão e Jusbrasil. Faça a cópia de `cashflow_entries` antes.
+
