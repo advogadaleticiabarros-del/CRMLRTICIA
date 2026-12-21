@@ -1282,6 +1282,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
   - Ficha com nome que não é de pessoa ("SEGREDO", "SIGILO", empresa ré) e vários processos: veja `process_parties` com `nossa_parte = 1` de cada processo e religue ao adulto representado.
   - Processo que o tribunal lista com outros advogados e sem a Dra.: pergunte se é cliente antes de manter.
 
+## Incidente: estorno de Pix sumia na importação do extrato (21/12/2026)
+
+- **Sintoma:** Pix estornado aparecia no CRM como gasto, sem a devolução. Foram 3 casos em 2026 (mar e set).
+- **Causa:** o Nubank usa no estorno o mesmo Identificador do Pix original. O importador (`importStatement`) tomava o estorno por linha repetida e o descartava.
+- **Correção:** o estorno (entrada cuja descrição começa com "Estorno") é gravado com `bank_ref = <identificador>#estorno`. Reimportar continua sem duplicar. Teste em `tests/bankStatementImport.test.mjs`.
+- **Como reconhecer:** um Pix de saída com um "Estorno - ..." no mesmo dia no extrato do banco, e só a saída no CRM.
+
 ## Incidente: importação da fatura do cartão parava com "Duplicate entry" (21/12/2026)
 
 - **Sintoma:** ao importar a fatura Nubank de jul/2026, a importação parou no meio com `Duplicate entry ... for key 'uq_card_row_hash'`. As linhas anteriores ficaram gravadas e o resto não.
@@ -1330,6 +1337,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | +1 incidente: estorno de Pix descartado como duplicado na importação do extrato |
 | 21/12/2026 | Claude | +1 incidente: importação da fatura do cartão parava com "Duplicate entry" em compras idênticas no mesmo dia |
 | 21/12/2026 | Claude | +1 incidente: fichas erradas do DJEN ("EM SEGREDO DE JUSTIÇA", empresas, PJ trocado), parte contrária como cliente e dativos sem processo |
 | 17/12/2026 | Claude | +1 incidente: "Unexpected token '<'" durante a reinicialização do deploy; leitura tenta de novo e deploy só de documentação não reinicia |

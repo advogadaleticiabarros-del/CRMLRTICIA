@@ -165,15 +165,20 @@ export async function importStatement(csvText: string, filename: string | null, 
   if (!rows.length) throw new Error('Nenhuma linha válida encontrada no CSV');
 
   const refMonth = modeMonth(rows);
-  const refs = rows.map((r) => r.identificador);
+  // O Nubank repete no estorno o Identificador do Pix estornado (caso real,
+  // 21/12/2026). Sem o sufixo, o estorno era descartado como duplicado e o
+  // gasto ficava contado como se o dinheiro não tivesse voltado.
+  const refs = rows.map((r) => (r.valor > 0 && /^Estorno\b/i.test(r.descricao) ? `${r.identificador}#estorno` : r.identificador));
   const [existingRows] = await db.query(
     `SELECT bank_ref FROM cashflow_entries WHERE bank_ref IN (${refs.map(() => '?').join(',')})`, refs
   ) as any;
   const existing = new Set(existingRows.map((r: any) => r.bank_ref));
 
   let imported = 0; let pending = 0;
-  for (const row of rows) {
-    if (existing.has(row.identificador)) continue;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]; const ref = refs[i];
+    if (existing.has(ref)) continue;
+    existing.add(ref);
 
     const counterparty = extractCounterparty(row.descricao);
     const type: 'entrada' | 'saida' = row.valor < 0 ? 'saida' : 'entrada';
@@ -199,7 +204,7 @@ export async function importStatement(csvText: string, filename: string | null, 
           escopo, pagador, banco, bank_ref, counterparty, is_transferencia_interna, origin, review_status)
        VALUES (?, ?, ?, ?, ?, ?, 'realizado', ?, ?, NULL, 'Nubank', ?, ?, ?, 'extrato_nubank', ?)`,
       [userId, type, category, description, Math.abs(row.valor), row.data, row.data,
-       escopo, row.identificador, counterparty, isTransf, reviewStatus]
+       escopo, ref, counterparty, isTransf, reviewStatus]
     );
     imported++;
   }

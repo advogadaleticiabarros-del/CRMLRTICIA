@@ -87,6 +87,32 @@ test('importStatement: dedup — reenviar o mesmo CSV não duplica', async (t) =
   }
 });
 
+test('importStatement: estorno de Pix com o mesmo Identificador entra (e reimportar não duplica)', async (t) => {
+  // Caso real (21/12/2026): o Nubank põe no estorno o mesmo Identificador do
+  // Pix estornado. O import descartava o estorno como "duplicado" e o gasto
+  // ficava contado como se não tivesse voltado.
+  const id = uid();
+  const refs = [id, `${id}#estorno`];
+  try {
+    const text = csv([
+      ['19/01/2031', '-20.30', id, 'Transferência enviada pelo Pix - FULANO TESTE - •••.111.222-•• - BANCO X'],
+      ['19/01/2031', '20.30', id, 'Estorno - Transferência enviada pelo Pix - FULANO TESTE - •••.111.222-•• - BANCO X'],
+    ]);
+    const r1 = await importStatement(text, 'estorno.csv', 1);
+    assert.strictEqual(r1.imported, 2);
+    const [rows] = await db.query('SELECT type, bank_ref FROM cashflow_entries WHERE bank_ref IN (?, ?) ORDER BY type', refs);
+    assert.deepStrictEqual(rows.map((r) => r.type), ['entrada', 'saida']);
+    const r2 = await importStatement(text, 'estorno.csv', 1);
+    assert.strictEqual(r2.imported, 0);
+    assert.strictEqual(r2.duplicates, 2);
+  } catch (err) {
+    if (isDbUnavailable(err)) { t.skip(`banco indisponível: ${err.message}`); return; }
+    throw err;
+  } finally {
+    await cleanup(refs);
+  }
+});
+
 test('importStatement: upload parcial — só a linha nova entra', async (t) => {
   const refs = [uid(), uid()];
   try {
