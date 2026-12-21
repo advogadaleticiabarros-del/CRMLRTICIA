@@ -7969,7 +7969,8 @@ const CARD_CATS = [
   ['mercado', 'Mercado'], ['farmacia', 'Farmácia'], ['alimentacao', 'Alimentação'],
   ['compras_online', 'Compras online'], ['vestuario', 'Vestuário'], ['combustivel', 'Combustível'],
   ['transporte', 'Transporte'], ['viagem', 'Viagem'], ['assinaturas', 'Assinaturas'],
-  ['pet', 'Pet'], ['outro', 'Outros'],
+  ['pet', 'Pet'], ['saude', 'Saúde'], ['casa', 'Casa e móveis'], ['lazer', 'Lazer'],
+  ['ia_trabalho', 'IA para trabalho (escritório)'], ['outro', 'Outros'],
 ];
 async function finFaturaCartao(c) {
   const now = new Date();

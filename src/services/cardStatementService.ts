@@ -16,6 +16,10 @@ export const CARD_CATEGORY_PT: Record<string, string> = {
   mercado: 'Mercado', farmacia: 'Farmácia', alimentacao: 'Alimentação',
   compras_online: 'Compras online', vestuario: 'Vestuário', combustivel: 'Combustível',
   transporte: 'Transporte', viagem: 'Viagem', assinaturas: 'Assinaturas', pet: 'Pet',
+  saude: 'Saúde', casa: 'Casa e móveis', lazer: 'Lazer',
+  // Única categoria de escritório no cartão (pedido da Jessica, 21/12/2026):
+  // Jusbrasil e Claude Code usados no trabalho da Dra.
+  ia_trabalho: 'IA para trabalho (escritório)',
   pagamento_estorno: 'Pagamento / Estorno', outro: 'Outros',
 };
 

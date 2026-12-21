@@ -235,6 +235,13 @@ Pedido da Jessica: o financeiro precisa estar sempre 100% certo e consolidado. T
 
 Código: `src/services/fechamentoMensalFinanceiro.ts` (testes em `tests/fechamentoMensalFinanceiro.test.mjs`).
 
+### Fatura do cartão (Financeiro → Fatura do Cartão)
+- Importa o CSV da fatura Nubank (date,title,amount). É só o **detalhe** do que foi comprado; não entra no saldo, porque o pagamento da fatura já é uma saída do extrato.
+- Categorias: mercado, farmácia, alimentação, compras online, vestuário, combustível, transporte, viagem, assinaturas, pet, saúde, casa e móveis, lazer, **IA para trabalho (escritório)** e outros.
+- **IA para trabalho (escritório)** é a única categoria de escritório no cartão (desde 21/12/2026): Jusbrasil e Claude Code usados no trabalho da Dra. O resto do cartão é gasto pessoal.
+- Cada loja tem uma regra (`card_statement_rules`); loja sem regra fica "a revisar" e, ao revisar, dá para salvar a regra.
+- Onde achar as faturas: o Nubank manda o CSV por e-mail para a caixa da Dra. ("Extrato da fatura do Cartão Nubank").
+
 Código: `src/services/fiscal/regrasFiscais.ts` (regras, testes em `tests/regrasFiscais.test.mjs`), `src/services/fiscal/fiscalMysql.ts`, `src/routes/fiscal.ts`, `public/impostos.js`. Migration 202. Skill do projeto: `impostos-reforma`.
 
 ## FAQ
@@ -254,6 +261,7 @@ Código: `src/services/fiscal/regrasFiscais.ts` (regras, testes em `tests/regras
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | **Fatura do cartão:** categorias novas saúde, casa e móveis, lazer e **IA para trabalho (escritório)** (Jusbrasil, Claude Code); faturas de fev/2026 a jan/2027 importadas |
 | 21/12/2026 | Claude | **Fechamento financeiro do mês:** dia 1º cria a tarefa e avisa no WhatsApp do escritório para lançar o extrato bancário e as faturas do cartão; dias 5 e 10 insistem se a tarefa seguir aberta |
 | 17/12/2026 | Claude | **Impostos da reforma (CBS/IBS):** dois CNPJs (pessoa física com CNPJ técnico e sociedade individual), imposto a reservar em todo recebimento (A Receber, Visão geral, DRE, aba Impostos), NFS-e por recebimento, créditos das despesas, calendário fiscal, planilha do contador, cláusula de contrato e aviso mensal no WhatsApp do escritório |
 | 12/12/2026 | Claude | **Auditoria do financeiro:** regra única do caixa (`regrasCaixa.ts`) em todas as telas (reserva RDB, crédito de cliente, fatura de cartão e repasse ao cliente do extrato não contam); Fluxo de caixa com escolha escritório/pessoal/tudo, sem acordo em dobro e sem cancelados; rentabilidade sem acordo em dobro; inadimplência só da empresa; contrato não duplica proposta aceita |
