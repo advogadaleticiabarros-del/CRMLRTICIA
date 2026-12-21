@@ -378,6 +378,16 @@ export function startCronJobs() {
     });
   }, { timezone: 'America/Sao_Paulo' });
 
+  // ── dias 1º, 5 e 10, 8h20: fechamento financeiro do mês anterior ─────────
+  // Pedido de 21/12/2026: lembrete para lançar o extrato bancário e as faturas
+  // do cartão. Dia 1º cria a tarefa; 5 e 10 só insistem se ela seguir aberta.
+  cron.schedule('20 8 1,5,10 * *', () => {
+    runJob('financeiro:fechamento-mensal', async () => {
+      const { lembrarFechamentoMensal } = await import('../services/fechamentoMensalFinanceiro');
+      return await lembrarFechamentoMensal();
+    });
+  }, { timezone: 'America/Sao_Paulo' });
+
   // ── diário 00:40: gera despesas/receitas RECORRENTES do dia ── CRÍTICO ────
   cron.schedule('40 0 * * *', () => {
     runJob('financeiro:recorrentes', async () => {

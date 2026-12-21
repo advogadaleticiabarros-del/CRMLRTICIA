@@ -225,6 +225,16 @@ Pedido: "construa tudo, deve ser ligado em todas as áreas do CRM, tudo que envo
   - alerta de lucros acima de R$ 50 mil/mês (Lei 15.270/2025).
 - **WhatsApp do escritório:** todo dia 1º às 8h10 chega o resumo do mês anterior (a partir de fev/2027), rotina `financeiro:impostos-mensal`. Nada vai a cliente.
 
+## Fechamento financeiro do mês (desde 21/12/2026)
+
+Pedido da Jessica: o financeiro precisa estar sempre 100% certo e consolidado. Todo mês entram no CRM o **extrato bancário** e as **faturas do cartão** do mês anterior.
+- **Dia 1º, às 8h20:** o CRM cria a tarefa "Fechamento financeiro de <mês>: extrato bancário e faturas do cartão" (prioridade alta, para o dia 5) e manda um lembrete no WhatsApp do escritório. A rotina é `financeiro:fechamento-mensal`.
+- **Dias 5 e 10:** o lembrete volta só se a tarefa ainda estiver aberta. Concluída a tarefa, os lembretes param.
+- O lembrete diz quantas movimentações do extrato daquele mês já estão no CRM. Nada vai a cliente.
+- **Como fechar:** salvar o OFX ou PDF do Nubank e as faturas em Downloads e pedir ao Claude "lance o extrato e as faturas do mês". Ele segue a skill `separar-extrato-bancario`: separa o que é da advogada, do cliente e pessoal; confere com o CRM; e mostra a lista do que vai gravar antes de gravar.
+
+Código: `src/services/fechamentoMensalFinanceiro.ts` (testes em `tests/fechamentoMensalFinanceiro.test.mjs`).
+
 Código: `src/services/fiscal/regrasFiscais.ts` (regras, testes em `tests/regrasFiscais.test.mjs`), `src/services/fiscal/fiscalMysql.ts`, `src/routes/fiscal.ts`, `public/impostos.js`. Migration 202. Skill do projeto: `impostos-reforma`.
 
 ## FAQ
@@ -244,6 +254,7 @@ Código: `src/services/fiscal/regrasFiscais.ts` (regras, testes em `tests/regras
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 21/12/2026 | Claude | **Fechamento financeiro do mês:** dia 1º cria a tarefa e avisa no WhatsApp do escritório para lançar o extrato bancário e as faturas do cartão; dias 5 e 10 insistem se a tarefa seguir aberta |
 | 17/12/2026 | Claude | **Impostos da reforma (CBS/IBS):** dois CNPJs (pessoa física com CNPJ técnico e sociedade individual), imposto a reservar em todo recebimento (A Receber, Visão geral, DRE, aba Impostos), NFS-e por recebimento, créditos das despesas, calendário fiscal, planilha do contador, cláusula de contrato e aviso mensal no WhatsApp do escritório |
 | 12/12/2026 | Claude | **Auditoria do financeiro:** regra única do caixa (`regrasCaixa.ts`) em todas as telas (reserva RDB, crédito de cliente, fatura de cartão e repasse ao cliente do extrato não contam); Fluxo de caixa com escolha escritório/pessoal/tudo, sem acordo em dobro e sem cancelados; rentabilidade sem acordo em dobro; inadimplência só da empresa; contrato não duplica proposta aceita |
 | 17/11/2026 | Claude | Encargos de atraso pela cláusula do contrato de cada cliente (multa, juros e IPCA pro rata die), no aviso, na cobrança e no portal; campos de multa/juros saem de Configurações |

@@ -46,6 +46,18 @@ A Dra. ou a Jessica mandam extratos (pasta `Downloads\PASTA DOCUMENTOS LETICIA\.
    - Como foi feito.
 6. **Conferir:** a soma das partes (reserva + família + neutros + dinheiro de cliente + a conferir + entrada real) = total de entradas, em cada mês. Uma linha "a conferir" não pode entrar também em "dinheiro de cliente" (dupla contagem já aconteceu uma vez).
 
+## Fechamento do mês (todo dia 1º)
+O CRM cria a tarefa "Fechamento financeiro de <mês>" e avisa o escritório nos dias 1, 5 e 10 (`src/services/fechamentoMensalFinanceiro.ts`). Quando a Jessica mandar o extrato e as faturas:
+1. Leia e confira o extrato (passos acima).
+2. **Conferência linha a linha com o CRM**, não só por mês. Para cada entrada da advogada, procure no CRM:
+   - item **pago** do mesmo cliente ou acordo (`financial_records.agreement_id`, ou o "CRM nº N" da categoria), em até 40 dias; serve uma soma de vários itens, porque um Pix do parceiro ou do escritório paga várias audiências ou entradas;
+   - item **em aberto** (parcela ou lançamento pendente), para dar baixa em vez de criar outro;
+   - só a **diferença** como complemento quando o CRM tem menos que o banco;
+   - sem nada no CRM: receita nova, já paga, na data do Pix.
+   O script local `casar.py` faz isso e gera a planilha "Financeiro <ano> - lancamentos propostos para o CRM.xlsx" na pasta da Dra.
+3. Mostre os totais por ação e por grupo e peça o "sim" antes de gravar.
+4. Feche a tarefa do mês no CRM.
+
 ## Regra fiscal
 Só o honorário é receita. O dinheiro do cliente que passa pela conta não é, desde que haja **comprovante do repasse** (recibo ou prestação de contas); sem ele, é receita omitida (cartilha de tributação da OAB-GO).
 
@@ -65,3 +77,4 @@ Só o honorário é receita. O dinheiro do cliente que passa pela conta não é,
   - **Depósito por engano** (ex.: FGTS que devia ir direto ao fundo): a devolução é repasse, e só a sobra é honorário.
   - Pix frequentes pequenos a pessoas podem ser gastos pessoais (beleza): pergunte antes de chamar de ajudante.
   - Ficaram 64 linhas a conferir. Entrada real de 2026, com o dinheiro em mãos: R$ 81.458,14.
+- **21/12/2026 (conferência linha a linha):** das 176 entradas da advogada em 2026, 35 já estavam no CRM (R$ 23.254,92), 4 tinham item em aberto para dar baixa (R$ 2.360,53), 7 precisavam de complemento e 130 não tinham registro nenhum (R$ 49.187,93 entre novos e complementos). Há itens pagos no CRM sem Pix nesta conta (pagos em outra conta ou em dinheiro): não se apagam, ficam anotados. Daqui em diante, o fechamento é mensal, com lembrete do CRM.
