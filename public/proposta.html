@@ -404,6 +404,27 @@
       .hero-panel { padding: 30px 24px; }
       h1 { font-size: 48px; }
     }
+    /* Acabamento (22/12/2026), só na tela: rótulos em escrita normal (sem MAIÚSCULAS
+       espaçadas), letra mínima de 12 px, fundos lisos no lugar dos degradês e sem a
+       numeração decorativa das seções. Cores, fontes e ordem do conteúdo continuam.
+       A versão impressa (papel timbrado, logo abaixo) não muda. */
+    @media screen {
+      .brand-sub, .eyebrow, .oab, .decision-panel h3, .investment span, .section-head small,
+      .plan-kpi span, .plan-row.head, .clause strong, .exito-head small, .agree-kicker {
+        text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600;
+      }
+      .eyebrow, .section-head small { font-size: 13.5px; }
+      .clause strong { font-size: 14px; color: var(--ink); }
+      .exito-item small, .footer-note { font-size: 12.5px; }
+      .section-number { display: none; }
+      .investment, .investment-section, .investment-summary-panel, .strategy-item, .clause, .step, .accepted {
+        background: #fffdf8;
+      }
+      .btn-accept { background: #b8862f; box-shadow: 0 6px 16px rgba(184, 134, 47, .22); }
+      .pill::before { background: var(--gold); }
+      .profile-card { background: #2a231c; }
+    }
+
     @media print {
       @page { size: A4; margin: 14mm; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

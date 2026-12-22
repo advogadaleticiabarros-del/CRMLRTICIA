@@ -289,7 +289,9 @@ Pedido da Jessica: "nada com inconsistência visual, com cara de IA e disfuncion
 - **Topo.** De 881 a 1279 px, saudação numa linha e "Descobrir processos" só com o ícone; no celular, sem a saudação cortada e sem "tela cheia".
 - **Sem enfeite.** Sem emojis na interface do Escritório virtual (os enfeites dos temas continuam dentro do desenho), sem degradê, sem maiúsculas espaçadas, letra mínima de 11 px.
 
-Para conferir qualquer mudança visual futura: skill `previa-visual`, script `auditar.mjs`.
+- **Páginas que o cliente abre** (proposta, assinatura, verificação, agendamento): mesmas regras só na tela, rótulos em escrita normal, botões e cartões lisos, sem numeração decorativa; a versão impressa da proposta não muda. Botão da Lívia some enquanto uma janela está aberta.
+
+Para conferir qualquer mudança visual futura: skill `previa-visual`, scripts `auditar.mjs` (telas) e `auditar-paginas.mjs` (páginas avulsas e janelas).
 
 ## FAQ
 

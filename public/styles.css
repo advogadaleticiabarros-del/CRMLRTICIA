@@ -3393,3 +3393,7 @@ select.prod-filter-btn { width: auto; min-width: max-content; padding-right: 32p
 @media (max-width: 880px) {
   .page table { min-width: 0 !important; }
 }
+
+/* Botão da Lívia some enquanto uma janela está aberta: no tablet e no celular ele
+   ficava por cima de "Cadastrar", "Criar prazo", "Lançar" (22/12/2026). */
+body:has(#modal:not(.hidden)) .voz-botao { display: none; }

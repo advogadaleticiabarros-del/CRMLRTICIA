@@ -6,6 +6,7 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **22/12/2026: acabamento das páginas avulsas e das janelas** (Jessica: "revise as demais páginas"). Botão da Lívia some com janela aberta (cobria o botão de salvar no tablet e celular); proposta, assinatura, verificação e agendamento sem maiúsculas espaçadas nem degradês; auditor `auditar-paginas.mjs`. **Pendente:** publicar (branch `visual/responsivo-total`). Relatório: `docs/contexto/relatorios/2026-12-22-acabamento-paginas-avulsas-e-janelas.md`.
 - **22/12/2026: acabamento visual em todas as telas e larguras** (Jessica: "não está 100% responsivo na tela vertical"; "nada com inconsistência visual, com cara de IA e disfuncional").
   - Auditor novo na skill `previa-visual` (`auditar.mjs`): 26 telas e todas as abas em 5 larguras.
   - Cartões na largura toda (saiu a regra de 85%/90%), tabela rola em vez de cortar, KPI com linha de apoio fora do número, `plural()` no lugar de "(s)" (270 trocas), nomes e CPF/telefone formatados na tela, etiqueta única, Produção sem faixa colorida, `abrirAba()` contra o erro ao trocar de aba, abas deslizantes no celular, 90 emojis tirados da interface.

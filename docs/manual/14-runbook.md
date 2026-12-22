@@ -1313,6 +1313,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção (Jessica, no console do Google):** projeto do CRM → tela de consentimento OAuth → Publicar aplicativo. **Só depois** reconectar cada conta.
 - **Como reconhecer:** agrupe `job_runs` por dia; se a queda vier 7 dias depois da volta, é isto.
 
+## Incidente: botão da Lívia por cima do botão de salvar das janelas (corrigido em 22/12/2026)
+
+- **Sintoma:** no tablet e no celular, em janelas como Novo cliente, Novo prazo e Nova receita, o botão redondo da Lívia ficava em cima de "Cadastrar", "Criar prazo" ou "Lançar".
+- **Causa:** o botão fica fixo no canto, acima de tudo (`z-index` 190), e a janela no celular sobe da base da tela.
+- **Correção:** `body:has(#modal:not(.hidden)) .voz-botao { display: none; }` em `public/styles.css`; o botão volta ao fechar a janela.
+- **Como reconhecer:** `node .claude/skills/previa-visual/auditar-paginas.mjs` acusa "flutuante-cobre" em `janela/...`.
+
 ## Incidente: tabelas cortadas e desalinhadas no monitor em pé e em notebook (corrigido em 22/12/2026)
 
 - **Sintoma:** no monitor vertical (1080 px de largura) a coluna "Processo" sumia à direita e as descrições quebravam em 4 linhas; entre 1024 e 1439 px as tabelas ficavam mais estreitas e centralizadas, fora do alinhamento dos indicadores e filtros acima.
@@ -1380,6 +1387,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | +1 incidente: botão da Lívia por cima do botão de salvar das janelas (tablet e celular) |
 | 22/12/2026 | Claude | +3 incidentes: tabelas cortadas no monitor em pé (cartões a 85%), erro ao trocar de aba rápido, valor do A Receber cortado |
 | 22/12/2026 | Claude | +1 incidente: conexão Google cai a cada 7 dias (aplicativo em modo de teste) |
 | 22/12/2026 | Claude | +1 incidente: WhatsApp sem as mensagens novas em conversa longa, sem entrega e com perda no deploy |

@@ -32,5 +32,6 @@ Publicar mudança ampla de visual, mudar cor padrão, largura ou ordem das seç�
 `npm run lint`, `npm test` com o banco descartável e `graf.mjs` com "sem erros". Depois do deploy, confira que `/graficos.js` e `/styles.css` do site têm a mudança.
 
 ## Histórico
+- **22/12/2026 (2):** páginas avulsas e janelas. Achados: botão da Lívia por cima do botão de salvar das janelas no tablet e celular; proposta e assinatura com maiúsculas espaçadas, degradês e letra de 10 px. A página da TV fica pequena em tela em pé, mas é feita para televisão deitada.
 - **22/12/2026:** passada com o auditor em 5 larguras (Jessica: "não está 100% responsivo na tela vertical"; "cara de IA"). Achados: cartões a 85% centralizados (1024–1439 px), tabelas cortadas no monitor em pé, linha de apoio do KPI cortada, faixas no cartão da Produção, 270 "(s)", etiquetas em 3 estilos, botão da Lívia cobrindo botões, erro ao trocar de aba rápido, abas empilhadas no celular. Os scripts copiados para fora da cópia não acham o Playwright: rode-os de dentro dela.
 - **22/12/2026:** primeira passada em 74 telas e motor único de gráficos. Na atualização da `mysql2`, a cópia mostrou que as versões depois da 3.25 recusam a senha do MySQL 8 sem TLS: teste sempre com o banco recém-reiniciado.
