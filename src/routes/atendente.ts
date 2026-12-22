@@ -5,6 +5,8 @@ import { Router, Request, Response } from 'express';
  *   GET  /api/atendente/rascunhos?status=pendente
  *   POST /api/atendente/rascunhos/:id/enviar     { texto }   (texto editado ou o original)
  *   POST /api/atendente/rascunhos/:id/descartar  { motivo? }
+ *   GET  /api/atendente/sugestao/:phone                      → sugestão pendente da conversa
+ *   GET|PUT /api/atendente/automatico                        → atendimento automático (ligar: admin)
  *   GET  /api/atendente/guia                                 → guia de tom de voz atual
  *   POST /api/atendente/estudar-tom                          → estuda as conversas de novo
  */
@@ -28,6 +30,14 @@ router.post('/rascunhos/:id/enviar', async (req: Request, res: Response) => {
 router.post('/rascunhos/:id/descartar', async (req: Request, res: Response) => {
   try { await (await svc()).descartarRascunho(Number(req.params.id), quem(req), req.body?.motivo ? String(req.body.motivo) : null); res.json({ success: true }); }
   catch (e: any) { res.status(500).json({ error: e.message }); }
+});
+
+// Sugestão da conversa aberta e atendimento automático (22/12/2026). Ligar é só do admin.
+router.get('/sugestao/:phone', async (req: Request, res: Response) => { res.json(await (await svc()).sugestaoDaConversa(String(req.params.phone))); });
+router.get('/automatico', async (_req: Request, res: Response) => { res.json(await (await svc()).configAutomatico()); });
+router.put('/automatico', async (req: Request, res: Response) => {
+  if (req.user!.role !== 'admin') { res.status(403).json({ error: 'Só a administradora liga ou desliga o atendimento automático.' }); return; }
+  res.json(await (await svc()).salvarConfigAutomatico(req.body, quem(req)));
 });
 
 router.get('/guia', async (_req: Request, res: Response) => {

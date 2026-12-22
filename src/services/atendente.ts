@@ -48,7 +48,7 @@ export interface ContatoAtendente {
   processos: Array<{ numero: string | null; ultimaMov: string | null }>;
 }
 
-export function montarPromptAtendente(d: { guia: string; correcoes: string[]; contato: ContatoAtendente; conversa: string[]; perguntas: string[]; perguntaSutil?: string | null }): string {
+export function montarPromptAtendente(d: { guia: string; correcoes: string[]; contato: ContatoAtendente; conversa: string[]; perguntas: string[]; perguntaSutil?: string | null; extra?: string }): string {
   const c = d.contato;
   const quem = c.tipo === 'cliente' ? `CLIENTE do escritório: ${c.nome || 'sem nome'}${c.area ? ` (área ${c.area})` : ''}.`
     : c.tipo === 'possivel_cliente' ? `POSSÍVEL CLIENTE já cadastrado: ${c.nome || 'sem nome'}${c.area ? ` (área ${c.area})` : ''}.`
@@ -75,7 +75,7 @@ REGRAS (obrigatórias):
 - Sobre o processo, só diga o status neutro (a última movimentação, em palavras simples). Prazo, chance ou estratégia: "a Dra. vai te explicar".
 - Prazo correndo, audiência próxima, intimação recebida, demissão de gestante ou benefício cortado = URGENTE: acolha e diga que a Dra. vai retornar com prioridade.
 - Uma mensagem curta, no tom da Dra. Não use juridiquês. Não invente nada que não esteja na conversa.
-
+${d.extra ? `\n${d.extra}\n` : ''}
 CONVERSA (mais recentes por último):
 ${d.conversa.join('\n').slice(-8000)}
 

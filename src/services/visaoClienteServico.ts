@@ -1,6 +1,6 @@
 import { db } from '../config/database';
 import { montarAReceber } from './aReceberMontar';
-import { relacoes, resumoFinanceiro, alertas, linhaDoTempo, termoDeBusca, processosDaBase } from './visaoCliente';
+import { avisosEnviados, relacoes, resumoFinanceiro, alertas, linhaDoTempo, termoDeBusca, processosDaBase } from './visaoCliente';
 
 /**
  * Visão completa do cliente com banco (regras em visaoCliente.ts).
@@ -102,10 +102,20 @@ export async function montarVisao(clientId: number) {
     q('SELECT id, title, area, value, status, created_at FROM contracts WHERE client_id = ? ORDER BY created_at DESC', [clientId]),
     q('SELECT id, name, folder, type, status, created_at FROM documents WHERE client_id = ? ORDER BY created_at DESC LIMIT 60', [clientId]),
     q('SELECT description, created_at FROM client_timeline WHERE client_id = ? ORDER BY created_at DESC LIMIT 40', [clientId]),
-    q(`SELECT body, from_me, msg_time FROM whatsapp_messages
-        WHERE ? <> '' AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 8) = ? ORDER BY msg_time DESC LIMIT 3`,
+    q(`SELECT body, from_me, msg_time, sent_by, status, phone FROM whatsapp_messages
+        WHERE ? <> '' AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 8) = ? ORDER BY msg_time DESC, id DESC LIMIT 15`,
       [String(cliente.phone || '').replace(/\D/g, '').slice(-8), String(cliente.phone || '').replace(/\D/g, '').slice(-8)]),
   ]);
+
+  // Tudo o que o escritório avisou a este cliente: fila e agentes do WhatsApp, portal e assinaturas.
+  const [fila, dosAgentes, portal, assinaturas] = await Promise.all([
+    q("SELECT context, message, sent_at FROM whatsapp_queue WHERE client_id = ? AND status = 'enviada' ORDER BY sent_at DESC LIMIT 15", [clientId]),
+    q("SELECT agente, COALESCE(resposta_final, resposta) AS texto, decidido_em FROM atendente_rascunhos WHERE client_id = ? AND status IN ('enviada','editada') ORDER BY decidido_em DESC LIMIT 15", [clientId]),
+    q('SELECT body, created_at, read_at FROM portal_messages WHERE client_id = ? AND from_client = 0 ORDER BY created_at DESC LIMIT 15', [clientId]),
+    q(`SELECT s.signer_name, s.status, s.created_at, s.signed_at, d.name FROM signature_requests s JOIN documents d ON d.id = s.document_id
+        WHERE d.client_id = ? ORDER BY s.created_at DESC LIMIT 10`, [clientId]),
+  ]);
+  const avisos = avisosEnviados({ fila, dosAgentes, portal, assinaturas });
 
   const idsAcordos = acordos.map((a: any) => Number(a.id));
   const repassesCliente = await q(
@@ -139,7 +149,7 @@ export async function montarVisao(clientId: number) {
     financeiro: { ...financeiro, parteParceiroAReceber: parteParceiro },
     casos, processos, dativos, pagamentosDativo, acordos, repassesCliente, repassesParceiro: receitasParceiro,
     lancamentos: lancamentos.slice(0, 80), prazos, audiencias, movimentacoes: movimentacoes.slice(0, 40),
-    propostas, contratos, documentos, whatsapp,
+    propostas, contratos, documentos, whatsapp, avisos,
     linhaDoTempo: linhaDoTempo({
       movimentacoes, prazos, audiencias,
       pagamentos: lancamentos.filter((r: any) => r.recebido && r.pago_em).map((r: any) => ({ data: r.pago_em, texto: `Recebido: ${r.descricao} · R$ ${Number(r.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` })),

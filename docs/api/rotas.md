@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**588 rotas em 92 grupos.**
+**591 rotas em 92 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -75,6 +75,9 @@
 | GET | `/api/atendente/rascunhos` |
 | POST | `/api/atendente/rascunhos/:id/enviar` |
 | POST | `/api/atendente/rascunhos/:id/descartar` |
+| GET | `/api/atendente/sugestao/:phone` |
+| GET | `/api/atendente/automatico` |
+| PUT | `/api/atendente/automatico` |
 | GET | `/api/atendente/guia` |
 | POST | `/api/atendente/estudar-tom` |
 

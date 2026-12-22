@@ -91,8 +91,8 @@ test('webhook só chama tratarPendenciaWhatsapp para mensagens que não são nos
   const idx = webhookSrc.indexOf('await tratarPendenciaWhatsapp(phone, String(body))');
   assert.ok(idx > -1, 'chamada não encontrada');
   const antes = webhookSrc.slice(0, idx);
-  const ultimoIf = antes.lastIndexOf('if (r.affectedRows === 1 && !msg.fromMe)');
-  assert.ok(ultimoIf > -1 && ultimoIf < idx, 'a chamada deve estar dentro do bloco de mensagem nova e não-nossa');
+  const ultimoIf = antes.lastIndexOf('if (r.affectedRows === 1 && !msg.fromMe && !soHistorico)');
+  assert.ok(ultimoIf > -1 && ultimoIf < idx, 'a chamada deve estar dentro do bloco de mensagem nova, não-nossa e que não veio da recuperação de histórico');
 });
 
 test('webhook NÃO notifica "novo contato" quando a mensagem respondeu a uma pendência em aberto', () => {

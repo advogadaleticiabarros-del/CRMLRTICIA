@@ -121,6 +121,10 @@ export const uazapi = {
   setWebhook(url: string, events: string[]): Promise<void> {
     return request('POST', '/webhook', { url, events, enabled: true });
   },
+  /** GET /webhook — configuração atual (eventos assinados, ligado ou não). */
+  getWebhook(): Promise<{ enabled?: boolean; events?: string[] }[]> {
+    return request('GET', '/webhook');
+  },
   /** GET /webhook/errors — últimos 20 erros de entrega do NOSSO webhook (diagnóstico, fica só em memória do lado da Uazapi). */
   getWebhookErrors(): Promise<any[]> {
     return request('GET', '/webhook/errors');

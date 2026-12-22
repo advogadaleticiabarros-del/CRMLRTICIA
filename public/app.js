@@ -263,7 +263,7 @@ function openModal(title, bodyEl, opts) {
   $('#modal-title').textContent = title;
   $('#modal-body').innerHTML = ''; $('#modal-body').appendChild(bodyEl);
   const card = document.querySelector('#modal .modal-card');
-  if (card) card.classList.toggle('wide', !!(opts && opts.wide));
+  if (card) { card.classList.toggle('wide', !!(opts && opts.wide)); card.classList.toggle('cheia', !!(opts && opts.cheia)); }
   $('#modal').classList.remove('hidden');
   // Acessibilidade: foca o primeiro campo ao abrir
   setTimeout(() => { const f = $('#modal-body').querySelector('input, select, textarea, button'); if (f) f.focus(); }, 30);
@@ -9624,14 +9624,48 @@ function buildClientFichaHtml(f) {
     ${sec('Linha do tempo', tl)}`;
 }
 
+// Ações da ficha do cliente (public/visaoCliente.js). reabrir() volta à ficha atualizada.
+const acoesDaFicha = {
+  editar: (c, reabrir, onSave) => { closeModal(); clientForm(c.id, () => { if (onSave) onSave(); reabrir(); }); },
+  portal: (c) => { closeModal(); portalMensagensEquipe(c.id, c.name || 'Cliente'); },
+  documento: (c, reabrir) => {
+    const inp = el('<input type="file" accept="image/*,application/pdf">');
+    inp.onchange = async () => {
+      const arquivo = inp.files[0]; if (!arquivo) return;
+      const base64 = await new Promise((ok, err) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = err; r.readAsDataURL(arquivo); });
+      try {
+        await api('/api/documents', { method: 'POST', body: JSON.stringify({ client_id: c.id, name: arquivo.name, folder: 'documentos_pessoais', file_base64: base64, mime: arquivo.type }) });
+        toast('Documento enviado'); reabrir();
+      } catch (e) { toast(e.message, 'error'); }
+    };
+    inp.click();
+  },
+  imprimir: async (c) => {
+    try { const f = await api(`/api/clients/${c.id}/ficha`); printBranded(`Ficha do Cliente — ${c.name}`, `${c.tipo || ''}${c.cpf_cnpj ? ' · ' + c.cpf_cnpj : ''}`, buildClientFichaHtml(f)); }
+    catch (e) { toast(e.message, 'error'); }
+  },
+  lgpd: async (c) => {
+    try {
+      const res = await fetch(`/api/clients/${c.id}/exportar-lgpd`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+      if (!res.ok) throw new Error('Não foi possível gerar o arquivo');
+      const url = URL.createObjectURL(await res.blob()), a = el(`<a href="${url}" download="dados-${esc(c.name || 'cliente')}.json"></a>`);
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); toast('Arquivo baixado');
+    } catch (e) { toast(e.message, 'error'); }
+  },
+};
+
+/** Ficha do cliente: abre a visão completa. O papel comercial, que não vê financeiro, usa a ficha simples. */
 async function fichaCliente(id, onSave) {
+  if (typeof visaoCliente === 'function' && USER?.role !== 'comercial') return visaoCliente(id, onSave);
+  return fichaClienteSimples(id, onSave);
+}
+async function fichaClienteSimples(id, onSave) {
   const f = await api(`/api/clients/${id}/ficha`).catch(() => null);
   if (!f) { toast('Não foi possível carregar a ficha', 'error'); return; }
   const html = buildClientFichaHtml(f);
   const wrap = el(`<div>
     <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
       <button class="btn-gold btn-sm" id="fc-edit" type="button">${svgIcon('edit')}Editar cadastro</button>
-      <button class="btn-sm" id="fc-tudo" type="button" title="Dativo, parceria, processos, financeiro, acordos, movimentações, prazos e documentos">${svgIcon('search')} Tudo do cliente</button>
       <button class="btn-sm" id="fc-print" type="button">${svgIcon('printer')}Imprimir / PDF</button>
       <button class="btn-sm" id="fc-copy" type="button">Copiar</button>
       <button class="btn-sm" id="fc-export-lgpd" type="button" title="Baixa um arquivo com tudo que o escritório guarda sobre este cliente — direito de portabilidade, LGPD art. 18">${svgIcon('download')}Baixar dados (LGPD)</button>
@@ -9642,7 +9676,6 @@ async function fichaCliente(id, onSave) {
     <div id="fc-body" style="max-height:65vh;overflow:auto">${html}</div>
   </div>`);
   wrap.querySelector('#fc-edit').onclick = () => { closeModal(); clientForm(id, onSave); };
-  wrap.querySelector('#fc-tudo').onclick = () => { if (typeof visaoCliente === 'function') visaoCliente(id); };
   wrap.querySelector('#fc-portal-msgs').onclick = () => { closeModal(); portalMensagensEquipe(id, f.client?.name || f.name || 'Cliente'); };
   // Ideia 9 da auditoria do módulo Clientes (23/09/2026): upload direto na
   // ficha, sem precisar ir até a tela genérica de Documentos — reaproveita o

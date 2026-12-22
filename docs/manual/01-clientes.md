@@ -188,10 +188,15 @@ Clientes com processo ativo vêm primeiro; dentro disso, quem falta mais. "Compl
 
 **Nome escondido pelo tribunal não vira ficha (desde 21/12/2026):** "EM SEGREDO DE JUSTIÇA", "SIGILO" e "***" não são nome de pessoa (`ehNomeOculto`, `src/services/fichaUnica.ts`). Antes, o DJEN criou uma ficha "EM SEGREDO DE JUSTIÇA" com 7 processos de pessoas diferentes.
 
+## Ficha completa (desde 22/12/2026)
+
+"Ficha" abre uma janela grande com a **visão geral**: processos e casos (clique abre), últimas movimentações, conversa no WhatsApp, pagamentos, avisos enviados e próximos prazos. As abas trazem cada assunto inteiro. No topo: editar cadastro, conversar, enviar documento, portal, imprimir e baixar dados (LGPD). O papel comercial, que não vê financeiro, continua na ficha simples. Dados: `GET /api/clients/:id/visao`.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Ficha completa do cliente numa janela só, com WhatsApp, avisos e pagamentos |
 | 21/12/2026 | Claude | Aba "Fichas incompletas" (o que falta e se o tribunal completa ou é preciso pedir); "segredo de justiça"/"sigilo" não abrem ficha |
 | 18/11/2026 | Claude | Ficha com RG, sexo, mãe, pai, naturalidade e nacionalidade, preenchidos pelo tribunal (MNI) só se vazios; fichas novas cadastradas a partir das partes que a Dra. representa |
 | 23/10/2026 | Claude | Fila de e-mails da parceria mostra a data em que o e-mail chegou (coluna "Chegou em") |

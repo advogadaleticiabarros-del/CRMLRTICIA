@@ -209,3 +209,16 @@ export function processosDaBase(d: {
   }
   return out;
 }
+
+const CONTEXTO_FILA: Record<string, string> = { audiencia: 'Lembrete de audiência', cobranca: 'Cobrança', avulsa: 'Mensagem' };
+
+/** Avisos do escritório ao cliente, de todas as fontes, do mais novo para o mais antigo. */
+export function avisosEnviados(d: { fila: any[]; dosAgentes: any[]; portal: any[]; assinaturas: any[] }, limite = 20) {
+  const corta = (t: any) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+  return [
+    ...d.fila.map((x) => ({ data: x.sent_at, canal: 'WhatsApp', titulo: CONTEXTO_FILA[x.context] || 'Aviso', texto: corta(x.message), situacao: null as string | null })),
+    ...d.dosAgentes.map((x) => ({ data: x.decidido_em, canal: 'WhatsApp', titulo: x.agente === 'cobranca' ? 'Cobrança' : 'Resposta aprovada', texto: corta(x.texto), situacao: null })),
+    ...d.portal.map((x) => ({ data: x.created_at, canal: 'Portal', titulo: 'Mensagem no portal', texto: corta(x.body), situacao: x.read_at ? 'lida' : 'não lida' })),
+    ...d.assinaturas.map((x) => ({ data: x.created_at, canal: 'Assinatura', titulo: 'Documento para assinar', texto: corta(`${x.name}${x.signer_name ? ` · ${x.signer_name}` : ''}`), situacao: x.signed_at ? 'assinado' : 'aguardando' })),
+  ].filter((a) => a.data).sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime()).slice(0, limite);
+}

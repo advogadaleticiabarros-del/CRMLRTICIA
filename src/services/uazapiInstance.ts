@@ -2,6 +2,7 @@ import { db } from '../config/database';
 import { uazapi, uazapiConfigured } from './uazapiClient';
 import { EnvioSemConfirmacaoError } from './acessoClaude';
 import { emitWaUpdate } from './waSocket';
+import { garantirWebhook, motivoDaFalha, telefoneDeEnvio } from './espelhoWhatsapp';
 
 /**
  * Substitui waInstance.ts (Baileys rodando dentro do CRM) pela Uazapi
@@ -173,12 +174,9 @@ export async function startInstance(): Promise<void> {
   } finally {
     connecting = false;
   }
-  // Garante "message_status" no webhook (confirmação de leitura ✓✓) toda vez
+  // Garante "messages_update" no webhook (confirmação de leitura ✓✓) toda vez
   // que reconecta — best-effort, nunca derruba a conexão se falhar.
-  try {
-    const base = (process.env.APP_BASE_URL || 'https://crm.advogadaleticiabarros.com.br').replace(/\/+$/, '');
-    await uazapi.setWebhook(`${base}/api/public/uazapi-webhook`, ['messages', 'message_status', 'presence']);
-  } catch { /* opcional */ }
+  try { await garantirWebhook(); } catch { /* opcional */ }
 }
 
 export async function disconnectInstance(): Promise<void> {
@@ -193,12 +191,13 @@ export async function startIfSession(): Promise<void> {
   try {
     const r = await uazapi.status();
     if (r?.instance?.status === 'connected') scheduleAutoSend();
+    await garantirWebhook();
   } catch { /* Uazapi fora do ar no boot — status refletirá isso quando alguém abrir a tela */ }
 }
 
 export async function sendText(phone: string, text: string, sentBy?: string, replyToDbId?: number): Promise<boolean> {
-  const digits = String(phone).replace(/\D/g, '');
-  if (digits.length < 12) return false;
+  const digits = telefoneDeEnvio(phone);
+  if (digits.length < 12) { lastError = motivoDaFalha(null, digits); return false; }
   try {
     // Citar mensagem (reply/quote): busca o message_id real da Uazapi da
     // mensagem apontada + guarda uma "foto" do texto pra continuar exibindo
@@ -215,8 +214,8 @@ export async function sendText(phone: string, text: string, sentBy?: string, rep
     // (UNIQUE em message_id) não reconhece que é a mesma — duplicava a
     // mensagem na conversa (confirmado testando um envio real).
     await db.query(
-      `INSERT IGNORE INTO whatsapp_messages (message_id, phone, client_id, from_me, body, msg_time, sent_by, reply_to_message_id, reply_to_body, reply_to_from_me)
-       VALUES (?, ?, ?, 1, ?, NOW(), ?, ?, ?, ?)`,
+      `INSERT IGNORE INTO whatsapp_messages (message_id, phone, client_id, from_me, body, msg_time, status, sent_by, reply_to_message_id, reply_to_body, reply_to_from_me)
+       VALUES (?, ?, ?, 1, ?, NOW(), 'sent', ?, ?, ?, ?)`,
       [r?.messageid || null, digits, await findClientByPhone(digits), String(text).slice(0, 4000), sentBy || null,
        replyToDbId || null, replySnapshot?.body.slice(0, 500) || null, replySnapshot ? replySnapshot.fromMe : null]).catch(() => {});
     // Qualquer envio nosso resolve a sugestão de "só cumprimento" (ela
@@ -227,7 +226,7 @@ export async function sendText(phone: string, text: string, sentBy?: string, rep
     return true;
   } catch (e: any) {
     if (e instanceof EnvioSemConfirmacaoError) throw e; // trava do Claude: a rota precisa ver o motivo
-    lastError = e?.message || 'Falha ao enviar';
+    lastError = motivoDaFalha(e, digits);
     if (e?.status === 463) avisarRiscoBloqueioWhatsapp('sendText').catch(() => {});
     return false;
   }
@@ -235,7 +234,7 @@ export async function sendText(phone: string, text: string, sentBy?: string, rep
 
 /** Botão nativo de pagamento PIX (chave/titular clicáveis no WhatsApp), em vez de texto puro. */
 export async function sendPixButton(phone: string, pixKey: string, pixName: string, pixType: 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'EVP', sentBy?: string): Promise<boolean> {
-  const digits = String(phone).replace(/\D/g, '');
+  const digits = telefoneDeEnvio(phone);
   if (digits.length < 12) return false;
   try {
     const r = await uazapi.sendPixButton(digits, pixKey, pixName, pixType);
@@ -272,7 +271,7 @@ function tipoUazapi(mime: string, comoVoz: boolean): 'image' | 'document' | 'vid
  * comoVoz=true (gravação feita no próprio CRM) manda como mensagem de voz.
  */
 export async function sendMedia(phone: string, mediaId: number, caption: string, sentBy?: string, comoVoz = false): Promise<boolean> {
-  const digits = String(phone).replace(/\D/g, '');
+  const digits = telefoneDeEnvio(phone);
   if (digits.length < 12) return false;
   try {
     const [[m]] = await db.query('SELECT file_name, mime FROM whatsapp_media WHERE id = ?', [mediaId]) as any;
@@ -289,7 +288,7 @@ export async function sendMedia(phone: string, mediaId: number, caption: string,
     return true;
   } catch (e: any) {
     if (e instanceof EnvioSemConfirmacaoError) throw e; // trava do Claude: a rota precisa ver o motivo
-    lastError = e?.message || 'Falha ao enviar arquivo';
+    lastError = motivoDaFalha(e, digits);
     return false;
   }
 }

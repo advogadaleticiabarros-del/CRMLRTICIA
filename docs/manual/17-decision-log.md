@@ -477,10 +477,21 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 **Alternativa descartada:** biblioteca de gráficos pronta. Traria peso e outro visual; o motor próprio usa as cores do CRM e tem menos de 300 linhas.
 
+## 22/12/2026 — Atendente virtual pode responder sozinha, com chave na mão da administradora
+
+**Contexto:** em 19/10 a ordem foi "nenhuma mensagem sem consentimento". Em 21/12 a Jessica pediu uma assistente que atenda quem vem do site, blog, Google e campanhas, menos indicação, "como se fosse a Dra. de fato".
+
+**Decisão:** a exceção existe, mas nasce **desligada**; ligar na tela é o consentimento. As regras ficam em `podeResponderSozinha`, e na dúvida ela não envia. Ela usa o tom da Dra., mas se apresenta como assistente virtual.
+
+**Por quê:** uma resposta errada a um contato novo não tem volta, e passar-se pela advogada engana o cliente e expõe a inscrição na OAB (Provimento 205/2021, só dúvidas iniciais; Recomendação 001/2024, supervisão).
+
+**Alternativa descartada:** ligar direto na publicação, de madrugada, sem ninguém acompanhar as primeiras respostas.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Atendente virtual com resposta automática, desligada até a administradora ligar |
 | 22/12/2026 | Claude | Gráficos num motor só e caixa pela regra única; `mysql2` fixada em 3.25.0; visual sem enfeites |
 | 21/12/2026 | Claude | Reserva por pontos informados; cartão e Pix da casa só para conferência no extrato |
 | 21/12/2026 | Claude | Ficha errada inativada (não apagada); sugestão de cliente só pela demanda dativa |

@@ -14,6 +14,26 @@ Consulte pra entender a estrutura das telas de conversa, o que o painel de saúd
 
 Toda página do CRM (tabelas, formulários) fica limitada a 1200px de largura — bom pra leitura, ruim pra uma tela de chat de 3 colunas, que sobrava espaço perdido nas laterais em monitor largo mesmo sem estar pequena de verdade. Desde 22/09/2026, só a tela do WhatsApp usa a largura livre da janela (não precisa mais abrir a aba de tela cheia só para "ganhar espaço" — ela continua existindo pra quando quiser esconder o menu lateral também).
 
+## Espelho com o WhatsApp do celular (desde 22/12/2026)
+
+O CRM mostra o mesmo que o celular, nos dois sentidos:
+- **Conversa longa:** a tela traz as 300 mensagens **mais recentes**; "Carregar mensagens antigas" busca as anteriores no CRM e, quando acabam, no WhatsApp. Antes vinham as 300 mais antigas, e tudo o que era novo sumia nas conversas grandes.
+- **Entrega:** ✓ enviada, ✓✓ entregue, ✓✓ azul lida, **não enviada** em vermelho. O evento da Uazapi é `messages_update`; `message_status` não existe.
+- **O que se perde é recuperado:** a cada 3 minutos (e uma vez de madrugada, com mais alcance) o CRM confere as conversas com a Uazapi e grava o que faltou por publicação ou queda de conexão. Mensagem recuperada com mais de 30 minutos entra só no histórico: não aciona agente, sino nem lead novo.
+- **Falha de envio:** a mensagem fica na conversa com o motivo real e os botões "Tentar de novo" e "Editar".
+- Mensagem nova não remonta a tela: o texto sendo digitado, a busca e a rolagem ficam como estão. Texto não enviado fica guardado por conversa.
+- **Também:** aba "Sem resposta", colar imagem com Ctrl+V, arrastar arquivo, ligação perdida registrada e conversa em tela inteira no celular.
+
+Código: `src/services/espelhoWhatsapp.ts`, `processarMensagem` em `src/routes/whatsapp-webhook.ts`. Teste: `tests/espelhoWhatsapp.test.mjs`.
+
+## Assistente de atendimento (Lívia), desde 22/12/2026
+
+- **Sugestão na conversa:** a resposta que a Lívia prepara aparece acima da caixa de mensagem, com Enviar, Editar antes e Descartar. Antes ficava só no Escritório virtual, e havia 71 paradas.
+- **Atendimento automático** (botão "Assistente"): **nasce desligado e só a administradora liga**. Ligado, responde sozinha dúvida simples de contato novo que não veio por indicação. Nunca responde sozinha: cliente, indicação, conversa em que a equipe escreveu nas últimas 24 h, foto, áudio ou documento, prazo, audiência, intimação, prisão, violência, valores, reclamação ou pedido de falar com alguém. Também não envia resposta que opine sobre o caso, prometa resultado ou se passe pela Dra. Nesses casos vira sugestão, com o motivo.
+- **Identidade:** escreve no tom da Dra. e se apresenta como assistente virtual do escritório. O Provimento 205/2021 da OAB aceita chatbot para dúvidas iniciais; a Recomendação 001/2024 exige supervisão.
+
+Código: `src/services/atendimentoAutomatico.ts` (regras) e `tentarSozinha` em `atendenteServico.ts` (único lugar que envia). Teste: `tests/atendimentoAutomatico.test.mjs`.
+
 ## Duas visões da mesma conversa
 
 - **Lista (3 painéis)** — visão padrão. Painel 1: lista de conversas com abas (Todas / Não lidas / Em atendimento / Finalizadas), busca por nome/telefone/assunto, filtro por responsável e por etiqueta. Painel 2: a conversa aberta (histórico, anexos, áudio, respostas prontas). Painel 3: ficha do contato — identificação, processo vinculado, financeiro, etiquetas editáveis, notas internas da equipe, botões de "Abrir cadastro"/"Criar tarefa"/"Vincular processo".
@@ -317,6 +337,7 @@ Código: regras em `negociador.ts`, banco e envio em `negociadorServico.ts`. A c
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Espelho completo com o celular, falha de envio visível, sugestão da Lívia na conversa e atendimento automático (desligado) |
 | 26/11/2026 | Claude | Conversa de quem já é cliente: Vínculos no CRM mostra as propostas (nº e status); Enviar proposta e selo de leitura liberados; proposta achada também pela ficha do cliente |
 | 23/11/2026 | Claude | Mídia com legenda que falha ao baixar guarda a marca "falhou ao baixar" junto da legenda e é recuperada pela varredura (antes ficava perdida); na recuperação, a legenda volta |
 | 21/10/2026 | Claude | Assistente responde consulta de lei ("art 482 clt") com o texto oficial, sem IA |

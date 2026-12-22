@@ -730,6 +730,16 @@ export function startCronJobs() {
   // ── a cada 10 min: recupera sozinho mídia do WhatsApp que falhou ao baixar
   // (últimas 48h). Erro persistente reportado em 25/09/2026 — falha da Uazapi
   // costuma ser passageira, então tentar de novo depois resolve sem ninguém.
+  // Espelho do WhatsApp (22/12/2026): a cada 3 min confere as conversas recentes com a
+  // Uazapi e grava o que se perdeu (publicação, queda de conexão) e o ✓✓. De madrugada,
+  // uma conferência larga. Só lê e grava: nunca envia nada.
+  cron.schedule('*/3 * * * *', () => {
+    runJob('whatsapp:espelhar', async () => (await import('../services/espelhoWhatsapp')).espelharRecentes(15, 40), { silencioso: true });
+  });
+  cron.schedule('20 4 * * *', () => {
+    runJob('whatsapp:espelhar-tudo', async () => (await import('../services/espelhoWhatsapp')).espelharRecentes(150, 200), { silencioso: true });
+  });
+
   cron.schedule('*/10 * * * *', () => {
     runJob('whatsapp:midias-falhadas', async () => {
       const { reprocessarMidiasFalhadas } = await import('../routes/whatsapp-webhook');

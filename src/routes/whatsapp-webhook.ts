@@ -10,6 +10,7 @@ import {
   msgPropostaMaisTempoJaUsada, concederExtensaoPrazo, dispararRecusaProposta,
 } from '../services/propostaFollowupService';
 import { logActivity } from '../services/JourneyService';
+import { aplicarStatus, lerAtualizacao, sqlStatusAvanca, statusEntrega } from '../services/espelhoWhatsapp';
 import { corpoComFalhaDeMidia, corpoMidiaRecuperada } from '../services/corpoMidiaWhatsapp';
 import {
   findOpenPendingReply, interpretarResposta, resolvePendingReply, PendingReply,
@@ -449,18 +450,45 @@ router.post('/uazapi-webhook', async (req: Request, res: Response) => {
     // `!==` normal vaza por timing quantos caracteres do token bateram.
     if (!compararSeguro(String(payload.token || ''), process.env.UAZAPI_TOKEN || '')) return;
     if (payload.EventType === 'presence') { handlePresence(payload); return; }
+    // Entregue, lida ou falhou (22/12/2026): o nome certo do evento é messages_update.
+    if (payload.EventType === 'messages_update') {
+      const a = lerAtualizacao(payload);
+      if (a) await aplicarStatus(a.ids, a.status);
+      return;
+    }
     if (payload.EventType !== 'messages') return;
+    await processarMensagem(payload.message || {}, payload.chat || {});
+  } catch (e: any) {
+    // Best-effort: nunca derruba o webhook — mas logar é essencial, senão um
+    // erro aqui desaparece sem deixar rastro (foi assim que a mídia ficou
+    // quebrada sem ninguém perceber por semanas — ver normalizeMediaType).
+    console.error('[whatsapp-webhook] erro não tratado processando evento:', e?.message || e);
+    await avisarErroWebhook(e?.message || String(e)).catch(() => {});
+  }
+});
 
-    const msg = payload.message || {};
-    const chat = payload.chat || {};
-    if (!msg.messageid && !msg.id) return;
-    if (msg.isGroup || chat.wa_isGroup) return; // ignora grupos
+/** Ligação não vira mensagem de texto: registra o que houve na conversa. */
+function textoDaLigacao(msg: any): string {
+  const perdida = /missed|reject|terminat/i.test(String(msg.status || ''));
+  return msg.fromMe ? 'Ligação feita pelo WhatsApp' : perdida ? 'Ligação perdida no WhatsApp' : 'Ligação recebida no WhatsApp';
+}
 
-    const phone = String(chat.phone || msg.sender || msg.chatid || '').replace(/\D/g, '');
-    if (!phone) return;
+/**
+ * Grava uma mensagem na conversa. Vem do webhook ou do espelho (espelhoWhatsapp), que
+ * traz o que se perdeu. Recuperada há mais de 30 minutos só entra no histórico: não
+ * aciona agente, aviso, não lida nem lead novo. Devolve true quando é mensagem nova.
+ */
+export async function processarMensagem(msg: any, chat: any, opts: { recuperada?: boolean } = {}): Promise<boolean> {
+    if (!msg.messageid && !msg.id) return false;
+    if (msg.isGroup || chat.wa_isGroup) return false; // ignora grupos
+    const idadeMs = Date.now() - (Number(msg.messageTimestamp) || Date.now());
+    const soHistorico = !!opts.recuperada && idadeMs > 30 * 60_000;
+
+    const phone = String(chat.phone || (msg.fromMe ? msg.chatid : msg.sender_pn || msg.sender || msg.chatid) || '').replace(/@.*$/, '').replace(/\D/g, '');
+    if (!phone) return false;
     const clientId = await findClientByPhone(phone);
     const msgId = msg.messageid || msg.id || null;
-    const statusBruto = msg.status ? String(msg.status) : null;
+    const statusBruto = msg.fromMe ? statusEntrega(msg.status) : null;
 
     let mediaId: number | null = null;
     let body = msg.text || (typeof msg.content === 'string' ? msg.content : '') || '';
@@ -469,6 +497,7 @@ router.post('/uazapi-webhook', async (req: Request, res: Response) => {
     // ("conversation") — por isso só entra no fluxo de mídia quando o valor
     // normalizado bate com um tipo conhecido em ROTULOS, não só "existe".
     const mediaTypeNorm = normalizeMediaType(msg.messageType);
+    if (!body && mediaTypeNorm === 'call') body = textoDaLigacao(msg);
     // Mídia mandada por NÓS pelo celular (fora do CRM) também precisa entrar na
     // conversa — antes só entrava a do cliente (28/09/2026). Se a mensagem já
     // foi gravada pelo próprio envio do CRM (mesmo message_id), não baixa de novo.
@@ -500,10 +529,9 @@ router.post('/uazapi-webhook', async (req: Request, res: Response) => {
       // Evento de só-status (confirmação de entrega/leitura) de uma mensagem
       // que já existe — sem conteúdo novo pra inserir, só atualiza o ✓✓.
       if (statusBruto && msgId) {
-        await db.query('UPDATE whatsapp_messages SET status = ? WHERE message_id = ?', [statusBruto, msgId]).catch(() => {});
-        emitWaUpdate(phone);
+        await aplicarStatus([String(msgId)], statusBruto).catch(() => {});
       }
-      return;
+      return false;
     }
 
     // A Uazapi manda messageTimestamp em milissegundos — FROM_UNIXTIME espera
@@ -516,7 +544,7 @@ router.post('/uazapi-webhook', async (req: Request, res: Response) => {
     const [r] = await db.query(
       `INSERT INTO whatsapp_messages (message_id, phone, client_id, from_me, body, msg_time, media_id, status)
        VALUES (?, ?, ?, ?, ?, FROM_UNIXTIME(?), ?, ?)
-       ON DUPLICATE KEY UPDATE status = VALUES(status)`,
+       ON DUPLICATE KEY UPDATE ${sqlStatusAvanca('VALUES(status)')}`,
       [msgId, phone, clientId, msg.fromMe ? 1 : 0, String(body).slice(0, 4000),
        tsSeconds, mediaId, statusBruto]) as any;
     if (r.affectedRows > 0) emitWaUpdate(phone);
@@ -535,14 +563,14 @@ router.post('/uazapi-webhook', async (req: Request, res: Response) => {
     // Dr. Otávio (copiloto comercial): mensagem nova nos dois sentidos (inclusive
     // a que a Dra. digita no celular) → qualifica em % e, se a conversa chegou
     // na proposta, sugere à Dra. Espera 2 min para juntar a conversa.
-    if (r.affectedRows === 1) {
+    if (r.affectedRows === 1 && !soHistorico) {
       import('../services/copilotoServico').then((m) => m.agendarCopiloto(phone))
         .catch((e) => console.error('[whatsapp-webhook] copiloto:', e?.message || e));
     }
 
     // affectedRows: 1 = inserção nova; 2 = atualizou uma existente (ON DUPLICATE);
     // 0 = update sem mudança nenhuma. Só trata como mensagem NOVA no caso 1.
-    if (r.affectedRows === 1 && !msg.fromMe) {
+    if (r.affectedRows === 1 && !msg.fromMe && !soHistorico) {
       // Assistente pessoal do CRM (08/10/2026): mensagem da Dra. Letícia/Jessica
       // é um pedido ao CRM (lançar conta, consultar processo/agenda…) e não segue
       // o fluxo de cliente/lead. Foto/PDF de cliente → confere se é comprovante.
@@ -551,7 +579,7 @@ router.post('/uazapi-webhook', async (req: Request, res: Response) => {
       const doAssistente = await assistenteNoWebhook({ phone, texto: textoPuro, mediaId, clientId }).catch((e) => {
         console.error('[whatsapp-webhook] assistente falhou:', e?.message || e); return false;
       });
-      if (doAssistente) return;
+      if (doAssistente) return true;
 
       // Resposta a uma pergunta de botão em aberto (ex.: newsletter na recusa
       // de proposta) tem prioridade: se houver pendência para este telefone,
@@ -591,14 +619,8 @@ router.post('/uazapi-webhook', async (req: Request, res: Response) => {
           .catch((e) => console.error('[whatsapp-webhook] atendente:', e?.message || e));
       }
     }
-  } catch (e: any) {
-    // Best-effort: nunca derruba o webhook — mas logar é essencial, senão um
-    // erro aqui desaparece sem deixar rastro (foi assim que a mídia ficou
-    // quebrada sem ninguém perceber por semanas — ver normalizeMediaType).
-    console.error('[whatsapp-webhook] erro não tratado processando evento:', e?.message || e);
-    await avisarErroWebhook(e?.message || String(e)).catch(() => {});
-  }
-});
+    return r.affectedRows === 1;
+}
 
 /**
  * Cliente escreveu que recebeu intimação/citação → tarefa urgente + sino.

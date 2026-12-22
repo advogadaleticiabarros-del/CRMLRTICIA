@@ -484,8 +484,8 @@ Object.assign(ROUTES, {
       // Barra de busca/filtros — colapsável (mesmo pedido acima, "maior ou
       // menor"). Persiste entre sessões (localStorage), não só na aba atual.
       let toolbarColapsada = false;
-      try { toolbarColapsada = localStorage.getItem('wa_toolbar_colapsada') === '1'; } catch { /* opcional */ }
-      let qtdMsgs = 0;          // p/ detectar novidade no polling
+      try { const g = localStorage.getItem('wa_toolbar_colapsada'); toolbarColapsada = g === null ? window.innerWidth < 760 : g === '1'; } catch { /* opcional */ }
+      let assinaturaMsgs = '';  // p/ detectar novidade no polling (mensagem nova, ✓✓, mídia baixada)
       let listaHtmlAtual = '';  // p/ pular re-render quando nada mudou (evita piscar/pesar)
       let ultimaInteracaoLista = 0; // p/ não deixar o polling reordenar a lista embaixo do dedo logo após um clique
 
@@ -502,6 +502,7 @@ Object.assign(ROUTES, {
             <input id="waq" placeholder="Buscar por nome, telefone ou assunto…" autocomplete="off" style="min-width:220px;flex:1 1 220px">
             <select id="waf-status" title="Filtrar por status">
               <option value="todas">Status: Todas</option>
+              <option value="semresposta">Sem resposta</option>
               <option value="naolidas">Não lidas</option>
               <option value="atendimento">Em atendimento</option>
               <option value="finalizadas">Finalizadas</option>
@@ -516,6 +517,7 @@ Object.assign(ROUTES, {
           <span class="spacer"></span>
           <small id="wa-toolbar-label" style="color:var(--text-muted);display:${toolbarColapsada ? 'inline' : 'none'}">Busca e filtros minimizados</small>
           <span class="wa-toolbar-fields" id="wa-toolbar-fields-2" style="${toolbarColapsada ? 'display:none' : 'display:contents'}">
+            <button type="button" class="btn-sm" id="wa-auto-btn" title="Atendimento automático da assistente">${svgIcon('ia', 'ic-xs')}<span id="wa-auto-txt">Assistente</span></button>
             <button type="button" class="btn-icon btn-icon-sm" id="wa-agenda-btn" title="Agenda telefônica">${svgIcon('users', 'ic-xs')}</button>
             <button type="button" class="btn-icon btn-icon-sm" id="wa-auditoria-btn" title="Auditoria de mensagens apagadas">${svgIcon('info', 'ic-xs')}</button>
           </span>
@@ -577,6 +579,7 @@ Object.assign(ROUTES, {
         const arquivada = !!Number(c.archived);
         if (ab === 'naolidas') return Number(c.unread) > 0;
         if (ab === 'atendimento') return !arquivada;
+        if (ab === 'semresposta') return !arquivada && !Number(c.last_from_me);
         if (ab === 'finalizadas') return arquivada;
         return true; // 'todas'
       };
@@ -626,12 +629,13 @@ Object.assign(ROUTES, {
       };
       const renderAbas = () => {
         const box = $('#wap-tabs'); if (!box) return;
-        const cont = { todas: chats.length, naolidas: 0, atendimento: 0, finalizadas: 0 };
+        const cont = { todas: chats.length, naolidas: 0, semresposta: 0, atendimento: 0, finalizadas: 0 };
         chats.forEach((c) => {
           if (Number(c.unread) > 0) cont.naolidas++;
+          if (correspondeAba(c, 'semresposta')) cont.semresposta++;
           if (Number(c.archived)) cont.finalizadas++; else cont.atendimento++;
         });
-        const ABAS = [['todas', 'Todas'], ['naolidas', 'Não lidas'], ['atendimento', 'Em atendimento'], ['finalizadas', 'Finalizadas']];
+        const ABAS = [['semresposta', 'Sem resposta'], ['naolidas', 'Não lidas'], ['todas', 'Todas'], ['atendimento', 'Em atendimento'], ['finalizadas', 'Finalizadas']];
         box.innerHTML = ABAS.map(([v, t]) => `<button type="button" class="wa-pasta-tab ${aba === v ? 'active' : ''}" data-pasta="${v}">${t}<span class="wa-pasta-count">${cont[v]}</span></button>`).join('');
         box.querySelectorAll('[data-pasta]').forEach((b) => b.onclick = () => mudarAba(b.dataset.pasta));
         const selStatus = $('#waf-status'); if (selStatus) selStatus.value = aba;
@@ -709,11 +713,12 @@ Object.assign(ROUTES, {
       // (varia de caixa/nome, por isso é por trecho, não igualdade exata) pro
       // ícone de sempre: ✓ enviado, ✓✓ entregue, ✓✓ azul lido.
       const statusIcone = (raw) => {
-        if (!raw) return '<span class="wa-check" title="Enviado">✓</span>';
-        const s = String(raw).toLowerCase();
-        if (s.includes('read') || s.includes('played')) return '<span class="wa-check lido" title="Lido">✓✓</span>';
-        if (s.includes('deliver') || s.includes('ack')) return '<span class="wa-check" title="Entregue">✓✓</span>';
-        return '<span class="wa-check" title="Enviado">✓</span>';
+        const s = String(raw || '').toLowerCase();
+        if (s.includes('fail') || s.includes('error')) return '<span class="wa-check falhou" title="O WhatsApp não entregou esta mensagem">não enviada</span>';
+        if (s.includes('read') || s.includes('played')) return '<span class="wa-check lido" title="Lida">✓✓</span>';
+        if (s.includes('deliver')) return '<span class="wa-check" title="Entregue">✓✓</span>';
+        if (s.includes('queue')) return '<span class="wa-check" title="Na fila do WhatsApp">…</span>';
+        return '<span class="wa-check" title="Enviada">✓</span>';
       };
 
       // Marcadores de formatação do WhatsApp (*negrito*, _itálico_, ~tachado~,
@@ -816,7 +821,7 @@ Object.assign(ROUTES, {
             ${cx.client?.email ? linha('E-mail', esc(cx.client.email)) : ''}
             ${cx.client?.cpf_cnpj ? linha('CPF/CNPJ', esc(cx.client.cpf_cnpj)) : ''}
             ${linha('Tipo de contato', tipoContato)}
-            ${areaJuridica ? linha('Área jurídica', esc(areaJuridica)) : ''}
+            ${areaJuridica ? linha('Área jurídica', esc(rotulo(areaJuridica))) : ''}
             ${cChat.assigned_user_name ? linha('Responsável', esc(cChat.assigned_user_name)) : ''}
             ${!cx.client && cx.lead?.source ? linha('Origem do lead', esc(cx.lead.source)) : ''}
             ${linha('Status do atendimento', statusAtendimento)}
@@ -836,7 +841,7 @@ Object.assign(ROUTES, {
             ? (diasAud <= 0 ? 'hoje' : diasAud === 1 ? 'amanhã' : `em ${diasAud} dias`) + ` · ${fmtDateTime(cx.audiencia.start_datetime)}`
             : 'nenhuma marcada';
           html += bloco('Processo', casoPrincipal
-            ? linha('Nº', esc(casoPrincipal.case_number || '—')) + linha('Etapa', esc(STG[casoPrincipal.production_stage] || casoPrincipal.production_stage || casoPrincipal.status || '—')) + linha('Audiência', audTexto, audAlerta)
+            ? linha('Nº', esc(casoPrincipal.case_number || '—')) + linha('Etapa', esc(STG[casoPrincipal.production_stage] || rotulo(casoPrincipal.production_stage || casoPrincipal.status))) + linha('Audiência', audTexto, audAlerta)
               + ((cx.cases || []).length > 1 ? `<label style="display:block;margin-top:8px;font-size:12px;color:var(--text-muted)">Esta conversa é sobre
                   <select id="wa-ctx-caso" style="width:100%;margin-top:4px;font-size:12.5px">
                     <option value="">— não definido (${cx.cases.length} processos) —</option>
@@ -1241,15 +1246,23 @@ Object.assign(ROUTES, {
         };
       };
 
+      // Texto começado e não enviado fica guardado por conversa (antes sumia ao trocar).
+      const textosGuardados = {};
+      let pintarMensagens = null; // repinta só as mensagens da conversa aberta
+      const assinatura = (l) => `${l.length}|${l.map((m) => `${m.id}${m.status || ''}${m.media_id || ''}${String(m.body || '').length}`).join()}`;
       const abrirChat = async (c, manterInput) => {
+        const caixa = $('#wa-reply [name=text]');
+        if (ativo && caixa) textosGuardados[ativo.phone] = caixa.value;
         ativo = { phone: c.phone, name: c.client_name || c.push_name || '+' + c.phone, client_id: c.client_id, labels: parseLabels(c.labels), blocked: !!Number(c.blocked), muted_until: c.muted_until };
         $('#wa-shell').classList.add('chat-open');
         $('#wa-shell').classList.toggle('foco-conversa', focoConversa);
-        const msgs = await api('/api/whatsapp-instance/chats/' + c.phone).catch(() => []);
-        qtdMsgs = msgs.length;
+        const pedida = c.phone;
+        let msgs = await api('/api/whatsapp-instance/chats/' + c.phone).catch((e) => { toast(e.message, 'error'); return []; });
+        if (!ativo || ativo.phone !== pedida) return; // já abriu outra conversa
+        assinaturaMsgs = assinatura(msgs);
         api(`/api/whatsapp-instance/chats/${c.phone}/read`, { method: 'POST', body: '{}' }).catch(() => {});
         c.unread = 0;
-        const textoAtual = manterInput || '';
+        const textoAtual = manterInput || textosGuardados[c.phone] || '';
         let respondendoA = null; // { id, texto } — mensagem sendo citada na próxima resposta
         $('#wap').innerHTML = `
           <div class="wa-head">
@@ -1276,13 +1289,15 @@ Object.assign(ROUTES, {
             <button type="button" class="btn-icon btn-icon-sm" id="wa-busca-chat-fechar" title="Fechar busca">${svgIcon('x', 'ic-xs')}</button>
           </div>
           <div class="wa-msgs" id="wam">
-            <div style="text-align:center;padding:4px 0 10px">
-              <button type="button" class="btn-sm" id="wa-carregar-antigas">Carregar mensagens antigas</button>
+            <div id="wam-topo">
+              <div style="text-align:center;padding:4px 0 10px"><button type="button" class="btn-sm" id="wa-carregar-antigas">Carregar mensagens antigas</button></div>
+              ${cartaoInlinePendencia(c)}
+              ${cartaoInlineSaudacao(c)}
             </div>
-            ${cartaoInlinePendencia(c)}
-            ${cartaoInlineSaudacao(c)}
-            ${renderMsgs(msgs)}
+            <div id="wam-lista" class="wa-lista-msgs">${renderMsgs(msgs)}</div>
           </div>
+          <button type="button" class="wa-ir-fim" id="wa-ir-fim" hidden>Mensagens novas ${svgIcon('chevronDown', 'ic-xs')}</button>
+          <div id="wa-sugestao"></div>
           <div class="wa-reply-banner" id="wa-reply-banner" style="display:none">
             <div class="wa-quote" id="wa-reply-banner-txt"></div>
             <button type="button" class="btn-icon btn-icon-sm" id="wa-reply-cancel" title="Cancelar resposta">${svgIcon('x', 'ic-xs')}</button>
@@ -1297,9 +1312,34 @@ Object.assign(ROUTES, {
           </form>`;
         const box = $('#wam'); box.scrollTop = box.scrollHeight;
         if (window.innerWidth < 760) { const bk = $('#wa-back'); bk.style.display = ''; bk.onclick = () => { ativo = null; $('#wa-shell').classList.remove('chat-open'); renderLista(); }; }
+        const noFim = () => box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+        const irFim = $('#wa-ir-fim');
+        irFim.onclick = () => { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); irFim.hidden = true; };
+        box.addEventListener('scroll', () => { if (noFim()) irFim.hidden = true; }, { passive: true });
+        const religar = () => { ligarTranscricao(); ligarReprocessarMidia(); ligarAcoesMsg(); ligarLightbox(); };
+        // Só as mensagens mudam: a caixa de texto, a busca e a rolagem ficam como estão.
+        pintarMensagens = (novas) => {
+          if (buscaChatTermo) { msgs = novas; return; } // no meio de uma busca, não mexe
+          const estava = noFim(), ultima = msgs.length ? msgs[msgs.length - 1].id : 0;
+          const antigas = msgs.filter((m) => novas.length && !novas.some((n) => n.id === m.id) && new Date(m.msg_time) <= new Date(novas[0].msg_time));
+          msgs = [...antigas, ...novas];
+          $('#wam-lista').innerHTML = renderMsgs(msgs); religar();
+          if (estava) box.scrollTop = box.scrollHeight;
+          else if (msgs.length && msgs[msgs.length - 1].id !== ultima) irFim.hidden = false;
+        };
         const btnAntigas = $('#wa-carregar-antigas');
         if (btnAntigas) btnAntigas.onclick = async () => {
-          btnAntigas.disabled = true; btnAntigas.textContent = 'Pedindo ao WhatsApp…';
+          btnAntigas.disabled = true; btnAntigas.textContent = 'Carregando…';
+          // Primeiro o que o CRM já tem guardado; só depois pede ao WhatsApp.
+          const primeira = msgs.find((m) => m.id);
+          const antes = primeira ? await api(`/api/whatsapp-instance/chats/${c.phone}?antes=${primeira.id}`).catch(() => []) : [];
+          if (antes.length) {
+            const alt = box.scrollHeight;
+            msgs = [...antes, ...msgs]; $('#wam-lista').innerHTML = renderMsgs(msgs); religar();
+            box.scrollTop += box.scrollHeight - alt;
+            btnAntigas.disabled = false; btnAntigas.textContent = 'Carregar mensagens antigas'; return;
+          }
+          btnAntigas.textContent = 'Pedindo ao WhatsApp…';
           try {
             await api(`/api/whatsapp-instance/chats/${c.phone}/historico`, { method: 'POST', body: JSON.stringify({ count: 50 }) });
             toast('Pedido enviado — as mensagens antigas chegam aos poucos');
@@ -1315,7 +1355,7 @@ Object.assign(ROUTES, {
             b.disabled = true; b.textContent = 'Transcrevendo…';
             try {
               await api(`/api/whatsapp-instance/media/${b.dataset.transcrever}/transcricao`, { method: 'POST', body: '{}' });
-              toast('Áudio transcrito ✓'); await atualizar(true);
+              toast('Áudio transcrito'); await atualizar(true);
             } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Transcrever áudio'; }
           });
         };
@@ -1408,7 +1448,7 @@ Object.assign(ROUTES, {
         const redesenharBusca = () => {
           const total = contarOcorrencias(buscaChatTermo);
           if (buscaChatIdx >= total) buscaChatIdx = Math.max(0, total - 1);
-          $('#wam').innerHTML = renderMsgs(msgs, buscaChatTermo, buscaChatTermo ? buscaChatIdx : -1);
+          $('#wam-lista').innerHTML = renderMsgs(msgs, buscaChatTermo, buscaChatTermo ? buscaChatIdx : -1);
           $('#wa-busca-chat-cont').textContent = total ? `${buscaChatIdx + 1}/${total}` : '0/0';
           ligarTranscricao(); ligarReprocessarMidia(); ligarAcoesMsg(); ligarLightbox();
           if (buscaChatTermo && total) {
@@ -1421,7 +1461,7 @@ Object.assign(ROUTES, {
           const abrindo = bar.style.display === 'none';
           bar.style.display = abrindo ? 'flex' : 'none';
           if (abrindo) { $('#wa-busca-chat-input').focus(); }
-          else { buscaChatTermo = ''; buscaChatIdx = 0; $('#wam').innerHTML = renderMsgs(msgs); ligarTranscricao(); ligarReprocessarMidia(); ligarAcoesMsg(); ligarLightbox(); }
+          else { buscaChatTermo = ''; buscaChatIdx = 0; $('#wam-lista').innerHTML = renderMsgs(msgs); ligarTranscricao(); ligarReprocessarMidia(); ligarAcoesMsg(); ligarLightbox(); }
         };
         $('#wa-busca-chat-fechar').onclick = () => { $('#wa-buscar-chat').click(); };
         $('#wa-busca-chat-input').oninput = (e) => { buscaChatTermo = e.target.value.trim(); buscaChatIdx = 0; redesenharBusca(); };
@@ -1609,7 +1649,7 @@ Object.assign(ROUTES, {
               <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">` : ''}
             <strong style="font-size:13px;color:var(--navy)">Ou enviar um arquivo do computador</strong>
             <form id="wa-anexo-form" class="form-grid" style="margin-top:8px">
-              <input type="file" name="arquivo" accept="image/*,application/pdf,.doc,.docx">
+              <input type="file" name="arquivo" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip">
               ${field('Legenda (opcional)', 'text')}
               <button type="submit" class="btn-primary">Enviar</button>
             </form>
@@ -1696,14 +1736,14 @@ Object.assign(ROUTES, {
               ? String(modelo.text || '').replace(/\{\{nome\}\}/g, primeiroNome || 'cliente')
               : 'Olá! Tudo bem? Recebi sua mensagem e será um prazer entender melhor o seu caso. Me conte, por favor, o que aconteceu.';
             await api(`/api/whatsapp-instance/chats/${ativo.phone}/send`, { method: 'POST', body: JSON.stringify({ text: texto }) });
-            toast('Saudação enviada'); await atualizar(true);
+            toast('Saudação enviada'); saudacaoEnviarBtn.closest('.wa-inline-card').remove(); c.greeting_only = 0; await atualizar(true);
           } catch (e) { toast(e.message, 'error'); saudacaoEnviarBtn.disabled = false; saudacaoEnviarBtn.textContent = 'Enviar saudação'; }
         };
         const saudacaoDispensarBtn = $('#wa-inline-saudacao-dispensar');
         if (saudacaoDispensarBtn) saudacaoDispensarBtn.onclick = async () => {
           try { await api(`/api/whatsapp-instance/chats/${ativo.phone}/dispensar-saudacao`, { method: 'POST', body: '{}' }); }
           catch { /* best-effort — some da tela mesmo se a chamada falhar */ }
-          await atualizar(true);
+          saudacaoDispensarBtn.closest('.wa-inline-card').remove(); c.greeting_only = 0;
         };
         if (window.innerWidth >= 1100) {
           $('#wa-shell').classList.toggle('ctx-open', ctxAberta);
@@ -1797,13 +1837,71 @@ Object.assign(ROUTES, {
           ev.preventDefault();
           const inp = $('#wa-reply [name=text]');
           const texto = inp.value.trim(); if (!texto) return;
-          inp.value = ''; ajustarAlturaTexto();
+          inp.value = ''; delete textosGuardados[ativo.phone]; ajustarAlturaTexto();
           const replyTo = respondendoA?.id; limparResposta();
-          try {
-            await api(`/api/whatsapp-instance/chats/${ativo.phone}/send`, { method: 'POST', body: JSON.stringify({ text: texto, ...(replyTo ? { reply_to: replyTo } : {}) }) });
-            await atualizar(true);
-          } catch (e) { toast(e.message, 'error'); inp.value = texto; ajustarAlturaTexto(); }
+          const alvo = ativo.phone, idSugestao = sugestaoEmUso; sugestaoEmUso = null;
+          // Aparece na hora como "enviando"; se falhar, fica marcada com o motivo e "Tentar de novo".
+          const bolha = el(`<div class="wa-bub out wa-enviando"><span class="wa-corpo">${esc(texto)}</span><span class="wa-time">enviando…</span></div>`);
+          $('#wam-lista').querySelector('.wa-empty')?.remove();
+          $('#wam-lista').append(bolha); box.scrollTop = box.scrollHeight;
+          const mandar = async () => {
+            bolha.className = 'wa-bub out wa-enviando'; bolha.querySelector('.wa-time').textContent = 'enviando…';
+            try {
+              if (idSugestao) await api(`/api/atendente/rascunhos/${idSugestao}/enviar`, { method: 'POST', body: JSON.stringify({ texto }) });
+              else await api(`/api/whatsapp-instance/chats/${alvo}/send`, { method: 'POST', body: JSON.stringify({ text: texto, ...(replyTo ? { reply_to: replyTo } : {}) }) });
+              bolha.remove();
+              await atualizar(true); if (idSugestao) mostrarSugestao();
+            } catch (e) {
+              bolha.className = 'wa-bub out wa-falhou';
+              bolha.querySelector('.wa-time').innerHTML = `<b>Não enviada.</b> ${esc(e.message)} <button type="button" class="wa-link">Tentar de novo</button> <button type="button" class="wa-link">Editar</button>`;
+              const [de, ed] = bolha.querySelectorAll('.wa-link');
+              de.onclick = mandar;
+              ed.onclick = () => { bolha.remove(); inp.value = texto; ajustarAlturaTexto(); inp.focus(); };
+              if (ativo?.phone !== alvo) toast(`A mensagem para ${alvo} não saiu: ${e.message}`, 'error');
+            }
+          };
+          await mandar();
         };
+        // Sugestão da assistente, junto da caixa de mensagem: usar, enviar ou descartar aqui.
+        let sugestaoEmUso = null;
+        const mostrarSugestao = async () => {
+          const alvo = ativo?.phone, lugar = $('#wa-sugestao'); if (!alvo || !lugar) return;
+          const sg = await api(`/api/atendente/sugestao/${alvo}`).catch(() => null);
+          if (ativo?.phone !== alvo || !$('#wa-sugestao')) return;
+          if (!sg) { lugar.innerHTML = ''; return; }
+          lugar.innerHTML = `<div class="wa-sug${Number(sg.urgente) ? ' urgente' : ''}">
+            <div class="wa-sug-topo"><strong>${esc(sg.quem)} sugere${Number(sg.urgente) ? ' (urgente)' : ''}</strong>${sg.alertas.map((a) => `<span class="wa-sug-aviso">${esc(a)}</span>`).join('')}</div>
+            <p>${esc(sg.resposta)}</p>
+            <div class="wa-sug-botoes"><button type="button" class="btn-gold btn-sm" data-s="enviar">Enviar</button><button type="button" class="btn-sm" data-s="editar">Editar antes</button><button type="button" class="btn-sm" data-s="descartar">Descartar</button></div></div>`;
+          if (box.scrollHeight - box.scrollTop - box.clientHeight < 260) box.scrollTop = box.scrollHeight; // a sugestão não cobre a última mensagem
+          lugar.querySelector('[data-s=enviar]').onclick = async (ev) => {
+            ev.target.disabled = true; ev.target.textContent = 'Enviando…';
+            try { await api(`/api/atendente/rascunhos/${sg.id}/enviar`, { method: 'POST', body: JSON.stringify({ texto: sg.resposta }) }); lugar.innerHTML = ''; await atualizar(true); }
+            catch (e) { toast(e.message, 'error'); ev.target.disabled = false; ev.target.textContent = 'Enviar'; }
+          };
+          lugar.querySelector('[data-s=editar]').onclick = () => { taTexto.value = sg.resposta; sugestaoEmUso = sg.id; lugar.innerHTML = ''; ajustarAlturaTexto(); taTexto.focus(); };
+          lugar.querySelector('[data-s=descartar]').onclick = async () => {
+            const motivo = await uiPrompt('Por que não serve? (opcional; a assistente aprende com isso)');
+            if (motivo === null) return;
+            await api(`/api/atendente/rascunhos/${sg.id}/descartar`, { method: 'POST', body: JSON.stringify({ motivo }) }).catch((e) => toast(e.message, 'error'));
+            lugar.innerHTML = '';
+          };
+        };
+        mostrarSugestao();
+        // Colar (Ctrl+V) ou arrastar arquivo para a conversa.
+        const mandarArquivo = async (arquivo) => {
+          if (arquivo.size > 15 * 1024 * 1024) { toast('Arquivo maior que 15 MB', 'error'); return; }
+          if (!(await uiConfirm(`Enviar "${arquivo.name || 'imagem copiada'}" para ${ativo.name}?`))) return;
+          const b64 = await new Promise((ok, err) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = err; f.readAsDataURL(arquivo); });
+          try {
+            await api(`/api/whatsapp-instance/chats/${ativo.phone}/send-media`, { method: 'POST', body: JSON.stringify({ file_base64: b64, file_name: arquivo.name || 'imagem.png', mime: arquivo.type, text: taTexto.value.trim() }) });
+            taTexto.value = ''; ajustarAlturaTexto(); toast('Arquivo enviado'); await atualizar(true);
+          } catch (e) { toast(e.message, 'error'); }
+        };
+        taTexto.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); mandarArquivo(f); } });
+        box.ondragover = (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); box.classList.add('soltar'); } };
+        box.ondragleave = () => box.classList.remove('soltar');
+        box.ondrop = (e) => { e.preventDefault(); box.classList.remove('soltar'); const f = e.dataTransfer.files[0]; if (f) mandarArquivo(f); };
         const acaoLabel = () => {
           const existentes = todasEtiquetas();
           const form = el(`<form class="form-grid">
@@ -1821,7 +1919,7 @@ Object.assign(ROUTES, {
             if (nova) marcadas.push(nova);
             try {
               await api(`/api/whatsapp-instance/chats/${ativo.phone}/labels`, { method: 'POST', body: JSON.stringify({ labels: marcadas }) });
-              closeModal(); toast('Etiquetas salvas'); await atualizar(true);
+              closeModal(); toast('Etiquetas salvas'); await atualizar(true); if ($('#wah-tags')) $('#wah-tags').innerHTML = ativo.labels.map((t) => `<span class="wa-tag" style="background:${cor(t)}">${esc(t)}</span>`).join('');
             } catch (e) { toast(e.message, 'error'); }
           };
           openModal('Etiquetas da conversa', form);
@@ -1983,9 +2081,12 @@ Object.assign(ROUTES, {
             const c = chats.find((x) => x.phone === alvo);
             const msgs = await api('/api/whatsapp-instance/chats/' + alvo).catch(() => null);
             if (!ativo || ativo.phone !== alvo) return; // usuário já trocou de conversa — descarta
-            if (msgs && (forcarChat || msgs.length !== qtdMsgs)) {
-              const digitando = $('#wa-reply [name=text]')?.value || '';
-              await abrirChat(c || { phone: alvo, client_name: ativo.name, client_id: ativo.client_id, labels: JSON.stringify(ativo.labels) }, digitando);
+            if (!msgs) return;
+            if (c) ativo.labels = parseLabels(c.labels);
+            const nova = assinatura(msgs);
+            if (nova !== assinaturaMsgs && pintarMensagens && $('#wam-lista')) {
+              assinaturaMsgs = nova; pintarMensagens(msgs);
+              if (c && Number(c.unread) && !document.hidden) { c.unread = 0; api(`/api/whatsapp-instance/chats/${alvo}/read`, { method: 'POST', body: '{}' }).catch(() => {}); renderLista(); }
             }
           }
         } finally { cicloEmAndamento = false; }
@@ -2033,6 +2134,9 @@ Object.assign(ROUTES, {
       $('#waf-status').onchange = (e) => mudarAba(e.target.value);
       $('#waf-resp').onchange = (e) => { filtroResp = e.target.value; renderLista(); };
       $('#waf-etq').onchange = (e) => { filtroEtiqueta = e.target.value; renderLista(); };
+      const rotularAuto = async () => { const cf = await api('/api/atendente/automatico').catch(() => null); if (cf && $('#wa-auto-txt')) $('#wa-auto-txt').textContent = cf.ligado ? 'Assistente ligada' : 'Assistente'; };
+      rotularAuto();
+      $('#wa-auto-btn').onclick = () => abrirAtendimentoAutomatico(rotularAuto);
       $('#wa-agenda-btn').onclick = () => abrirAgendaModal((phone) => { abrirFonePendente = { phone }; shell(); });
       $('#wa-auditoria-btn').onclick = () => abrirAuditoriaModal();
       $('#wa-toolbar-toggle').onclick = () => {
@@ -2371,3 +2475,39 @@ document.addEventListener('click', async (e) => {
   } catch (err) { toast(err.message, 'error'); }
   b.disabled = false; b.textContent = txt;
 });
+
+// Atendimento automático (22/12/2026): a assistente responde sozinha só dúvida simples
+// de quem veio por campanha. Regras em src/services/atendimentoAutomatico.ts.
+async function abrirAtendimentoAutomatico(aoSalvar) {
+  let cf;
+  try { cf = await api('/api/atendente/automatico'); } catch (e) { toast(e.message, 'error'); return; }
+  const admin = USER?.role === 'admin';
+  const f = el(`<form class="form-grid">
+    <p class="sub">Hoje a Lívia escreve uma sugestão dentro de cada conversa e alguém da equipe envia. Com o atendimento ligado, ela responde sozinha as dúvidas simples de quem chegou pelo site, blog, Google ou campanha.</p>
+    <label><input type="checkbox" name="ligado" ${cf.ligado ? 'checked' : ''} ${admin ? '' : 'disabled'}> <strong>Responder sozinha</strong></label>
+    <div class="form-row">
+      ${field('Quando', 'horario', { value: cf.horario, options: [{ v: 'sempre', t: 'A qualquer hora' }, { v: 'fora', t: 'Só fora do expediente' }] })}
+      ${field('Respostas por contato em 24 h', 'maxPorContato', { type: 'number', value: cf.maxPorContato })}
+    </div>
+    ${field('O que ela pode informar (endereço, horário, áreas, como funciona a consulta)', 'informacoes', { type: 'textarea', value: cf.informacoes })}
+    <div class="card" style="padding:12px 14px;font-size:13px">
+      <strong>Ela nunca responde sozinha quando a pessoa:</strong>
+      <ul style="margin:6px 0 0 18px">
+        <li>já é cliente ou veio por indicação;</li>
+        <li>fala de prazo, audiência, intimação, prisão, violência ou valores;</li>
+        <li>manda foto, áudio ou documento, reclama ou pede para falar com alguém;</li>
+        <li>já está sendo atendida por alguém da equipe (últimas 24 horas).</li>
+      </ul>
+      <p style="margin:8px 0 0">Ela escreve no tom da Dra. Letícia, mas se apresenta como assistente virtual do escritório. A OAB aceita esse uso para dúvidas iniciais; opinião sobre o caso continua com a Dra.</p>
+    </div>
+    ${admin ? '<button type="submit" class="btn-primary">Salvar</button>' : '<p class="sub">Só a administradora pode ligar ou desligar.</p>'}
+  </form>`);
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const b = { ligado: f.ligado.checked, horario: f.horario.value, maxPorContato: Number(f.maxPorContato.value), informacoes: f.informacoes.value };
+    if (b.ligado && !cf.ligado && !(await uiConfirm('Ligar a assistente? Ela vai mandar mensagens a contatos novos sem aprovação, dentro das regras acima.'))) return;
+    try { await api('/api/atendente/automatico', { method: 'PUT', body: JSON.stringify(b) }); closeModal(); toast(b.ligado ? 'Assistente ligada' : 'Assistente desligada: ela só sugere'); aoSalvar?.(); }
+    catch (e) { toast(e.message, 'error'); }
+  };
+  openModal('Assistente de atendimento', f, { wide: true });
+}

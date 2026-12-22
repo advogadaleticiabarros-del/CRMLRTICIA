@@ -77,9 +77,9 @@
   };
 
   // ── Visão completa ───────────────────────────────────────────────────────
-  window.visaoCliente = async function (id) {
+  window.visaoCliente = async function (id, aoSalvar, abaInicial) {
     const corpo = el('<div><div class="spinner"></div></div>');
-    openModal('Cliente', corpo, { wide: true });
+    openModal('Ficha do cliente', corpo, { cheia: true });
     let v;
     try { v = await api(`/api/clients/${id}/visao`); } catch (e) { corpo.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
     const c = v.cliente, f = v.financeiro;
@@ -97,7 +97,32 @@
       f.parteParceiroAReceber ? kpi('Parte do parceiro (a receber)', money(f.parteParceiroAReceber), '#0369a1') : '',
     ].join('');
 
+    // Painel geral: o que se procura primeiro, cada quadro leva à aba completa.
+    const quadro = (titulo, aba, itens, vazioTxt, acao) => `<section class="fic-quadro"><header><h4>${titulo}</h4>${acao || ''}${aba ? `<button type="button" class="btn-sm" data-ir-aba="${aba}">Ver tudo</button>` : ''}</header>${itens.length ? `<ul>${itens.join('')}</ul>` : `<p class="sub">${vazioTxt}</p>`}</section>`;
+    const li = (quando, texto, extra, attrs) => `<li${attrs ? ` class="clicavel" tabindex="0" role="button" ${attrs}` : ''}><time>${quando}</time><div>${texto}${extra ? `<small>${extra}</small>` : ''}</div></li>`;
+    const futuros = (l, campo) => l.filter((x) => x[campo] && new Date(x[campo]) >= new Date(new Date().toDateString())).sort((a, b) => new Date(a[campo]) - new Date(b[campo]));
+    const painelGeral = () => {
+      const procs = [
+        ...v.casos.map((x) => li(st(x.status), `<b>${esc(x.title || 'Caso')}</b>`, `${x.case_number ? esc(x.case_number) : 'sem número'} · ${esc(rotulo(x.legal_area))} · ${esc(rotulo(x.phase))}${x.production_stage ? ` · ${esc(rotulo(x.production_stage))}` : ''}${x.partner_name ? ` · parceria ${esc(x.partner_name)}` : ''}`, `data-abre-caso="${x.id}"`)),
+        ...v.processos.filter((p) => !v.casos.some((k) => k.case_number && String(k.case_number).replace(/\D/g, '') === String(p.process_number).replace(/\D/g, ''))).map((p) => li(st(p.status), `<b>${esc(p.process_number)}</b>`, `${esc(p.court_alias || p.court || '')}${p.phase ? ` · ${esc(rotulo(p.phase))}` : ''} · última movimentação ${dataBr(p.last_movement_at)}`, `data-abre-processo="${p.id}"`)),
+        ...v.dativos.map((d) => li(st(d.status), `<b>Dativo${d.process_number ? ` ${esc(d.process_number)}` : ''}</b>`, `${esc(d.comarca || '')} · ${money(d.arbitrated_value || d.estimated_value)}`)),
+      ];
+      const pagos = v.lancamentos.filter((r) => r.recebido).sort((a, b) => new Date(b.pago_em || 0) - new Date(a.pago_em || 0));
+      const abertos = v.lancamentos.filter((r) => !r.recebido).sort((a, b) => new Date(a.vencimento || 0) - new Date(b.vencimento || 0));
+      const compromissos = [...futuros(v.audiencias, 'data').map((a) => ({ d: a.data, t: a.titulo, x: a.local || '', h: true })), ...v.prazos.filter((p) => p.status === 'pendente').map((p) => ({ d: p.deadline_date, t: p.description, x: 'prazo' }))].sort((a, b) => new Date(a.d) - new Date(b.d));
+      const msgs = [...v.whatsapp].slice(0, 6).reverse();
+      return `<div class="fic-grade">
+        ${quadro('Processos e casos', 'processos', procs.slice(0, 6), 'Nenhum processo ou caso.')}
+        ${quadro('Últimas movimentações', 'movimentacoes', v.movimentacoes.slice(0, 5).map((m) => li(dataBr(m.data), esc(String(m.description || '—').slice(0, 180)), esc(m.process_number || ''))), 'Nenhuma movimentação.')}
+        ${quadro('Conversa no WhatsApp', msgs.length ? 'whatsapp' : '', msgs.map((m) => li(dataHora(m.msg_time), esc(String(m.body || '').slice(0, 160)), m.from_me ? esc(m.sent_by || 'escritório') : 'cliente')), c.phone ? 'Nenhuma conversa com este número.' : 'Cliente sem telefone na ficha.', c.phone ? '<button type="button" class="btn-sm" data-conversar>Abrir conversa</button>' : '')}
+        ${quadro('Pagamentos', 'financeiro', [...abertos.slice(0, 3).map((r) => li(dataBr(r.vencimento), `<b>${money(r.seu ?? r.valor)}</b> ${r.vencido ? '<span style="color:var(--red);font-weight:700">vencido</span>' : 'a receber'}`, esc(r.descricao || ''))), ...pagos.slice(0, 4).map((r) => li(dataBr(r.pago_em || r.vencimento), `<b>${money(r.seu ?? r.valor)}</b> <span style="color:var(--green);font-weight:700">recebido</span>`, esc(r.descricao || '')))], 'Nenhum lançamento.')}
+        ${quadro('Avisos enviados', 'avisos', v.avisos.slice(0, 5).map((a) => li(dataBr(a.data), `<b>${esc(a.titulo)}</b>${a.situacao ? ` (${esc(a.situacao)})` : ''}`, esc(a.texto.slice(0, 130)))), 'Nenhum aviso enviado.')}
+        ${quadro('Próximos prazos e audiências', 'prazos', compromissos.slice(0, 5).map((p) => li(p.h ? dataHora(p.d) : dataBr(p.d), esc(p.t || '—'), esc(p.x))), 'Nada marcado.')}
+      </div>`;
+    };
+
     const abas = {
+      geral: { rotulo: 'Visão geral', html: painelGeral },
       processos: { rotulo: `Processos (${v.processos.length + v.casos.length + v.dativos.length})`, html: () => [
         v.casos.length ? `<h4 style="margin:4px 0">Casos do escritório</h4>${tabela(['Nº do processo', 'Caso', 'Área', 'Tipo', 'Fase / etapa', 'Status'], v.casos.map((x) =>
           `<tr><td>${procNumHtml(x.case_number)}</td><td>${esc(x.title || '—')}</td><td>${esc(AREA_LABELS[x.legal_area] || x.legal_area || '—')}</td>
@@ -149,6 +174,14 @@
         ? tabela(['Data', 'Documento', 'Pasta', 'Status'], v.documentos.map((d) => `<tr><td>${dataBr(d.created_at)}</td><td>${esc(d.name)}</td><td>${esc(String(d.folder || d.type || '—').replace(/_/g, ' '))}</td><td>${st(d.status)}</td></tr>`))
         : vazio('Nenhum documento.') },
 
+      whatsapp: { rotulo: 'WhatsApp', html: () => (v.whatsapp.length
+        ? `<ul class="ev-hist" style="max-height:none">${v.whatsapp.map((m) => `<li><time>${dataHora(m.msg_time)}</time><span><small style="color:var(--text-muted)">${m.from_me ? esc(m.sent_by || 'escritório') : 'cliente'}</small><br>${esc(m.body || '')}</span></li>`).join('')}</ul><p class="sub" style="margin-top:8px">As 15 mais recentes. A conversa completa está no módulo WhatsApp.</p>`
+        : vazio('Nenhuma conversa com este número.')) },
+
+      avisos: { rotulo: `Avisos (${v.avisos.length})`, html: () => (v.avisos.length
+        ? tabela(['Data', 'Canal', 'Aviso', 'Texto', 'Situação'], v.avisos.map((a) => `<tr><td>${dataHora(a.data)}</td><td>${esc(a.canal)}</td><td>${esc(a.titulo)}</td><td>${esc(a.texto)}</td><td>${esc(a.situacao || 'enviado')}</td></tr>`))
+        : vazio('Nenhum aviso enviado.')) },
+
       linha: { rotulo: 'Linha do tempo', html: () => v.linhaDoTempo.length
         ? `<ul class="ev-hist" style="max-height:none">${v.linhaDoTempo.map((e) => `<li><time>${dataBr(e.data)}</time><span>${{ movimentacao: svgIcon('scale'), prazo: svgIcon('clock'), audiencia: svgIcon('building'), pagamento: svgIcon('wallet'), registro: svgIcon('note') }[e.tipo] || '•'} ${e.ref ? `<small style="color:var(--text-muted)">${esc(e.ref)}</small> ` : ''}${esc(e.texto)}</span></li>`).join('')}</ul>`
         : vazio('Nada registrado ainda.') },
@@ -172,21 +205,38 @@
           : '<span class="badge">sem caso vinculado</span>'}
         <span style="color:var(--text-muted);font-size:13px">${esc(c.cpf_cnpj || 'sem CPF')}${c.phone ? ' · ' + esc(c.phone) : ''}</span>
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-          ${c.phone ? waBtn(c.phone, 'WhatsApp') : ''}
-          <button type="button" class="btn-sm" id="vc-ficha">Abrir ficha</button>
+          <button type="button" class="btn-gold btn-sm" data-fic="editar">${svgIcon('edit')}Editar cadastro</button>
+          ${c.phone ? `<button type="button" class="btn-sm" data-conversar>${svgIcon('chat')}Conversar</button>` : ''}
+          <button type="button" class="btn-sm" data-fic="documento">${svgIcon('paperclip')}Enviar documento</button>
+          <button type="button" class="btn-sm" data-fic="portal">${svgIcon('mail')}Portal</button>
+          <button type="button" class="btn-sm" data-fic="imprimir">${svgIcon('printer')}Imprimir</button>
+          <button type="button" class="btn-sm" data-fic="lgpd" title="Tudo que o escritório guarda sobre este cliente (LGPD, art. 18)">${svgIcon('download')}Baixar dados</button>
         </span>
       </div>
       ${v.alertas.length ? `<div class="card" style="padding:10px 12px;margin-bottom:10px;border-color:var(--red)">${v.alertas.map((a) => `<div style="font-size:13.5px;${a.nivel === 'urgente' ? 'color:var(--red);font-weight:700' : ''}">${a.nivel === 'urgente' ? svgIcon('alert') : svgIcon('alert')} ${esc(a.texto)}</div>`).join('')}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${kpis}</div>
       <div class="tabs" id="vc-abas" style="flex-wrap:wrap">${Object.entries(abas).map(([k, a], i) => `<button type="button" class="tab${i === 0 ? ' active' : ''}" data-aba="${k}">${a.rotulo}</button>`).join('')}</div>
-      <div id="vc-conteudo" style="max-height:52vh;overflow:auto;padding-top:8px"></div>`;
+      <div id="vc-conteudo" style="padding-top:8px"></div>`;
     const mostrar = (k) => {
       corpo.querySelectorAll('#vc-abas .tab').forEach((b) => b.classList.toggle('active', b.dataset.aba === k));
-      corpo.querySelector('#vc-conteudo').innerHTML = abas[k].html();
+      const alvo = corpo.querySelector('#vc-conteudo');
+      alvo.innerHTML = abas[k].html();
+      alvo.querySelectorAll('[data-ir-aba]').forEach((b) => b.onclick = () => mostrar(b.dataset.irAba));
+      const voltar = () => window.visaoCliente(id, aoSalvar);
+      alvo.querySelectorAll('[data-abre-caso],[data-abre-processo]').forEach((l) => {
+        const abrir = () => (l.dataset.abreCaso ? caseDetail(l.dataset.abreCaso, voltar) : processDetail(l.dataset.abreProcesso, voltar));
+        l.onclick = abrir; l.onkeydown = (e) => { if (e.key === 'Enter') abrir(); };
+      });
+      alvo.querySelectorAll('[data-conversar]').forEach((b) => b.onclick = conversar);
     };
+    const conversar = () => {
+      const fone = (v.whatsapp[0] && v.whatsapp[0].phone) || (String(c.phone).replace(/\D/g, '').length <= 11 ? '55' : '') + String(c.phone).replace(/\D/g, '');
+      try { sessionStorage.setItem('wa_abrir_pendente', JSON.stringify({ phone: fone, name: c.name })); } catch { /* segue sem abrir direto */ }
+      closeModal(); if (location.hash === '#whatsapp') location.reload(); else location.hash = '#whatsapp';
+    };
+    corpo.querySelectorAll('[data-conversar]').forEach((b) => b.onclick = conversar);
+    corpo.querySelectorAll('[data-fic]').forEach((b) => b.onclick = () => acoesDaFicha[b.dataset.fic](c, () => window.visaoCliente(id, aoSalvar), aoSalvar));
     corpo.querySelectorAll('#vc-abas .tab').forEach((b) => b.onclick = () => mostrar(b.dataset.aba));
-    const btnFicha = corpo.querySelector('#vc-ficha');
-    if (btnFicha) btnFicha.onclick = () => { if (typeof fichaCliente === 'function') fichaCliente(c.id, () => window.visaoCliente(c.id)); };
-    mostrar('processos');
+    mostrar(abas[abaInicial] ? abaInicial : 'geral');
   };
 })();

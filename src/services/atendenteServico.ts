@@ -5,11 +5,14 @@ import { registrarAcaoAgente } from './usoIa';
 import { COMANDANTES_PADRAO, parseNumerosComandantes } from './assistenteRegras';
 import { trechosDeConversa, promptGuia, parseGuia, guiaEmTexto, ehMensagemHumana } from './tomDeVoz';
 import { PERGUNTAS_POR_AREA, deveResponder, montarPromptAtendente, parseRespostaAtendente, alertasDaResposta, type ContatoAtendente } from './atendente';
+import { comApresentacao, instrucoesAutomatico, lerConfig, origemDoContato, podeResponderSozinha, type ConfigAutomatico } from './atendimentoAutomatico';
 import { calcularCapacidade, perguntasQueFaltam } from './copilotoComercial';
 
 /**
  * Dra. Lívia com banco, IA e WhatsApp (regras em atendente.ts e tomDeVoz.ts).
- * Modo rascunho: ela prepara a resposta, a equipe envia/edita/descarta.
+ * Modo rascunho: ela prepara a resposta, a equipe envia/edita/descarta. Com o
+ * atendimento automático LIGADO na tela, responde sozinha só o que passa em
+ * podeResponderSozinha (atendimentoAutomatico.ts).
  * Desligar de emergência: ATENDENTE_DESLIGADO=1 no .env.
  */
 
@@ -45,6 +48,52 @@ export async function estudarTomDeVoz() {
 export async function guiaAtual(): Promise<{ texto: string; guia: any | null }> {
   const [[r]] = await db.query("SELECT setting_value FROM office_settings WHERE setting_key = 'guia_tom_de_voz'").catch(() => [[null]]) as any;
   try { const g = r?.setting_value ? JSON.parse(r.setting_value) : null; return { texto: g ? guiaEmTexto(g) : '', guia: g }; } catch { return { texto: '', guia: null }; }
+}
+
+// ── Atendimento automático ──────────────────────────────────────────────────
+export async function configAutomatico(): Promise<ConfigAutomatico> {
+  const [[r]] = await db.query("SELECT setting_value FROM office_settings WHERE setting_key = 'atendente_automatico'").catch(() => [[null]]) as any;
+  return lerConfig(r?.setting_value);
+}
+export async function salvarConfigAutomatico(c: unknown, quem: string): Promise<ConfigAutomatico> {
+  const nova = lerConfig(c), antes = await configAutomatico();
+  await salvarConfig('atendente_automatico', JSON.stringify(nova));
+  if (nova.ligado !== antes.ligado) registrarAcaoAgente('atendente', `teve o atendimento automático ${nova.ligado ? 'ligado' : 'desligado'} por ${quem}`);
+  return nova;
+}
+
+/** Tenta responder sozinha o rascunho recém-criado. Na dúvida, deixa a sugestão com o motivo. */
+async function tentarSozinha(id: number, d: { phone: string; contato: ContatoAtendente; config: ConfigAutomatico; lista: any[]; resposta: string; urgente: boolean; encaminhar: string | null; alertas: string[]; ultimaHumanaHaMin: number | null }): Promise<boolean> {
+  const doCliente = d.lista.filter((m) => !m.from_me), ultima = doCliente[doCliente.length - 1];
+  const [[l]] = await db.query("SELECT source, utm_source FROM leads WHERE RIGHT(REGEXP_REPLACE(COALESCE(phone,''), '[^0-9]', ''), 8) = ? ORDER BY id DESC LIMIT 1", [fim8(d.phone)]).catch(() => [[null]]) as any;
+  const [[n]] = await db.query("SELECT COUNT(*) AS total, SUM(decidido_em >= NOW() - INTERVAL 24 HOUR) AS hoje FROM atendente_rascunhos WHERE phone = ? AND decidido_por = 'automático' AND status = 'enviada'", [d.phone]) as any;
+  const r = podeResponderSozinha({
+    config: d.config, tipoContato: d.contato.tipo, origem: origemDoContato(l?.utm_source || l?.source || null, doCliente.map((m) => String(m.body || ''))),
+    ultimaDoCliente: String(ultima?.body || ''), temMidia: !!ultima?.media_id, resposta: d.resposta, urgente: d.urgente, encaminhar: d.encaminhar,
+    alertas: d.alertas, jaRespondeu: Number(n?.hoje) || 0, ultimaHumanaHaMin: d.ultimaHumanaHaMin, agora: new Date(),
+  });
+  if (!r.pode) {
+    if (d.config.ligado) await db.query('UPDATE atendente_rascunhos SET alertas = ? WHERE id = ?', [JSON.stringify([...d.alertas, `não respondi sozinha: ${r.motivo}`]), id]);
+    return false;
+  }
+  const { executarEnvioAprovado } = await import('./envioAprovado');
+  const texto = comApresentacao(d.resposta, !Number(n?.total));
+  if (!(await executarEnvioAprovado(d.phone, texto, { tipo: 'texto' }, 'Agente Lívia, assistente virtual (automático)'))) return false;
+  await db.query("UPDATE atendente_rascunhos SET status = 'enviada', resposta_final = ?, decidido_por = 'automático', decidido_em = NOW() WHERE id = ?", [texto, id]);
+  registrarAcaoAgente('atendente', `respondeu sozinha ${d.contato.nome || 'um contato novo'}`);
+  return true;
+}
+
+/** Sugestão pendente desta conversa, para aparecer junto da caixa de mensagem. */
+export async function sugestaoDaConversa(phone: string) {
+  const [[r]] = await db.query(
+    "SELECT id, agente, resposta, mensagem_cliente, urgente, alertas, encaminhar, created_at FROM atendente_rascunhos WHERE phone = ? AND status = 'pendente' AND created_at >= NOW() - INTERVAL 15 DAY ORDER BY id DESC LIMIT 1",
+    [String(phone).replace(/\D/g, '')]) as any;
+  if (!r) return null;
+  const { NOME_AGENTE } = await import('./aprovacaoMensagens');
+  let alertas = r.alertas;
+  if (typeof alertas === 'string') { try { alertas = JSON.parse(alertas); } catch { alertas = []; } }
+  return { ...r, quem: NOME_AGENTE[r.agente] || 'Agente', alertas: Array.isArray(alertas) ? alertas : [] };
 }
 
 // ── Rascunhos ───────────────────────────────────────────────────────────────
@@ -88,7 +137,7 @@ async function perguntaSutilDo(phone: string): Promise<string | null> {
 
 export async function gerarRascunho(phone: string, clientId: number | null, parceiro: boolean): Promise<number | null> {
   const [msgs] = await db.query(
-    'SELECT from_me, body, sent_by, msg_time FROM whatsapp_messages WHERE phone = ? ORDER BY msg_time DESC LIMIT 30', [phone]) as any;
+    'SELECT from_me, body, sent_by, msg_time, media_id FROM whatsapp_messages WHERE phone = ? ORDER BY msg_time DESC LIMIT 30', [phone]) as any;
   const lista = [...msgs].reverse();
   const ultimaCliente = [...lista].reverse().find((m: any) => !m.from_me);
   if (!ultimaCliente) return null;
@@ -107,7 +156,10 @@ export async function gerarRascunho(phone: string, clientId: number | null, parc
   const contato = await contatoDe(phone, clientId);
   const [mem] = await db.query("SELECT texto FROM agente_memorias WHERE agente = 'atendente' ORDER BY id DESC LIMIT 8").catch(() => [[]]) as any;
   const area = String(contato.area || '').toLowerCase();
+  const config = await configAutomatico();
+  const automatico = config.ligado && contato.tipo !== 'cliente';
   const prompt = montarPromptAtendente({
+    extra: automatico ? instrucoesAutomatico(config) : '',
     guia, correcoes: mem.map((m: any) => m.texto), contato,
     conversa: lista.map((m: any) => `${m.from_me ? 'Escritório' : 'Cliente'}: ${String(m.body || '').replace(/\s+/g, ' ').slice(0, 500)}`),
     perguntas: PERGUNTAS_POR_AREA[area] || PERGUNTAS_POR_AREA.geral,
@@ -125,6 +177,7 @@ export async function gerarRascunho(phone: string, clientId: number | null, parc
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [phone, clientId, contato.nome, String(ultimaCliente.body).slice(0, 4000), resp.resposta, resp.intencao, resp.area, resp.urgente ? 1 : 0,
      resp.motivo_urgencia || null, resp.encaminhar, JSON.stringify(alertas)]) as any;
+  if (automatico && await tentarSozinha(ins.insertId, { phone, contato, config, lista, resposta: resp.resposta, urgente: resp.urgente, encaminhar: resp.encaminhar, alertas, ultimaHumanaHaMin })) return ins.insertId;
   const nome = contato.nome || `+${phone}`;
   const [admins] = await db.query("SELECT id FROM users WHERE role IN ('admin','advogado','staff') AND active = 1").catch(() => [[]]) as any;
   for (const a of admins) {
@@ -132,7 +185,7 @@ export async function gerarRascunho(phone: string, clientId: number | null, parc
       `INSERT INTO notifications (user_id, client_id, title, message, notification_type, channel, scheduled_at, status)
        VALUES (?, ?, ?, ?, 'atendente_rascunho', 'sistema', NOW(), 'pendente')`,
       [a.id, clientId, `${resp.urgente ? '🚨 ' : '💬 '}Dra. Lívia preparou uma resposta para ${nome}`,
-       `${resp.resposta.slice(0, 200)}\n\nAprove em Escritório virtual → Dra. Lívia.`]).catch(() => {});
+       `${resp.resposta.slice(0, 200)}\n\nA sugestão está na conversa do WhatsApp.`]).catch(() => {});
   }
   if (resp.urgente) await sendText(NUMERO_DRA, `🚨 *Atendimento urgente* — ${nome}\n${resp.motivo_urgencia || ultimaCliente.body.slice(0, 200)}\n\nA Dra. Lívia deixou uma resposta pronta para aprovar no CRM (Escritório virtual).`, 'Agente Dra. Lívia').catch(() => false);
   registrarAcaoAgente('atendente', `preparou resposta para ${nome} (${resp.intencao.replace('_', ' ')})`);
@@ -156,7 +209,7 @@ export async function enviarRascunho(id: number, texto: string, quem: string): P
   // Sai do jeito que o agente ou a automação montou (texto, botões, PIX): ver envioAprovado.ts.
   const { executarEnvioAprovado, lerEnvio } = await import('./envioAprovado');
   const ok = await executarEnvioAprovado(r.phone, final.slice(0, 4000), lerEnvio(r.envio), `Agente ${NOME_AGENTE[agente] || 'Dra. Lívia'} (aprovado por ${quem})`);
-  if (!ok) return { ok: false, erro: 'Não deu para enviar: confira se o WhatsApp está conectado.' };
+  if (!ok) return { ok: false, erro: (await import('./uazapiInstance')).getLastError() || 'Não deu para enviar: confira se o WhatsApp está conectado.' };
   const editada = final !== String(r.resposta).trim();
   await db.query("UPDATE atendente_rascunhos SET status = ?, resposta_final = ?, decidido_por = ?, decidido_em = NOW() WHERE id = ?",
     [editada ? 'editada' : 'enviada', final, quem, id]);

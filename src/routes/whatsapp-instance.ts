@@ -313,7 +313,7 @@ router.get('/chats', async (req: Request, res: Response) => {
       ) parc ON parc.client_id = w.client_id
      ${whereQ}
      GROUP BY w.phone
-     ORDER BY last_time DESC LIMIT 100`, q ? [like, like, like, like] : []) as any;
+     ORDER BY last_time DESC LIMIT 500`, q ? [like, like, like, like] : []) as any;
   await marcarPropostaEmAnalise(rows);
   res.json(rows);
 });
@@ -729,13 +729,18 @@ router.post('/messages/:id/reprocessar-midia', async (req: Request, res: Respons
 });
 
 // ── GET /api/whatsapp-instance/chats/:phone — mensagens da conversa ─────────
+// As 300 mais RECENTES, em ordem de leitura; ?antes=<id> traz as 300 anteriores. Até
+// 22/12/2026 vinham as 300 mais antigas: em conversa longa, tudo o que era novo sumia.
 router.get('/chats/:phone', async (req: Request, res: Response) => {
   const phone = String(req.params.phone).replace(/\D/g, '');
+  const antes = Number(req.query.antes) || 0;
   const [rows] = await db.query(
     `SELECT w.id, w.from_me, w.body, w.msg_time, w.media_id, w.sent_by, w.status, wm.mime AS media_mime,
             w.reply_to_message_id, w.reply_to_body, w.reply_to_from_me
        FROM whatsapp_messages w LEFT JOIN whatsapp_media wm ON wm.id = w.media_id
-      WHERE w.phone = ? ORDER BY w.msg_time ASC, w.id ASC LIMIT 300`, [phone]) as any;
+      WHERE w.phone = ? ${antes ? 'AND (w.msg_time, w.id) < (SELECT msg_time, id FROM whatsapp_messages WHERE id = ?)' : ''}
+      ORDER BY w.msg_time DESC, w.id DESC LIMIT 300`, antes ? [phone, antes] : [phone]) as any;
+  rows.reverse();
   for (const r of rows) if (r.media_id) r.media_url = signMediaUrl(`/api/whatsapp-instance/media/${r.media_id}`);
   res.json(rows);
 
@@ -836,7 +841,7 @@ router.post('/chats/:phone/send', async (req: Request, res: Response) => {
   if (!text) { res.status(400).json({ error: 'Escreva a mensagem' }); return; }
   const replyTo = req.body?.reply_to ? Number(req.body.reply_to) : undefined;
   const ok = await sendText(req.params.phone, text, req.user!.name, replyTo);
-  if (!ok) { res.status(400).json({ error: 'Instância desconectada — conecte na aba Conexão' }); return; }
+  if (!ok) { res.status(400).json({ error: getLastError() || 'A mensagem não saiu. Confira a aba Conexão.' }); return; }
   res.json({ success: true });
   // Dr. Otávio (copiloto): a Dra. falou em proposta pela tela do CRM? Ele sugere a ela.
   import('../services/copilotoServico').then((m) => m.agendarCopiloto(req.params.phone)).catch(() => {});

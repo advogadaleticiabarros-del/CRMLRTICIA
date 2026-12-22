@@ -1296,6 +1296,16 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** `importCardStatement` numera as repetições dentro do arquivo; a 1ª mantém o hash antigo (não duplica o que já entrou) e a 2ª em diante leva `|2`, `|3`. Teste em `tests/cardStatementImport.test.mjs`.
 - **Se acontecer de novo:** reimportar o mesmo CSV completa o que faltou; o que já entrou é pulado.
 
+## Incidente: resposta da Dra. não aparecia na conversa do WhatsApp (22/12/2026)
+
+- **Sintoma:** em algumas conversas, nada novo aparecia no CRM; mensagens nossas ficavam sempre com um ✓ só; envio que falhava dizia "Instância desconectada".
+- **Causa:**
+  1. `GET /chats/:phone` trazia as 300 mensagens mais **antigas** (`ORDER BY msg_time ASC LIMIT 300`): 7 conversas, 2.824 mensagens escondidas.
+  2. O webhook assinava `message_status`, evento que não existe: 1.285 mensagens em 30 dias sem status.
+  3. Mensagem que chegava durante o deploy (502) ou com a conexão caída não era reenviada: 61 fora do CRM nas 40 conversas mais recentes.
+- **Correção:** ordem invertida, `messages_update`, espelho a cada 3 minutos (`espelhoWhatsapp.ts`) e motivo real da falha.
+- **Como reconhecer e resolver:** compare com o celular. Se faltar mensagem, veja se a rotina `whatsapp:espelhar` está rodando (Configurações, rotinas) e se `GET /webhook` da Uazapi lista `messages_update`.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1337,6 +1347,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | +1 incidente: WhatsApp sem as mensagens novas em conversa longa, sem entrega e com perda no deploy |
 | 21/12/2026 | Claude | +1 incidente: estorno de Pix descartado como duplicado na importação do extrato |
 | 21/12/2026 | Claude | +1 incidente: importação da fatura do cartão parava com "Duplicate entry" em compras idênticas no mesmo dia |
 | 21/12/2026 | Claude | +1 incidente: fichas erradas do DJEN ("EM SEGREDO DE JUSTIÇA", empresas, PJ trocado), parte contrária como cliente e dativos sem processo |
