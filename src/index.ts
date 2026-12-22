@@ -18,6 +18,11 @@ const rastrear = (e: any) => import('./services/errosServico')
   .catch(() => {});
 process.on('unhandledRejection', (reason) => {
   console.error('unhandledRejection:', reason);
+  // megajs (04/11/2026): depois do storage.close() do backup, uma resposta
+  // atrasada da própria biblioteca rejeita com "API is closed". O backup já
+  // terminou; não é erro do CRM, só fica no log.
+  const r = reason as any;
+  if (r?.message === 'API is closed' && /megajs/.test(String(r?.stack || ''))) return;
   rastrear(reason);
 });
 process.on('uncaughtException', (err) => {

@@ -16,6 +16,46 @@ export interface MediaRow {
 
 export type TranscricaoResultado = { ok: true; texto: string } | { ok: false; erro: string };
 
+/**
+ * Quanto esperar quando o Groq responde 429. Usa o cabeçalho Retry-After ou o
+ * "try again in 6s" / "1m2.5s" da mensagem; sem pista, 10 s. Arredonda para cima
+ * e soma 1 s de folga.
+ */
+export function segundosParaTentarDeNovo(retryAfter: string | null | undefined, mensagem?: string): number {
+  const h = Number(retryAfter);
+  if (retryAfter && Number.isFinite(h) && h >= 0) return Math.ceil(h) + 1;
+  const m = /try again in\s+(?:(\d+)m)?\s*(?:([\d.]+)s)?/i.exec(String(mensagem || ''));
+  if (m && (m[1] || m[2])) return Math.ceil(Number(m[1] || 0) * 60 + Number(m[2] || 0)) + 1;
+  return 10;
+}
+
+/**
+ * Janela deslizante: no máximo `max` chamadas a cada `janelaMs`. O Groq gratuito
+ * aceita 10 transcrições por minuto; o CRM usa 9 para sobrar uma de folga.
+ * `agora` e `dormir` são injetáveis para teste.
+ */
+export function criarLimitador(max: number, janelaMs: number,
+  agora: () => number = Date.now, dormir: (ms: number) => Promise<void> = (ms) => new Promise((ok) => setTimeout(ok, ms))) {
+  const chamadas: number[] = [];
+  let fila: Promise<void> = Promise.resolve();
+  return {
+    esperarVaga(): Promise<void> {
+      const vez = fila.then(async () => {
+        for (;;) {
+          const t = agora();
+          while (chamadas.length && t - chamadas[0] >= janelaMs) chamadas.shift();
+          if (chamadas.length < max) { chamadas.push(t); return; }
+          await dormir(janelaMs - (t - chamadas[0]) + 50);
+        }
+      });
+      fila = vez.catch(() => {});
+      return vez;
+    },
+  };
+}
+
+const limiteGroq = criarLimitador(9, 60_000);
+
 /** Chama o Whisper (Groq) para transcrever um áudio/vídeo. NÃO grava no banco. */
 export async function transcreverAudio(media: MediaRow): Promise<TranscricaoResultado> {
   const key = process.env.GROQ_API_KEY;
@@ -24,15 +64,24 @@ export async function transcreverAudio(media: MediaRow): Promise<TranscricaoResu
     return { ok: false, erro: 'Este arquivo não é um áudio' };
   }
   try {
-    const fd = new FormData();
-    fd.append('file', new Blob([media.data], { type: media.mime }), media.file_name || 'audio.ogg');
-    fd.append('model', 'whisper-large-v3');
-    fd.append('language', 'pt');
-    const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-      method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: fd as any,
-      signal: sinalIa(TEMPO_IA_MS.normal),
-    });
-    const d: any = await lerJsonIa(r);
+    let r: Response; let d: any;
+    for (let tentativa = 0; ; tentativa++) {
+      await limiteGroq.esperarVaga();
+      const fd = new FormData();
+      fd.append('file', new Blob([media.data], { type: media.mime }), media.file_name || 'audio.ogg');
+      fd.append('model', 'whisper-large-v3');
+      fd.append('language', 'pt');
+      r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: fd as any,
+        signal: sinalIa(TEMPO_IA_MS.normal),
+      });
+      d = await lerJsonIa(r);
+      // Limite por minuto do Groq (22/12/2026): espera o tempo pedido e tenta de novo.
+      if (r.status !== 429 || tentativa >= 2) break;
+      const seg = segundosParaTentarDeNovo(r.headers.get('retry-after'), d?.error?.message);
+      if (seg > 60) break;
+      await new Promise((ok) => setTimeout(ok, seg * 1000));
+    }
     if (!r.ok) return { ok: false, erro: d?.error?.message || 'Falha na transcrição' };
     registrarUsoIa('groq');
     const texto = String(d.text || '').trim();

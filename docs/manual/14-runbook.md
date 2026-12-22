@@ -1339,6 +1339,24 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** ajudante `pedirTexto(titulo, rotulo, valorInicial)` em `public/app.js`, uma janela própria por cima do modal aberto, que devolve o texto ou `null` (Cancelar, Esc ou clique fora). Cancelar o motivo agora **não** descarta; antes, cancelar descartava sem motivo. O teste `tests/semPromptNoFrontend.test.mjs` barra `prompt(` em `public/*.js`.
 - **Como reconhecer e resolver:** erro com "prompt() is not supported" ou botão que não abre a pergunta só no programa: troque o `prompt()` por `await pedirTexto(...)`.
 
+## Incidente: transcrição de áudio do WhatsApp falhava por limite do Groq (22/12/2026)
+
+- **Sintoma:** aviso "Transcrição de áudio do WhatsApp falhou. Motivo: Rate limit reached for model `whisper-large-v3` ... Limit 10, Used 10 ... try again in 6s".
+- **Causa:** o Groq aceita 10 transcrições por minuto. `garantirMidiaTranscrita` transcreve até 15 áudios seguidos, e o webhook transcreve ao mesmo tempo. Passando de 10, o Groq respondia 429 e o CRM desistia na hora.
+- **Correção:** em `src/services/whatsappTranscricao.ts`, um limitador (9 por minuto, `criarLimitador`) antes de cada chamada. No 429, espera o tempo pedido (`Retry-After` ou "try again in Xs") e tenta de novo, até 2 vezes. Teste: `tests/transcricaoLimite.test.mjs`.
+- **Como reconhecer e resolver:** se o aviso voltar com "Rate limit" e a espera pedida passar de 1 minuto, é o limite diário da conta, não o por minuto: ver o uso no console do Groq.
+
+## Erros antigos do rastreador revisados (22/12/2026)
+
+Revisão dos 8 erros em aberto em `erros_sistema`:
+- **`#cases` "Cannot set properties of null (setting 'innerHTML')":** a lista de processos terminava de carregar depois de a pessoa trocar de tela. `load()` agora para se `#case-kpis` não existir.
+- **MEGA "API is closed" (04/11):** resposta atrasada da biblioteca `megajs` depois do `storage.close()` do backup. Não afeta o backup (diário em dia em 22/12). O tratador global (`src/index.ts`) só registra no log.
+- **Já corrigidos antes, só marcados como resolvidos:**
+  - `/programa-windows/nada.yml` (404 desde `b014fb9`, 11/12);
+  - dativo "junta mais de uma pessoa" (`bcb8f45`, 26/10);
+  - WhatsApp `classList`/`scrollTop` fora da tela (19/10);
+  - ponte do Obsidian sem sinal (aviso de 29/11; a ponte voltou e dá sinal normalmente).
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1452,6 +1470,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 | 19/11/2026 | Claude | Recaída do Voltar da TV (menu abria e fechava): trava de 1,2 s; Atualizar recarrega a página; TV se atualiza sozinha com versão nova |
 | 19/11/2026 | Claude | Menu da TV: Voltar não fecha menu recém-aberto; diagnóstico de teclas no log; versão no rodapé |
 | 22/12/2026 | Claude | +1 incidente: "prompt() is not supported" no programa para Windows (descartar mensagem e meta do OKR); ajudante `pedirTexto` |
+| 22/12/2026 | Claude | +1 incidente: transcrição do WhatsApp no limite do Groq (limitador e nova tentativa); revisão dos 8 erros em aberto do rastreador |
 
 ---
 ◀ [Onde tudo roda](13-infraestrutura.md) · [Visão geral](00-visao-geral.md) · Próximo: [Onboarding](15-onboarding.md) ▶

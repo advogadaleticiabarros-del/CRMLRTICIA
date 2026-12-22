@@ -1819,6 +1819,8 @@ const ROUTES = {
       if ($('#case-from').value) q.set('from', $('#case-from').value);
       if ($('#case-to').value) q.set('to', $('#case-to').value);
       const r = await api('/api/cases?' + q);
+      // Trocou de tela enquanto a lista carregava: não há onde desenhar (erro de 29/10/2026).
+      if (!$('#case-kpis')) return;
       const pages = r.pages || 1;
       $('#case-kpis').innerHTML =
         kpi('Processos (filtro atual)', r.total) +
