@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { PHASE_RANK } from '../utils/faseProcesso';
+import { plural } from '../utils/plural';
 
 /**
  * A fase sugerida (lida das movimentações) nunca é aplicada sozinha e só
@@ -41,7 +42,7 @@ export async function alertarFaseDivergente(): Promise<{ divergentes: number; av
         `INSERT INTO notifications (user_id, title, message, notification_type, channel, scheduled_at, status)
          VALUES (?, ?, ?, 'fase_divergente', 'sistema', NOW(), 'pendente')`,
         [a.id, `Fase do processo pode estar desatualizada`,
-         `Processo ${p.process_number}: as movimentações indicam "${ROTULO[p.suggested_phase] || p.suggested_phase}", mas a fase cadastrada é "${ROTULO[p.phase] || p.phase}" (há ${dias} dia(s)). Abra Processos e confirme ou ajuste a fase.`]
+         `Processo ${p.process_number}: as movimentações indicam "${ROTULO[p.suggested_phase] || p.suggested_phase}", mas a fase cadastrada é "${ROTULO[p.phase] || p.phase}" (há ${dias} ${plural(dias, 'dia(s)', { semNumero: true })}). Abra Processos e confirme ou ajuste a fase.`]
       ).catch(() => {});
     }
     avisos++;

@@ -2,6 +2,7 @@ import { mesmoBanco, nomeDoTipo, type ContratoSalvo } from './contratosDoCaso';
 import { apurarFicha } from './contabilista';
 import type { FichaDeFatos } from './pecaDossie';
 import type { Familia } from './pecaConsolidacao';
+import { plural } from '../utils/plural';
 
 /**
  * "Sobre o caso" do card do cliente (31/10/2026). Print da Jessica: o bloco mostrava a
@@ -151,7 +152,7 @@ export function sintetizarCaso(e: EntradaSintese): SinteseCaso {
 
   const alertas: string[] = [];
   for (const i of insts) {
-    if (!i.acoes.length) alertas.push(`${i.banco}: ${i.contratos.length} contrato(s) lido(s) no extrato e sem ação. Precisa de peça própria, ou a Dra. tira o contrato das peças na mesa.`);
+    if (!i.acoes.length) alertas.push(`${i.banco}: ${i.contratos.length} ${plural(i.contratos.length, 'contrato(s) lido(s)', { semNumero: true })} no extrato e sem ação. Precisa de peça própria, ou a Dra. tira o contrato das peças na mesa.`);
     else if (base === 'lida' && !i.contratos.length) alertas.push(`${i.banco}: nenhum contrato deste banco no extrato de empréstimos lido. Conferir o réu da ação ou o extrato.`);
   }
 

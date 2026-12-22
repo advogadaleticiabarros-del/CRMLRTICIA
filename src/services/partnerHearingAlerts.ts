@@ -1,6 +1,7 @@
 import { db } from '../config/database';
 import { sendEmail, layout } from './EmailService';
 import { agruparAudiencias } from './audienciaUnica';
+import { plural } from '../utils/plural';
 
 /**
  * Alertas de AUDIÊNCIA para o PARCEIRO (portal do parceiro):
@@ -120,6 +121,6 @@ export async function sendPartnerHearingAlerts(): Promise<{ alerts: number; emai
     }
   }
 
-  if (alerts || emails) console.log(`⚖️ Alertas de audiência (parceria): ${alerts} sino(s), ${emails} e-mail(s).`);
+  if (alerts || emails) console.log(`⚖️ Alertas de audiência (parceria): ${alerts} ${plural(alerts, 'sino(s)', { semNumero: true })}, ${emails} ${plural(emails, 'e-mail(s)', { semNumero: true })}.`);
   return { alerts, emails };
 }

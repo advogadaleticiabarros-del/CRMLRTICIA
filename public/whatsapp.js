@@ -162,7 +162,7 @@ async function abrirAuditoriaModal() {
     if (diffMin < 60) return `há ${diffMin} min`;
     const diffH = Math.floor(diffMin / 60);
     if (diffH < 24) return `há ${diffH}h`;
-    return `há ${Math.floor(diffH / 24)} dia(s)`;
+    return `há ${Math.floor(diffH / 24)} ${plural(Math.floor(diffH / 24), 'dia(s)', { semNumero: true })}`;
   };
   const renderSaude = async () => {
     const box = $('#aud-body');
@@ -2379,7 +2379,7 @@ function conferirDadosExtraidos(r, phone) {
     if (!Object.keys(payload).length) { toast('Marque ao menos um campo', 'error'); return; }
     try {
       await api(`/api/whatsapp-instance/chats/${phone}/aplicar-dados`, { method: 'POST', body: JSON.stringify({ campos: payload }) });
-      closeModal(); toast(`${Object.keys(payload).length} campo(s) gravado(s) no cadastro`);
+      closeModal(); toast(`${Object.keys(payload).length} ${plural(Object.keys(payload).length, 'campo(s) gravado(s)', { semNumero: true })} no cadastro`);
     } catch (e) { toast(e.message, 'error'); }
   };
   openModal('Conferir dados lidos dos documentos', wrap);
@@ -2425,7 +2425,7 @@ async function organizarSemCadastro() {
   let lista = [];
   const render = () => {
     const semSug = lista.filter((r) => !r.triagem_categoria).length;
-    wrap.querySelector('#sc-status').textContent = `${lista.length} número(s) sem lead/cliente nos últimos 30 dias${semSug ? ` · ${semSug} ainda sem sugestão da IA` : ''}. Confira e aplique.`;
+    wrap.querySelector('#sc-status').textContent = `${lista.length} ${plural(lista.length, 'número(s)', { semNumero: true })} sem lead/cliente nos últimos 30 dias${semSug ? ` · ${semSug} ainda sem sugestão da IA` : ''}. Confira e aplique.`;
     wrap.querySelector('#sc-lista').innerHTML = lista.length ? lista.map((r, i) => `<div class="mini-row" style="align-items:flex-start;gap:10px;flex-wrap:wrap">
       <span style="flex:1;min-width:200px"><strong>${esc(r.triagem_nome || r.push_name || '+' + r.phone)}</strong> <small style="color:var(--text-muted)">+${esc(r.phone)}</small><br>
         <small style="color:var(--text-muted)">“${esc(r.ultima_msg || '')}”</small>
@@ -2450,11 +2450,11 @@ async function organizarSemCadastro() {
     const itens = [...wrap.querySelectorAll('[data-sc]')].map((s) => ({ phone: lista[s.dataset.sc].phone, categoria: s.value, nome: lista[s.dataset.sc].triagem_nome || '' }))
       .filter((i) => i.categoria !== 'outro');
     if (!itens.length) { toast('Nada para aplicar', 'error'); return; }
-    if (!await uiConfirm(`Aplicar ${itens.length} classificação(ões)? Leads entram no funil; os demais vão para a etapa do quadro.`)) return;
+    if (!await uiConfirm(`Aplicar ${itens.length} ${plural(itens.length, 'classificação(ões)', { semNumero: true })}? Leads entram no funil; os demais vão para a etapa do quadro.`)) return;
     e.target.disabled = true;
     try {
       const r = await api('/api/whatsapp-instance/sem-cadastro/aplicar', { method: 'POST', body: JSON.stringify({ itens }) });
-      toast(`${r.leads} lead(s) cadastrado(s) · ${r.movidos} contato(s) organizado(s) no quadro`);
+      toast(`${r.leads} ${plural(r.leads, 'lead(s) cadastrado(s)', { semNumero: true })} · ${r.movidos} ${plural(r.movidos, 'contato(s) organizado(s)', { semNumero: true })} no quadro`);
       await carregar();
     } catch (err) { toast(err.message, 'error'); }
     e.target.disabled = false;

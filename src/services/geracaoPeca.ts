@@ -9,6 +9,7 @@
 // MAX_TENTATIVAS vezes (ex.: ela mesma derruba o servidor) não volta mais: vira aviso.
 
 import type { TravaGeracao } from './travaGeracaoPeca';
+import { plural } from '../utils/plural';
 
 const MAX_TENTATIVAS = 2;
 
@@ -59,7 +60,7 @@ export function criarGeracaoPeca(deps: DepsGeracao) {
       if (r.version || p.origem === 'etapa') {
         deps.trava.marcar(p.alvo, 'revisao');
         const s = await deps.revisar(p.caseId, p.userId).catch(() => null);
-        if (s) rev = ` Revisão automática: ${s.itens_ok}/${s.itens_verificados} itens OK${s.pendencias_criticas ? `, ${s.pendencias_criticas} pendência(s) crítica(s)` : ''}.`;
+        if (s) rev = ` Revisão automática: ${s.itens_ok}/${s.itens_verificados} itens OK${s.pendencias_criticas ? `, ${s.pendencias_criticas} ${plural(s.pendencias_criticas, 'pendência(s) crítica(s)', { semNumero: true })}` : ''}.`;
       }
       const versao = r.version ? `v${r.version} pronta` : 'pronta';
       const conjunta = (r.casos?.length || 0) > 1 ? ` (peça conjunta de ${r.casos!.length} casos)` : '';

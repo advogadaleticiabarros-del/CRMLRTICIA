@@ -9,6 +9,7 @@
  * confirma (cadastra o processo ligado ao cliente) ou descarta (não volta).
  */
 import { db } from '../config/database';
+import { plural } from '../utils/plural';
 
 const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -130,7 +131,7 @@ export async function registrarBusca(
     for (const ad of admins) {
       await notificationService.create({
         userId: ad.id, title: 'Possível ação nova envolvendo cliente',
-        message: `${novos} processo(s) com o nome de cliente que ainda não está(ão) no CRM. Confira em Andamentos nos tribunais → Ações novas de clientes.`,
+        message: `${novos} ${plural(novos, 'processo(s)', { semNumero: true })} com o nome de cliente que ainda não está(ão) no CRM. Confira em Andamentos nos tribunais → Ações novas de clientes.`,
         notificationType: 'acao_nova_cliente', channel: 'sistema', scheduledAt: new Date(),
       }).catch(() => undefined);
     }

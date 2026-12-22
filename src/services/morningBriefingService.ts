@@ -7,6 +7,7 @@ import { getGoalProgress, GoalProgress } from './goalsService';
 import { sendText } from './uazapiInstance';
 import { classificarAgenda, classificarPagamento, classificarEsteira, classificarPrazo, classificarMovimentacao, top3, Severity, BriefingItem } from './briefingSeverity';
 import { buildCaseChecklist } from './caseChecklists';
+import { plural } from '../utils/plural';
 
 /** Escapa texto de origem externa/variável (DJEN, Groq) antes de interpolar no HTML do e-mail. */
 function esc(s: string): string {
@@ -364,11 +365,11 @@ export async function getEsteiraEDocumentos(): Promise<{ pecasAProduzir: PecaPen
 function pulsoHtml(p: any): string {
   const money = (n: number) => `R$ ${(Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
   const itens: string[] = [];
-  if (p.leads_frios) itens.push(`<li>🔥 <strong>${p.leads_frios} lead(s) sem resposta há mais de 48h</strong> — responder rápido converte mais.</li>`);
+  if (p.leads_frios) itens.push(`<li>🔥 <strong>${p.leads_frios} ${plural(p.leads_frios, 'lead(s)', { semNumero: true })} sem resposta há mais de 48h</strong> — responder rápido converte mais.</li>`);
   if (p.receber_vencido_hoje > 0) itens.push(`<li>💰 <strong>${money(p.receber_vencido_hoje)}</strong> a receber vencendo até hoje — cobre no A Receber.</li>`);
   if (p.pagar_vencido_hoje > 0) itens.push(`<li>📤 <strong>${money(p.pagar_vencido_hoje)}</strong> a pagar até hoje (despesas + repasses).</li>`);
-  if (p.casos_atrasados) itens.push(`<li>⏱ <strong>${p.casos_atrasados} caso(s) estourando o SLA de 10 dias</strong> na esteira de produção.</li>`);
-  if (p.emails_parceria_pendentes) itens.push(`<li>📥 <strong>${p.emails_parceria_pendentes} e-mail(s) da parceria</strong> aguardando revisão na fila.</li>`);
+  if (p.casos_atrasados) itens.push(`<li>⏱ <strong>${p.casos_atrasados} ${plural(p.casos_atrasados, 'caso(s)', { semNumero: true })} estourando o SLA de 10 dias</strong> na esteira de produção.</li>`);
+  if (p.emails_parceria_pendentes) itens.push(`<li>📥 <strong>${p.emails_parceria_pendentes} ${plural(p.emails_parceria_pendentes, 'e-mail(s)', { semNumero: true })} da parceria</strong> aguardando revisão na fila.</li>`);
   if (!itens.length) return `<p style="color:#2f8f63;font-size:14px">✅ Nenhuma pendência urgente — o escritório está em dia!</p>`;
   return `<ul style="line-height:1.9;padding-left:18px;margin:8px 0;color:#232323">${itens.join('')}</ul>`;
 }
@@ -388,7 +389,7 @@ function metaHtml(meta: GoalProgress): string {
       </div>
       <div style="font-size:12.5px;color:#6b6252;margin-top:8px">
         ${meta.percent >= 100 ? '🎉 Meta do mês batida!' : `Faltam ${money(meta.faltam)} para bater a meta de ${new Date().toLocaleDateString('pt-BR', { month: 'long' })}.`}
-        · ${meta.contratos_fechados_mes} contrato(s) protocolado(s) no mês.
+        · ${meta.contratos_fechados_mes} ${plural(meta.contratos_fechados_mes, 'contrato(s) protocolado(s)', { semNumero: true })} no mês.
       </div>
     </div>`;
 }
@@ -475,7 +476,7 @@ export function buildHtml(
     severity: classificarPrazo(p.diasParaVencer),
   }));
   const itensEsteira = esteira.pecasAProduzir.map((p) => ({
-    html: itemHtml(`${esc(p.caso)} — parado há ${p.diasParado} dia(s)`, `Fase: ${esc(p.fase)}`, p.severity),
+    html: itemHtml(`${esc(p.caso)} — parado há ${p.diasParado} ${plural(p.diasParado, 'dia(s)', { semNumero: true })}`, `Fase: ${esc(p.fase)}`, p.severity),
     severity: p.severity,
   }));
 
@@ -514,7 +515,7 @@ export function buildHtml(
 
   const podeEsperarPartes: string[] = [];
   if (esteira.pecasAProduzir.some((p) => p.severity === 'pode_esperar'))
-    podeEsperarPartes.push(`${esteira.pecasAProduzir.filter((p) => p.severity === 'pode_esperar').length} caso(s) na esteira sem prazo em risco.`);
+    podeEsperarPartes.push(`${esteira.pecasAProduzir.filter((p) => p.severity === 'pode_esperar').length} ${plural(esteira.pecasAProduzir.filter((p) => p.severity === 'pode_esperar').length, 'caso(s)', { semNumero: true })} na esteira sem prazo em risco.`);
   const podeEsperarHtml = podeEsperarPartes.length
     ? `<h3 style="font-family:Georgia,serif;color:#6b6252;font-size:12px;margin:22px 0 5px">⚪ Pode esperar</h3><p style="font-size:12px;color:#6b6252;line-height:1.7;font-style:italic;opacity:.8;margin:0">${podeEsperarPartes.map((p) => `<span style="display:block">${p}</span>`).join('')}</p>`
     : '';
@@ -674,11 +675,11 @@ export async function sendMorningBriefings(): Promise<{ sent: number; failed: nu
     // COPILOTO no sino: versão curta do pulso, só com o que exige ação.
     const linhas: string[] = [];
     const money = (n: number) => `R$ ${(Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-    if (pulso.leads_frios) linhas.push(`${pulso.leads_frios} lead(s) sem resposta há 48h+`);
+    if (pulso.leads_frios) linhas.push(`${pulso.leads_frios} ${plural(pulso.leads_frios, 'lead(s)', { semNumero: true })} sem resposta há 48h+`);
     if (pulso.receber_vencido_hoje > 0) linhas.push(`${money(pulso.receber_vencido_hoje)} a receber vencido/vencendo hoje`);
     if (pulso.pagar_vencido_hoje > 0) linhas.push(`${money(pulso.pagar_vencido_hoje)} a pagar até hoje`);
-    if (pulso.casos_atrasados) linhas.push(`${pulso.casos_atrasados} caso(s) estourando o SLA`);
-    if (pulso.emails_parceria_pendentes) linhas.push(`${pulso.emails_parceria_pendentes} e-mail(s) de parceria na fila`);
+    if (pulso.casos_atrasados) linhas.push(`${pulso.casos_atrasados} ${plural(pulso.casos_atrasados, 'caso(s)', { semNumero: true })} estourando o SLA`);
+    if (pulso.emails_parceria_pendentes) linhas.push(`${pulso.emails_parceria_pendentes} ${plural(pulso.emails_parceria_pendentes, 'e-mail(s)', { semNumero: true })} de parceria na fila`);
     if (linhas.length) {
       await db.query(
         `INSERT INTO notifications (user_id, title, message, notification_type, channel, scheduled_at, status)
@@ -719,7 +720,7 @@ export function buildWhatsappText(
     ...(financeiro.aReceberHoje > 0 ? [`💰 ${money(financeiro.aReceberHoje)} vencendo hoje`] : []),
   ];
   const prioridade = [
-    ...esteira.pecasAProduzir.filter((p) => p.severity === 'atencao').map((p) => `📝 ${p.caso} — parado há ${p.diasParado} dia(s)`),
+    ...esteira.pecasAProduzir.filter((p) => p.severity === 'atencao').map((p) => `📝 ${p.caso} — parado há ${p.diasParado} ${plural(p.diasParado, 'dia(s)', { semNumero: true })}`),
   ];
   const acompanhar = [
     ...agenda3d.filter((a) => a.severity === 'acompanhamento').map((a) => `${tipoLabel[a.tipo] || '📌'} ${a.titulo} — ${a.data} ${a.hora}`),
@@ -738,7 +739,7 @@ export function buildWhatsappText(
 
   const pctMeta = Math.min(100, meta.percent);
   const barraMeta = '▓'.repeat(Math.round(pctMeta / 10)) + '░'.repeat(10 - Math.round(pctMeta / 10));
-  blocos.push(`🎯 *Meta do mês*\n${barraMeta} ${meta.percent}%\n${money(meta.current)} de ${money(meta.target)}${meta.percent >= 100 ? ' — 🎉 batida!' : ` — faltam ${money(meta.faltam)}`}\n${meta.contratos_fechados_mes} contrato(s) protocolado(s) no mês.`);
+  blocos.push(`🎯 *Meta do mês*\n${barraMeta} ${meta.percent}%\n${money(meta.current)} de ${money(meta.target)}${meta.percent >= 100 ? ' — 🎉 batida!' : ` — faltam ${money(meta.faltam)}`}\n${meta.contratos_fechados_mes} ${plural(meta.contratos_fechados_mes, 'contrato(s) protocolado(s)', { semNumero: true })} no mês.`);
 
   const agendaLinhas = agenda3d.map((a) => `${tipoLabel[a.tipo] || '📌'} ${a.data} ${a.hora} — ${a.titulo}`);
   blocos.push(`📅 *Agenda*\n${agendaLinhas.length ? agendaLinhas.join('\n') : 'Sem compromissos nos próximos 3 dias.'}`);

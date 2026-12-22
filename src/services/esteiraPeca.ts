@@ -13,6 +13,7 @@ import { aplicarEnderecamento } from './enderecamentoPeca';
 import { apurarFicha, calcularPorBanco, type CalculoDoBanco } from './contabilista';
 import { juntarHiscre } from './hiscre';
 import { separarParaPeca, mesmoBanco, familiaDoContrato, chaveContrato, conferirPecasPorBanco, type ContratoSalvo, type PecaAlvo, type AcaoParaConferir, type ConferenciaPecas } from './contratosDoCaso';
+import { plural } from '../utils/plural';
 
 /**
  * Esteira da petição inicial — cada agente faz a sua parte, nesta ordem:
@@ -186,7 +187,7 @@ export async function levantarContratos(caseId: number, deps: DepsEsteira): Prom
   if (!l.ok) return { ok: false, message: `A leitura dos contratos falhou (${l.message || 'resposta sem JSON'})` };
   const contratos = l.ficha.contratos;
   await deps.guardarContratos?.(caso.client_id, contratos);
-  deps.registrar('analista', `listou ${contratos.length} contrato(s) de ${caso.cliente} em ${l.lidas} fonte(s), para a Dra. associar aos processos`);
+  deps.registrar('analista', `listou ${contratos.length} ${plural(contratos.length, 'contrato(s)', { semNumero: true })} de ${caso.cliente} em ${l.lidas} ${plural(l.lidas, 'fonte(s)', { semNumero: true })}, para a Dra. associar aos processos`);
   const salvos = (await deps.contratosSalvos?.(caso.client_id).catch(() => [])) ?? [];
   const conferencia = await conferirLeitura(caso.client_id, salvos, contratos, deps);
   const problemas = problemasDaConferencia(conferencia);
@@ -204,7 +205,7 @@ async function calculoNaLeitura(clientId: number, cliente: string, ficha: FichaD
   const porBanco = calcularPorBanco(apurada, ind?.indices ?? null, hoje);
   if (porBanco.length) await deps.guardarPlanilhasDoCliente?.(clientId, cliente, porBanco).catch(() => {});
   const resumo = porBanco.map((b) => ({ banco: b.banco, modalidade: b.modalidade, restituir: b.calculo.valorDaCausa.restituicao, descontos: b.calculo.descontos.length }));
-  if (resumo.length) deps.registrar('calculista', `apurou os descontos de ${cliente} por banco e modalidade: ${resumo.map((b) => `${b.banco} (${b.modalidade}) ${b.descontos} desconto(s), ${brl(b.restituir)} a restituir`).join(' · ')}`);
+  if (resumo.length) deps.registrar('calculista', `apurou os descontos de ${cliente} por banco e modalidade: ${resumo.map((b) => `${b.banco} (${b.modalidade}) ${b.descontos} ${plural(b.descontos, 'desconto(s)', { semNumero: true })}, ${brl(b.restituir)} a restituir`).join(' · ')}`);
   return { porBanco: resumo, avisos: apurada.lacunas.slice(ficha.lacunas.length) };
 }
 
@@ -270,9 +271,9 @@ export async function prepararPeca(caseId: number, deps: DepsEsteira): Promise<P
     calculo = atualizarCalculo(calculo, ind?.indices ?? null, hoje);
     if (ind?.avisos.length) calculo.avisos.push(...ind.avisos);
     const a = calculo.atualizacao;
-    if (a) deps.registrar('calculista', `montou a planilha de cálculos de ${caso.cliente}: ${a.linhas.length} desconto(s), ${brl(a.total.total)} ${a.dataBase ? `atualizados até ${mesBr(a.dataBase)}` : 'sem atualização (Bacen indisponível)'}`);
+    if (a) deps.registrar('calculista', `montou a planilha de cálculos de ${caso.cliente}: ${a.linhas.length} ${plural(a.linhas.length, 'desconto(s)', { semNumero: true })}, ${brl(a.total.total)} ${a.dataBase ? `atualizados até ${mesBr(a.dataBase)}` : 'sem atualização (Bacen indisponível)'}`);
   }
-  deps.registrar('analista', `leu ${fontes.lidas.length} fonte(s) de ${caso.cliente} para a petição inicial: ${ficha.contratos.length} contrato(s) desta peça${sep.fora.length ? ` (${sep.fora.length} de outro banco/tese ficaram fora)` : ''}, ${ficha.descontos.length} desconto(s)${calculo.indebito.total.restituir ? `, ${brl(calculo.indebito.total.restituir)} a restituir` : ''}`);
+  deps.registrar('analista', `leu ${fontes.lidas.length} ${plural(fontes.lidas.length, 'fonte(s)', { semNumero: true })} de ${caso.cliente} para a petição inicial: ${ficha.contratos.length} ${plural(ficha.contratos.length, 'contrato(s)', { semNumero: true })} desta peça${sep.fora.length ? ` (${sep.fora.length} de outro banco/tese ficaram fora)` : ''}, ${ficha.descontos.length} ${plural(ficha.descontos.length, 'desconto(s)', { semNumero: true })}${calculo.indebito.total.restituir ? `, ${brl(calculo.indebito.total.restituir)} a restituir` : ''}`);
 
   // 4) Cérebro: estratégia e modelos pelo guia do escritório.
   deps.etapa?.('estrategia');
@@ -359,7 +360,7 @@ export function briefingDaPreparada(p: PecaPreparada, opcoes: { trechos?: boolea
       descontos: p.calculo.descontos.length,
       restituir: p.calculo.indebito.total.restituir,
       /** Só os últimos 5 anos entram; o resto ficou fora (prescrito). */
-      prescritos: p.calculo.prescricao?.meses ? `${p.calculo.prescricao.meses} desconto(s) antes de ${mesBr(p.calculo.prescricao.corte)} (${brl(p.calculo.prescricao.descontado)}) fora do cálculo` : null,
+      prescritos: p.calculo.prescricao?.meses ? `${p.calculo.prescricao.meses} ${plural(p.calculo.prescricao.meses, 'desconto(s)', { semNumero: true })} antes de ${mesBr(p.calculo.prescricao.corte)} (${brl(p.calculo.prescricao.descontado)}) fora do cálculo` : null,
       analise: p.calculo.analise ? {
         contratos: p.calculo.analise.contratos.map((a) => `${a.contrato}: ${a.situacao === 'ativo' ? 'ainda descontando' : a.situacao === 'encerrado' ? 'encerrado' : 'sem dados'} · prescrição ${a.prescricao}`),
         refinanciamentos: p.calculo.analise.cadeias.map((c) => c.texto),

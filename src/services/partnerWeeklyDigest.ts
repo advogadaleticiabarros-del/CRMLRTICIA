@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { sendEmail, layout } from './EmailService';
+import { plural } from '../utils/plural';
 
 /**
  * Resumo SEMANAL do parceiro (toda segunda, 08h Brasília):
@@ -68,6 +69,6 @@ export async function sendPartnerWeeklyDigests(): Promise<number> {
       if ((r as any).ok) sent++;
     }
   }
-  if (sent) console.log(`📋 Resumo semanal do parceiro: ${sent} e-mail(s) enviados.`);
+  if (sent) console.log(`📋 Resumo semanal do parceiro: ${sent} ${plural(sent, 'e-mail(s)', { semNumero: true })} enviados.`);
   return sent;
 }

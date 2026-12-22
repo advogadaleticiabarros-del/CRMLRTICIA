@@ -15,6 +15,7 @@ import { slaDiasEfetivosSql } from '../services/productionSla';
 import { retirarSenhaInss } from '../services/senhaInssCliente';
 import { agruparQuadro } from '../services/loteProducao';
 import { validarParte, ehParteDoCliente, POLOS } from '../services/partesProcesso';
+import { plural } from '../utils/plural';
 
 const router = Router();
 
@@ -321,7 +322,7 @@ router.post('/:id/analisar-documentos', async (req: Request, res: Response) => {
   const tarefa = tarefasEmAndamento.rodar({ userId, caseId, tipo: 'pasta_drive', titulo: `Ler a pasta do Drive: ${c.title || 'Caso'}`, rotulo: 'Abrindo a pasta do Drive' }, async (t) => {
     const r = await analyzeCaseDrive(caseId, userId, t.etapa).catch((e: any) => ({ erroDrive: e?.message || 'erro desconhecido' }) as any);
     if (r.erroDrive) { await avisar(false, `${c.title || 'Caso'}: ${r.erroDrive}`); return { ok: false, mensagem: r.erroDrive }; }
-    const msg = `${r.imported} arquivo(s) novo(s), ${r.docsLidos} documento(s) lido(s).${r.ok ? ' A análise (checklist) está em Documentos.' : ` A análise não saiu: ${r.message || 'erro da IA'}.`}`;
+    const msg = `${r.imported} ${plural(r.imported, 'arquivo(s) novo(s)', { semNumero: true })}, ${r.docsLidos} ${plural(r.docsLidos, 'documento(s) lido(s)', { semNumero: true })}.${r.ok ? ' A análise (checklist) está em Documentos.' : ` A análise não saiu: ${r.message || 'erro da IA'}.`}`;
     await avisar(true, `${c.title || 'Caso'}: ${msg}`);
     return { ok: true, mensagem: msg };
   });

@@ -4,6 +4,7 @@ import { logFinancialAudit } from '../services/FinancialAuditService';
 import { logTimeline } from '../services/TimelineService';
 import { syncAgreementFinanceLaunches, syncAgreementClientPayouts, montarCronogramaAcordo, cronogramaAcordoTexto } from '../services/agreementFinance';
 import { stripDataUrlPrefix } from '../utils/dataUrl';
+import { plural } from '../utils/plural';
 
 const router = Router();
 
@@ -296,7 +297,7 @@ router.post('/', async (req: Request, res: Response) => {
     clientId: client_id, caseId: case_id ?? null, eventType: 'acordo',
     description: `Acordo registrado com ${opposing_party.trim()} — R$ ${totalValue.toFixed(2)}` +
       (honValue > 0 ? ` · honorários contratuais R$ ${honValue.toFixed(2)}` : '') +
-      (lancados > 0 ? ` (${lancados} lançamento(s) no financeiro)` : ''),
+      (lancados > 0 ? ` (${lancados} ${plural(lancados, 'lançamento(s)', { semNumero: true })} no financeiro)` : ''),
     userId: req.user!.id,
   }).catch(() => {});
 
@@ -388,7 +389,7 @@ router.put('/:id', async (req: Request, res: Response) => {
   await logTimeline({
     clientId: atual.client_id, caseId: atual.case_id ?? null, eventType: 'acordo_atualizado',
     description: `Acordo atualizado — ${atual.opposing_party} — R$ ${Number(atual.total_agreement_value).toFixed(2)}` +
-      (lancados > 0 ? ` (${lancados} lançamento(s) refeito(s) no financeiro)` : ''),
+      (lancados > 0 ? ` (${lancados} ${plural(lancados, 'lançamento(s) refeito(s)', { semNumero: true })} no financeiro)` : ''),
     userId: req.user!.id,
   }).catch(() => {});
 

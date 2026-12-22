@@ -3,6 +3,7 @@ import { runEstagiarioForDeadline } from './aiAssistant';
 import { telegramNotificationService } from './TelegramNotificationService';
 import { localParaUtcMysql } from '../utils/timezone';
 import { tarefasContratoAssinado, tarefaFaseMudou, type TarefaGerada } from './playbooksNegocio';
+import { plural } from '../utils/plural';
 
 /**
  * Motor de automação (playbooks). Regras prontas, cada uma ligável/desligável
@@ -138,7 +139,7 @@ export async function runIntimacaoPlaybooks(ctx: IntimacaoCtx): Promise<void> {
         const ok = await telegramNotificationService.send(a.id, { title: titulo, body: corpo, urgency: 'high' });
         if (ok) enviados++;
       }
-      await logRun('intimacao_telegram', ref, 'ok', `${enviados} envio(s)`);
+      await logRun('intimacao_telegram', ref, 'ok', `${enviados} ${plural(enviados, 'envio(s)', { semNumero: true })}`);
     } catch (e: any) {
       await logRun('intimacao_telegram', ref, 'erro', e?.message);
     }

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../config/database';
 import { isEncrypted, podeDecifrar } from '../utils/crypto';
+import { plural } from '../utils/plural';
 
 const router = Router();
 
@@ -69,13 +70,13 @@ router.get('/status', async (_req: Request, res: Response) => {
     }
     if (emClaroTotal > 0) {
       alertas.push(
-        `🚨 ${emClaroTotal} token(s) ainda em TEXTO PURO no banco. Eles são cifrados no boot — ` +
+        `🚨 ${emClaroTotal} ${plural(emClaroTotal, 'token(s)', { semNumero: true })} ainda em TEXTO PURO no banco. Eles são cifrados no boot — ` +
         'reinicie o serviço no Railway (ou aguarde o próximo deploy).'
       );
     }
     if (ilegiveisTotal > 0) {
       alertas.push(
-        `🚨 ${ilegiveisTotal} token(s) estão cifrados mas NÃO ABREM com a chave atual — ` +
+        `🚨 ${ilegiveisTotal} ${plural(ilegiveisTotal, 'token(s)', { semNumero: true })} estão cifrados mas NÃO ABREM com a chave atual — ` +
         'a ENCRYPTION_KEY foi trocada. Gmail, Drive e Agenda vão falhar. ' +
         'Reinicie o serviço: o sistema tenta migrar da chave antiga sozinho. ' +
         'Se persistir, reconecte as contas em Integrações.'

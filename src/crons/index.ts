@@ -10,6 +10,7 @@ import { runPropostaFollowups, runFechamentoDefinitivoPropostas } from '../servi
 import { captureDailyMetrics } from '../services/metricsSnapshotService';
 import { runJob } from './runner';
 import { nivelUrgencia } from '../utils/urgenciaPrazo';
+import { plural } from '../utils/plural';
 
 /**
  * Rotinas automáticas do CRM.
@@ -302,7 +303,7 @@ export function startCronJobs() {
         }
         catch (e: any) { falhas.push(`user ${u.user_id}: ${e?.message || e}`); }
       }
-      if (falhas.length) throw new Error(`${falhas.length} conta(s) falharam · ${falhas.join(' | ')}`);
+      if (falhas.length) throw new Error(`${falhas.length} ${plural(falhas.length, 'conta(s)', { semNumero: true })} falharam · ${falhas.join(' | ')}`);
       return { contas: users.length };
     }, { silencioso: true });
   });
@@ -819,8 +820,8 @@ async function generateDeadlineAlerts() {
       title:       nivelUrgencia(daysLeft - 1) === 'critico'
         ? `🚨 URGENTE: prazo processual em menos de 24h`
         : nivelUrgencia(daysLeft - 1) === 'alto'
-          ? `🚨 Prazo processual em ${daysLeft} dia(s)`
-          : `Prazo processual em ${daysLeft} dia(s)`,
+          ? `🚨 Prazo processual em ${daysLeft} ${plural(daysLeft, 'dia(s)', { semNumero: true })}`
+          : `Prazo processual em ${daysLeft} ${plural(daysLeft, 'dia(s)', { semNumero: true })}`,
       message:     `${d.description} — Processo ${d.case_number}`,
       notificationType: 'prazo_proximo',
       channel:     'sistema',

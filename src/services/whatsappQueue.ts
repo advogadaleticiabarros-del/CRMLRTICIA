@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { agruparAudiencias } from './audienciaUnica';
+import { plural } from '../utils/plural';
 
 /**
  * Fila de WhatsApp — o sistema PREPARA as mensagens (audiência,
@@ -115,6 +116,6 @@ export async function alertSilentChats(): Promise<number> {
       alerts++;
     }
   }
-  if (alerts) console.log(`🔕 Conversas sem resposta: ${alerts} alerta(s).`);
+  if (alerts) console.log(`🔕 Conversas sem resposta: ${alerts} ${plural(alerts, 'alerta(s)', { semNumero: true })}.`);
   return alerts;
 }

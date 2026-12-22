@@ -14,6 +14,7 @@ import {
 } from './esteiraComercial';
 import { referenciaOab, textoReferencia } from './tabelaOabRj';
 import { calcularCapacidade, linhaCapacidade, interpretarComandoMontar } from './copilotoComercial';
+import { plural } from '../utils/plural';
 
 /**
  * Esteira comercial com banco e WhatsApp (regras em esteiraComercial.ts).
@@ -339,12 +340,12 @@ export async function coletarDocumentos() {
     if (!marco || !(await marcar(`coleta:${co.id}`, marco))) continue;
     if (fone) {
       await prepararParaAprovacao({ agente: 'coletor', phone: fone, clientId: co.client_id, nome: co.name, area: co.area, texto: mensagemCobrancaDocumentos(co.name, faltam),
-        contexto: `Cobrança de ${faltam.length} documento(s) pedidos em ${new Date(co.pedido_em).toLocaleDateString('pt-BR')} (${marco.replace('docs_d', 'D+')}). Confira se ainda faltam mesmo.` });
-      registrarAcaoAgente('coletor', `preparou a cobrança de ${faltam.length} documento(s) de ${co.name}`);
+        contexto: `Cobrança de ${faltam.length} ${plural(faltam.length, 'documento(s)', { semNumero: true })} pedidos em ${new Date(co.pedido_em).toLocaleDateString('pt-BR')} (${marco.replace('docs_d', 'D+')}). Confira se ainda faltam mesmo.` });
+      registrarAcaoAgente('coletor', `preparou a cobrança de ${faltam.length} ${plural(faltam.length, 'documento(s)', { semNumero: true })} de ${co.name}`);
       cobrancas++;
     }
     if (marco === 'docs_d10') {
-      await sendText(NUMERO_DRA, `📁 *${co.name}* ainda não mandou ${faltam.length} documento(s) depois de 10 dias:\n${faltam.map((i) => `• ${i.label}`).join('\n')}`, 'Agente Coletor de documentos');
+      await sendText(NUMERO_DRA, `📁 *${co.name}* ainda não mandou ${faltam.length} ${plural(faltam.length, 'documento(s)', { semNumero: true })} depois de 10 dias:\n${faltam.map((i) => `• ${i.label}`).join('\n')}`, 'Agente Coletor de documentos');
     }
   }
   return { pedidos, cobrancas, concluidas };

@@ -1,3 +1,4 @@
+import { plural } from '../utils/plural';
 /**
  * Pesquisa de Leis — regras puras (sem banco, sem rede, sem IA).
  *
@@ -634,7 +635,7 @@ export function relatorioConferencia(rs: ResultadoConferencia[]): string {
   const confere = rs.filter((r) => r.situacao === 'confere').length;
   const naoSustenta = rs.filter((r) => r.sustenta === 'nao' || r.sustenta === 'parcial').length;
   const linhas = [
-    `CONFERÊNCIA DAS CITAÇÕES (Dra. Vera): ${rs.length} citação(ões) · ${confere} confere · ${rs.length - confere} com problema${naoSustenta ? ` · ${naoSustenta} a rever o sentido` : ''}`,
+    `CONFERÊNCIA DAS CITAÇÕES (Dra. Vera): ${rs.length} ${plural(rs.length, 'citação(ões)', { semNumero: true })} · ${confere} confere · ${rs.length - confere} com problema${naoSustenta ? ` · ${naoSustenta} a rever o sentido` : ''}`,
     '─'.repeat(50),
   ];
   for (const r of rs) {

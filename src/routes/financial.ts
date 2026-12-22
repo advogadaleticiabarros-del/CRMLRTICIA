@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { db } from '../config/database';
 import { caixaConta } from '../services/regrasCaixa';
 import { getReceitasRecebidasNoMes, getReceitasRecebidasNoAno, getJanelaFluxoCaixa, getInadimplencia, getDespesasDoMes, getReceitasAReceberHoje, getDespesasAPagarHoje } from '../services/monthlyFinance';
+import { plural } from '../utils/plural';
 
 const router = Router();
 
@@ -513,7 +514,7 @@ router.post('/renegociar', async (req: Request, res: Response) => {
   const { logTimeline } = await import('../services/TimelineService');
   await logTimeline({
     clientId: Number(client_id), caseId: ref.case_id ?? null, eventType: 'financeiro',
-    description: `Renegociação: ${olds.length} parcela(s) (R$ ${totalOriginal.toFixed(2)}) viraram ${n}x de R$ ${base.toFixed(2)} a partir de ${primeira_data}${total !== totalOriginal ? ` · total acordado R$ ${total.toFixed(2)}` : ''}.`,
+    description: `Renegociação: ${olds.length} ${plural(olds.length, 'parcela(s)', { semNumero: true })} (R$ ${totalOriginal.toFixed(2)}) viraram ${n}x de R$ ${base.toFixed(2)} a partir de ${primeira_data}${total !== totalOriginal ? ` · total acordado R$ ${total.toFixed(2)}` : ''}.`,
     userId: req.user!.id,
   }).catch(() => {});
   res.status(201).json({ success: true, canceladas: olds.length, criadas: n, total });

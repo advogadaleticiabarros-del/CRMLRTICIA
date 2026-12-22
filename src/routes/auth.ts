@@ -21,6 +21,7 @@ import { emitirToken, signToken, authenticate, authorize, AuthPayload } from '..
 import { problemaDaSenha, BCRYPT_CUSTO } from '../services/senhaForte';
 import { encerrarSessoes, sessoes } from '../services/sessaoUsuario';
 import { TERMOS_VERSAO, precisaAceitar } from '../services/termos';
+import { plural } from '../utils/plural';
 
 // Hash de uma senha qualquer: usado quando o e-mail não existe, para o login
 // demorar o mesmo tempo e não revelar quais e-mails têm conta.
@@ -63,7 +64,7 @@ router.post('/login', async (req: Request, res: Response) => {
 
   const bloqueado = isBlocked(req);
   if (bloqueado) {
-    res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} minuto(s) e tente novamente.` });
+    res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} ${plural(bloqueado, 'minuto(s)', { semNumero: true })} e tente novamente.` });
     return;
   }
 
@@ -112,7 +113,7 @@ router.post('/login/2fa', async (req: Request, res: Response) => {
   if (!tmp || !code) { res.status(400).json({ error: 'Informe o código do autenticador' }); return; }
 
   const bloqueado = isBlocked(req);
-  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} minuto(s).` }); return; }
+  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} ${plural(bloqueado, 'minuto(s)', { semNumero: true })}.` }); return; }
 
   let decoded: any;
   try { decoded = jwt.verify(String(tmp), env.JWT_SECRET); } catch { decoded = null; }
@@ -316,7 +317,7 @@ router.patch('/password', authenticate, async (req: Request, res: Response) => {
     return;
   }
   const bloqueado = isBlocked(req);
-  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} minuto(s).` }); return; }
+  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} ${plural(bloqueado, 'minuto(s)', { semNumero: true })}.` }); return; }
 
   const [rows] = await db.query('SELECT name, email, password FROM users WHERE id = ?', [req.user!.id]) as any;
   const problema = problemaDaSenha(new_password, { nome: rows[0]?.name, email: rows[0]?.email });
@@ -502,7 +503,7 @@ router.delete('/passkey/:id', authenticate, async (req: Request, res: Response) 
 // aparelho já mostra a lista de passkeys salvas nele para este site.
 router.post('/passkey/login/options', async (req: Request, res: Response) => {
   const bloqueado = passkeyBlocked(req);
-  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} minuto(s).` }); return; }
+  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} ${plural(bloqueado, 'minuto(s)', { semNumero: true })}.` }); return; }
 
   const options = await generateAuthenticationOptions({
     rpID: WEBAUTHN_RP_ID,
@@ -518,7 +519,7 @@ router.post('/passkey/login/verify', async (req: Request, res: Response) => {
   if (!loginToken || !response) { res.status(400).json({ error: 'Dados de login incompletos' }); return; }
 
   const bloqueado = passkeyBlocked(req);
-  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} minuto(s).` }); return; }
+  if (bloqueado) { res.status(429).json({ error: `Muitas tentativas. Aguarde ${bloqueado} ${plural(bloqueado, 'minuto(s)', { semNumero: true })}.` }); return; }
 
   const decoded = readChallenge(loginToken, 'passkey_login');
   if (!decoded) {

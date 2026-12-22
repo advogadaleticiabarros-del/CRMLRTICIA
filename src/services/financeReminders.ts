@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { sendEmail, layout } from './EmailService';
+import { plural } from '../utils/plural';
 
 /**
  * FINANCEIRO automático:
@@ -69,7 +70,7 @@ export async function sendBillingReminders(): Promise<number> {
     }).catch(() => ({ ok: false }));
     if ((r as any).ok) sent++;
   }
-  if (sent) console.log(`💰 Régua de cobrança: ${sent} e-mail(s) enviados.`);
+  if (sent) console.log(`💰 Régua de cobrança: ${sent} ${plural(sent, 'e-mail(s)', { semNumero: true })} enviados.`);
   return sent;
 }
 
@@ -105,7 +106,7 @@ export async function generateRecurringRecords(): Promise<number> {
     await db.query('UPDATE financial_records SET next_due_date = ? WHERE id = ?',
       [next.toISOString().split('T')[0], t.id]);
   }
-  if (created) console.log(`🔁 Recorrentes: ${created} lançamento(s) gerados.`);
+  if (created) console.log(`🔁 Recorrentes: ${created} ${plural(created, 'lançamento(s)', { semNumero: true })} gerados.`);
   return created;
 }
 
@@ -135,6 +136,6 @@ export async function alertStuckPayments(): Promise<number> {
       alerts++;
     }
   }
-  if (alerts) console.log(`⏰ Pagamentos parados: ${alerts} alerta(s) criados.`);
+  if (alerts) console.log(`⏰ Pagamentos parados: ${alerts} ${plural(alerts, 'alerta(s)', { semNumero: true })} criados.`);
   return alerts;
 }

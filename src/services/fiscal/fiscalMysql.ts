@@ -6,6 +6,7 @@ import {
   type Emitente, type Classificacao, type ItemFiscal, type DespesaCredito, type Aliquotas, type Natureza, type Regime,
   NATUREZA_PT, REGIME_PT,
 } from './regrasFiscais';
+import { plural } from '../../utils/plural';
 
 /**
  * Banco da reforma tributária: liga as regras puras (regrasFiscais.ts) a TODAS
@@ -171,7 +172,7 @@ export function textoAvisoMensal(r: Awaited<ReturnType<typeof resumoFiscal>>): s
     if (e.no_das) linhas.push(`No DAS do Simples: base ${brl(e.no_das)}`);
     if (e.sucumbencia_controversa) linhas.push(`Sucumbência (à parte, até o contador decidir): ${brl(e.sucumbencia_controversa)}`);
     if (e.credito_estimado) linhas.push(`Créditos das despesas: ${brl(e.credito_estimado)}`);
-    if (e.sem_nfse) linhas.push(`⚠️ ${e.sem_nfse} recebimento(s) sem nota fiscal`);
+    if (e.sem_nfse) linhas.push(`⚠️ ${e.sem_nfse} ${plural(e.sem_nfse, 'recebimento(s)', { semNumero: true })} sem nota fiscal`);
     if (e.alerta_lucros) linhas.push('⚠️ Acima de R$ 50 mil no mês: lucro distribuído acima disso tem 10% de IR retido.');
     linhas.push('');
   }

@@ -1,4 +1,5 @@
 import { mesmoBanco } from './contratosDoCaso';
+import { plural } from '../utils/plural';
 
 /**
  * Análise crítica dos contratos da peça bancária (pedido da Jessica, 11/12/2026: "dar uma
@@ -305,10 +306,10 @@ export function analisarContratos(e: {
     }
     const nomeTipo = ehCartao(a.tipo) ? `cartão consignado (${String(a.tipo).toUpperCase()}) nº ${a.contrato}` : `contrato nº ${a.contrato}`;
     if (!cad) declarar.push(nomeTipo);
-    if (a.dentro.meses) restituir.push(`${nomeTipo}: ${a.dentro.periodo} (${a.dentro.meses} desconto(s), ${brl(a.dentro.valor)} descontados)`);
+    if (a.dentro.meses) restituir.push(`${nomeTipo}: ${a.dentro.periodo} (${a.dentro.meses} ${plural(a.dentro.meses, 'desconto(s)', { semNumero: true })}, ${brl(a.dentro.valor)} descontados)`);
     if (a.situacao === 'ativo') suspender.push(`${nomeTipo}${l.c.parcela ? ` (${brl(l.c.parcela)} por mês)` : ''}`);
     if (a.prescricao === 'parcial' && a.prescritos.meses) {
-      alertas.push(`Contrato ${a.contrato}: ${a.prescritos.meses} desconto(s) de ${a.prescritos.periodo} (${brl(a.prescritos.valor)}) têm mais de 5 anos e ficaram fora do cálculo (prescrição quinquenal). Entram só os de ${mesBr(corte)} em diante.`);
+      alertas.push(`Contrato ${a.contrato}: ${a.prescritos.meses} ${plural(a.prescritos.meses, 'desconto(s)', { semNumero: true })} de ${a.prescritos.periodo} (${brl(a.prescritos.valor)}) têm mais de 5 anos e ficaram fora do cálculo (prescrição quinquenal). Entram só os de ${mesBr(corte)} em diante.`);
     } else if (a.prescricao === 'parcial') {
       alertas.push(`Contrato ${a.contrato}: começou em ${mesBr(a.inicio!)}, antes de ${mesBr(corte)}. Os descontos anteriores a ${mesBr(corte)} estão prescritos e não entram.`);
     }
@@ -328,7 +329,7 @@ export function analisarContratos(e: {
     if (ehPortabilidade(l.c)) alertas.push(`Contrato ${l.nome}: veio por portabilidade de outro banco. Conferir o contrato de origem: se também for indevido, é outra ação, contra o banco de origem.`);
     const fimEscrito = comp(l.c.fim_desconto);
     const depois = fimEscrito ? l.descontos.filter((d) => d.competencia > fimEscrito && !/estimad/i.test(String(d.fonte || ''))) : [];
-    if (depois.length) alertas.push(`Contrato ${l.nome}: ${depois.length} desconto(s) depois do fim do contrato (${mesBr(fimEscrito!)}), de ${mesBr(depois[0].competencia)} a ${mesBr(depois[depois.length - 1].competencia)}. Argumento forte: o banco descontou sem contrato nenhum.`);
+    if (depois.length) alertas.push(`Contrato ${l.nome}: ${depois.length} ${plural(depois.length, 'desconto(s)', { semNumero: true })} depois do fim do contrato (${mesBr(fimEscrito!)}), de ${mesBr(depois[0].competencia)} a ${mesBr(depois[depois.length - 1].competencia)}. Argumento forte: o banco descontou sem contrato nenhum.`);
     const mesContrato = mesDaData(l.c.data);
     if (mesContrato && l.ini && difMeses(l.ini, mesContrato) > 1) alertas.push(`Contrato ${l.nome}: o desconto começou (${mesBr(l.ini)}) antes da data do contrato (${mesBr(mesContrato)}). Conferir a leitura; se estiver certo, é desconto sem contrato.`);
     if (l.c.parcelas_pagas && l.c.n_parcelas && l.c.parcelas_pagas > l.c.n_parcelas) alertas.push(`Contrato ${l.nome}: ${l.c.parcelas_pagas} parcelas pagas para um contrato de ${l.c.n_parcelas}: conferir a leitura (ou o banco cobrou além do contrato).`);

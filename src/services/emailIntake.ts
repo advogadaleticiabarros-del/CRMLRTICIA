@@ -2,6 +2,7 @@ import { db } from '../config/database';
 import { aiComplete } from './aiAssistant';
 import { logTimeline } from './TimelineService';
 import { ajustarEntradaParceria } from './partnerEntry';
+import { plural } from '../utils/plural';
 
 /**
  * Importação de clientes/casos a partir do e-mail do parceiro (Infinity Law).
@@ -286,7 +287,7 @@ export async function confirmIntake(id: number, actorId: number, override?: Pars
   );
   await logTimeline({
     clientId, caseId: caseIds[0] ?? null, eventType: 'parceria_importada',
-    description: `Importado do e-mail (${partner?.name || 'parceria'}) — ${parsed.casos.length} caso(s)${entrada ? ` · entrada R$ ${entrada.toFixed(2)}` : ''}.`,
+    description: `Importado do e-mail (${partner?.name || 'parceria'}) — ${parsed.casos.length} ${plural(parsed.casos.length, 'caso(s)', { semNumero: true })}${entrada ? ` · entrada R$ ${entrada.toFixed(2)}` : ''}.`,
     userId: actorId,
   });
   return { clientId, caseIds, entrada };

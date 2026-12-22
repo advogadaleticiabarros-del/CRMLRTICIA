@@ -2,6 +2,7 @@ import { brl, mesBr, type CalculoPeca } from './pecaCalculos';
 import type { Parte } from './pecaConsolidacao';
 import { regraEnderecamento } from './enderecamentoPeca';
 import { avisoTetoJuizado, TEXTO_DOCUMENTO, type ContaBancaria, type PagamentoBeneficio, type EventoMargem } from './analiseContratos';
+import { plural } from '../utils/plural';
 
 /**
  * Regras puras da esteira da petição inicial: a ficha de fatos que a Dra. Helena
@@ -273,12 +274,12 @@ export function blocoCalculos(c: CalculoPeca): string {
     l.push(`Repetição do indébito em dobro dos descontos dos últimos 5 anos${c.prescricao ? `, de ${mesBr(c.prescricao.corte)} em diante` : ''} (art. 42, parágrafo único, do CDC; STJ, Tema 929: sem o marco de 30/03/2021; prescrição quinquenal do art. 27 do CDC):`);
     for (const p of c.indebito.porContrato) {
       const est = c.descontos.filter((d) => d.contrato === p.contrato && /estimado/i.test(String(d.fonte || ''))).length;
-      l.push(`- Contrato ${p.contrato}: ${p.meses} desconto(s) de ${p.periodo}${est ? ` (${est} deles estimados pela parcela do contrato, nos meses sem extrato)` : ''}, total descontado ${brl(p.descontado)}; a restituir ${brl(p.restituir)}${p.simples.meses ? ` (simples ${brl(p.simples.valor)}; em dobro ${brl(p.dobro.restituir)})` : ' (em dobro)'}.`);
+      l.push(`- Contrato ${p.contrato}: ${p.meses} ${plural(p.meses, 'desconto(s)', { semNumero: true })} de ${p.periodo}${est ? ` (${est} deles estimados pela parcela do contrato, nos meses sem extrato)` : ''}, total descontado ${brl(p.descontado)}; a restituir ${brl(p.restituir)}${p.simples.meses ? ` (simples ${brl(p.simples.valor)}; em dobro ${brl(p.dobro.restituir)})` : ' (em dobro)'}.`);
     }
     l.push(`- TOTAL descontado ${brl(c.indebito.total.descontado)} · TOTAL a restituir ${brl(c.indebito.total.restituir)}.`);
   }
   if (c.prescricao?.meses) {
-    l.push(`PRESCRITOS (não pedir): ${c.prescricao.meses} desconto(s) anteriores a ${mesBr(c.prescricao.corte)}, ${brl(c.prescricao.descontado)} — ${c.prescricao.porContrato.map((p) => `contrato ${p.contrato}, ${p.periodo}`).join('; ')}. Peça a restituição só do período calculado acima; os fatos podem contar desde quando o desconto começou.`);
+    l.push(`PRESCRITOS (não pedir): ${c.prescricao.meses} ${plural(c.prescricao.meses, 'desconto(s)', { semNumero: true })} anteriores a ${mesBr(c.prescricao.corte)}, ${brl(c.prescricao.descontado)} — ${c.prescricao.porContrato.map((p) => `contrato ${p.contrato}, ${p.periodo}`).join('; ')}. Peça a restituição só do período calculado acima; os fatos podem contar desde quando o desconto começou.`);
   }
   for (const j of c.juros) {
     l.push(`ARGUMENTO, NÃO É PEDIDO (sem revisão de juros, regra da Dra.) — juros do contrato ${j.contrato}: taxa contratada ${j.taxaContratadaMensal}% a.m. contra taxa média de ${j.taxaMediaMensal}% a.m. (${String(j.razao).replace('.', ',')} vezes a média). Serve para mostrar a prática abusiva; não peça a diferença nem some ao valor da causa.`);

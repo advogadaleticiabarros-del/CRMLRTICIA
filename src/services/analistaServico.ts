@@ -9,6 +9,7 @@ import {
 } from './analistaDocumentos';
 import { downloadDriveFile } from './partnerInboxService';
 import { idDoArquivoNoDrive } from './kitProtocolo';
+import { plural } from '../utils/plural';
 
 /**
  * Dra. Helena com banco, IA e WhatsApp (regras em analistaDocumentos.ts).
@@ -163,7 +164,7 @@ export async function analisarCaso(caseId: number, opts: { avisar?: boolean; ped
     await import('./aprovacaoMensagens').then((m) => m.prepararParaAprovacao({ agente: 'analista', phone: fone, clientId: c.client_id, nome: c.name,
       texto: mensagemReenvio(c.name, pedidos), contexto: `A Dra. Helena analisou os documentos do caso nº ${c.id}: ${pedidos.length} precisam ser reenviados (ilegível, cortado ou comprovante antigo).` })).catch(() => null);
   }
-  registrarAcaoAgente('analista', `analisou ${docs.length} documento(s) de ${c.name}: ${graves} grave(s), ${atencao} de atenção`);
+  registrarAcaoAgente('analista', `analisou ${docs.length} ${plural(docs.length, 'documento(s)', { semNumero: true })} de ${c.name}: ${graves} ${plural(graves, 'grave(s)', { semNumero: true })}, ${atencao} de atenção`);
   return { ok: true as const, documentos: docs.length, graves, atencao, achados, relatorioDocId: doc.insertId };
 }
 

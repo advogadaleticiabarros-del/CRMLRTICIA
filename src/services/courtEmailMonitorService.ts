@@ -6,6 +6,7 @@ import { sendText, avisarFalhaEnvioWhatsapp } from './uazapiInstance';
 import { aiComplete } from './aiAssistant';
 import { limparTextoJudicial } from './textCleanup';
 import { ehEmailPush, lerMovimentosDoPush } from './pushTribunal';
+import { plural } from '../utils/plural';
 
 /**
  * Item 7 do plano — "Plano B" do monitoramento processual: se uma
@@ -346,11 +347,11 @@ export async function runCourtEmailScan(): Promise<ScanResult> {
       }
       if (!entraram.length) {
         jaCapturados++;
-        await logScan(msg, 'ja_capturado_djen', `Push ${push.tribunal}: ${movsPush.length} movimento(s), todos já no CRM`, processNumber, proc.id);
+        await logScan(msg, 'ja_capturado_djen', `Push ${push.tribunal}: ${movsPush.length} ${plural(movsPush.length, 'movimento(s)', { semNumero: true })}, todos já no CRM`, processNumber, proc.id);
         continue;
       }
       novos++;
-      await logScan(msg, 'movimentacao_registrada', `Push ${push.tribunal}: ${entraram.length} novo(s), ${repetidos} já no CRM`, processNumber, proc.id);
+      await logScan(msg, 'movimentacao_registrada', `Push ${push.tribunal}: ${entraram.length} ${plural(entraram.length, 'novo(s)', { semNumero: true })}, ${repetidos} já no CRM`, processNumber, proc.id);
       const clienteNome = await buscarNomeCliente(proc.client_id ?? null);
       const linhas = entraram.slice(0, 5).map((t) => `• ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
       if (entraram.length > 5) linhas.push(`• … e mais ${entraram.length - 5}`);

@@ -108,7 +108,7 @@
     </div>`);
     const folha = caixa.querySelector('.lote-colar-folha');
     const status = caixa.querySelector('.lote-colar-status');
-    const contar = () => { const n = blocosDoNo(folha).length; status.textContent = n ? `${n} parágrafo(s)` : ''; };
+    const contar = () => { const n = blocosDoNo(folha).length; status.textContent = n ? `${n} ${plural(n, 'parágrafo(s)', { semNumero: true })}` : ''; };
     folha.addEventListener('paste', (ev) => {
       ev.preventDefault();
       const html = ev.clipboardData.getData('text/html');
@@ -200,7 +200,7 @@
       const problemas = c.problemas.filter((p) => p.tipo !== 'nao_lidos');
       if (!c.lidos) return `<p class="lote-sub lote-conf-linha">${c.problemas.length ? e(c.problemas[0].texto) : 'Nenhum cartão RMC/RCC lido nos extratos.'}</p>`;
       const reu = (id) => { const a = lote.acoes.find((x) => x.id === id); return a ? (a.reu || a.titulo || `#${id}`) : `processo #${id}`; };
-      const resumo = problemas.length ? `<span class="lote-chip lote-grave">${problemas.length} ponto(s) a conferir</span>` : '<span class="lote-chip lote-ok">cada banco tem a sua peça</span>';
+      const resumo = problemas.length ? `<span class="lote-chip lote-grave">${problemas.length} ${plural(problemas.length, 'ponto(s)', { semNumero: true })} a conferir</span>` : '<span class="lote-chip lote-ok">cada banco tem a sua peça</span>';
       return `<details class="lote-conf"${problemas.length ? ' open' : ''}><summary>Cartões RMC/RCC lidos nos extratos ${resumo}</summary>
         <ul class="lote-docs">${c.bancos.map((b) => `<li><span><b>${e(b.banco)}</b>: ${e(b.contratos.map((k) => `${k.nomeTipo} nº ${k.numero || 's/nº'}`).join(', '))}</span>
           <small class="lote-bancos">${b.acoes.length ? `peça: ${b.acoes.map(reu).map(e).join(', ')}` : '<b>sem ação: precisa de uma peça própria</b>'}</small></li>`).join('')}</ul>
@@ -230,7 +230,7 @@
       const acao = inst.acoes.map((id) => lote.acoes.find((a) => a.id === id)).find(Boolean);
       const sit = acao ? chip(acao.situacao) : '<span class="lote-chip lote-grave">sem ação</span>';
       const desc = inst.descontos
-        ? `<p class="lote-inst-desc">Descontos lidos no benefício: <b>${brl(inst.descontos.total)}</b> em ${inst.descontos.meses} ${inst.descontos.meses === 1 ? 'mês' : 'meses'} (${e(inst.descontos.de)} a ${e(inst.descontos.ate)})${inst.descontos.estimados ? ` · mais ${inst.descontos.estimados} mês(es) estimado(s) pela parcela` : ''}</p>`
+        ? `<p class="lote-inst-desc">Descontos lidos no benefício: <b>${brl(inst.descontos.total)}</b> em ${inst.descontos.meses} ${inst.descontos.meses === 1 ? 'mês' : 'meses'} (${e(inst.descontos.de)} a ${e(inst.descontos.ate)})${inst.descontos.estimados ? ` · mais ${inst.descontos.estimados} ${plural(inst.descontos.estimados, 'mês(es) estimado(s)', { semNumero: true })} pela parcela` : ''}</p>`
         : '';
       return `<li class="lote-inst"><div class="lote-inst-cab"><span class="lote-banco-nome" data-n="${n}">${e(inst.banco)}${acao ? `<small>${e(acao.nomeFamilia || 'tese não identificada')}</small>` : ''}</span>${sit}</div>
         ${inst.contratos.length ? `<ul class="lote-inst-contratos">${inst.contratos.map(contratoHtml).join('')}</ul>` : '<p class="lote-inst-desc lote-relato-vazio">Nenhum contrato lido deste banco.</p>'}
@@ -245,7 +245,7 @@
       return `<section class="lote-bloco lote-intro" aria-labelledby="lote-assunto">
           <p class="lote-sobre">Sobre o caso</p>
           <h2 id="lote-assunto">${e(ap.assunto)}</h2>
-          <p class="lote-intro-linha">${abertas.length} ${abertas.length === 1 ? 'ação' : 'ações'}, uma peça por banco${lote.etapa ? ` · etapa: <b>${e(ETAPA[lote.etapa] || lote.etapa)}</b>` : ''} · ${r.prontas} pronta(s) · ${r.protocoladas} protocolada(s)</p>
+          <p class="lote-intro-linha">${abertas.length} ${abertas.length === 1 ? 'ação' : 'ações'}, uma peça por banco${lote.etapa ? ` · etapa: <b>${e(ETAPA[lote.etapa] || lote.etapa)}</b>` : ''} · ${r.prontas} ${plural(r.prontas, 'pronta(s)', { semNumero: true })} · ${r.protocoladas} ${plural(r.protocoladas, 'protocolada(s)', { semNumero: true })}</p>
           ${s ? maisTexto(s.paragrafo, 'lote-relato') : ''}
           ${s && s.relatoCliente ? `<div class="lote-relato-cliente"><span>Relato do cliente no atendimento</span>${maisTexto(s.relatoCliente, 'lote-relato')}</div>` : ''}
           <div class="lote-proximo lote-${PROXIMO[ap.proximo.tipo]}${ap.proximo.tipo === 'trava' ? ' lote-trava" role="alert"' : '"'}><b>${ap.proximo.tipo === 'trava' ? 'Travado' : 'Próximo passo'}</b><span>${e(ap.proximo.texto)}</span></div>
@@ -253,16 +253,16 @@
           <div class="lote-intro-grade">
             <div><h3>Instituições e contratos${s && s.base === 'lida' ? ' <small>(extrato de empréstimos do INSS)</small>' : ''}</h3>
               <ol class="lote-bancos-lista">${insts.map((i, n) => instituicaoHtml(i, n + 1)).join('')}</ol>
-              ${s && s.foraDasPecas ? `<p class="lote-sub">${s.foraDasPecas} contrato(s) lido(s) que a Dra. tirou das peças.</p>` : ''}</div>
+              ${s && s.foraDasPecas ? `<p class="lote-sub">${s.foraDasPecas} ${plural(s.foraDasPecas, 'contrato(s) lido(s)', { semNumero: true })} que a Dra. tirou das peças.</p>` : ''}</div>
             <div>
               ${s ? lista('Pontos de fato (o que as fontes dizem)', s.pontos) : ''}
               ${s ? lista('O que o cliente pede', s.pedidos) : ''}
               <h3>Documentos comuns</h3>${faltasHtml()}${conferenciaHtml()}
             </div>
           </div>
-          ${s && s.fatos.length ? `<details class="lote-conf"><summary>Linha do tempo <small>${s.fatos.length} fato(s) lido(s) nos documentos</small></summary>
+          ${s && s.fatos.length ? `<details class="lote-conf"><summary>Linha do tempo <small>${s.fatos.length} ${plural(s.fatos.length, 'fato(s) lido(s)', { semNumero: true })} nos documentos</small></summary>
             <ol class="lote-tempo">${s.fatos.map((f) => `<li><b>${e(f.data || 'sem data')}</b> ${e(f.texto)}</li>`).join('')}</ol></details>` : ''}
-          ${s && s.lacunas.length ? `<details class="lote-conf"><summary>O que falta apurar <small>${s.lacunas.length} ponto(s) sem fonte</small></summary>
+          ${s && s.lacunas.length ? `<details class="lote-conf"><summary>O que falta apurar <small>${s.lacunas.length} ${plural(s.lacunas.length, 'ponto(s)', { semNumero: true })} sem fonte</small></summary>
             <ul class="lote-faltas">${s.lacunas.map((t) => `<li>${e(t)}</li>`).join('')}</ul></details>` : ''}
         </section>`;
     }
@@ -270,7 +270,7 @@
     function acaoHtml(a, i) {
       const protocolada = a.situacao === 'protocolada';
       const peca = a.peca ? `Peça v${a.peca.versao}${a.peca.final ? ' · <b>versão final</b>' : ''}` : 'Sem peça';
-      const anexos = a.kit.length ? `${a.kit.length} anexo(s)` : 'nenhum anexo';
+      const anexos = a.kit.length ? `${a.kit.length} ${plural(a.kit.length, 'anexo(s)', { semNumero: true })}` : 'nenhum anexo';
       const unidos = (a.unidos || []).map((u) => `<li>#${u.id} — ${e(u.titulo || 'sem título')}${protocolada ? '' : ` <button type="button" class="lote-link" data-separar="${u.id}">Separar</button>`}</li>`).join('');
       return `<article class="lote-acao" data-id="${a.id}">
         <div class="lote-acao-lado"><div class="lote-acao-n">${i + 1}</div>
@@ -311,8 +311,8 @@
       };
       const comuns = visiveis.filter((d) => d.escopo === 'comum'), deAcao = visiveis.filter((d) => d.escopo === 'acao');
       const aPadronizar = visiveis.filter((d) => d.padrao && d.padrao !== d.original).length;
-      return `<div class="lote-docs-cab"><span>${visiveis.length} documento(s), cada um uma vez${lote.repetidos ? ` · <b>${lote.repetidos}</b> repetido(s) fora da lista e do kit` : ''}</span>
-          ${aPadronizar ? `<button type="button" class="btn-sm" data-acao="padronizar">Dar o nome padrão a ${aPadronizar} documento(s)</button>` : ''}</div>
+      return `<div class="lote-docs-cab"><span>${visiveis.length} ${plural(visiveis.length, 'documento(s)', { semNumero: true })}, cada um uma vez${lote.repetidos ? ` · <b>${lote.repetidos}</b> ${plural(lote.repetidos, 'repetido(s)', { semNumero: true })} fora da lista e do kit` : ''}</span>
+          ${aPadronizar ? `<button type="button" class="btn-sm" data-acao="padronizar">Dar o nome padrão a ${aPadronizar} ${plural(aPadronizar, 'documento(s)', { semNumero: true })}</button>` : ''}</div>
         ${lote.repetidos ? '<p class="lote-sub">Repetido é o mesmo arquivo em mais de uma ação, ou uma cópia com outro nome. Não é apagado: só não aparece, não vai no kit e não é lido de novo.</p>' : ''}
         <h4>Comuns a todas as ações</h4>${porTipo(comuns)}
         <h4>De um banco</h4>${porTipo(deAcao)}
@@ -329,7 +329,7 @@
         <header class="mesa-topo">
           <button type="button" class="mesa-voltar" data-acao="fechar">← Voltar ao quadro</button>
           <div class="mesa-quem"><h1>${e(lote.cliente)}</h1>
-            <p>Card do cliente · ${r.total} ${r.total === 1 ? 'ação' : 'ações'}${r.travadas ? ` · <b>${r.travadas} travada(s)</b>` : ''}</p></div>
+            <p>Card do cliente · ${r.total} ${r.total === 1 ? 'ação' : 'ações'}${r.travadas ? ` · <b>${r.travadas} ${plural(r.travadas, 'travada(s)', { semNumero: true })}</b>` : ''}</p></div>
         </header>
         <main class="lote-corpo">
           ${introHtml()}
@@ -406,7 +406,7 @@
       const pad = q('[data-acao="padronizar"]');
       if (pad) pad.onclick = async () => {
         pad.disabled = true;
-        try { const r2 = await api(`/api/lote/${clientId}/padronizar`, { method: 'POST', body: '{}' }); toast(`${r2.renomeados} documento(s) com o nome padrão. O nome de chegada fica guardado.`); mudou = true; await recarregar(); } catch (err) { toast(err.message, 'error'); pad.disabled = false; }
+        try { const r2 = await api(`/api/lote/${clientId}/padronizar`, { method: 'POST', body: '{}' }); toast(`${r2.renomeados} ${plural(r2.renomeados, 'documento(s)', { semNumero: true })} com o nome padrão. O nome de chegada fica guardado.`); mudou = true; await recarregar(); } catch (err) { toast(err.message, 'error'); pad.disabled = false; }
       };
       // Sobe um a um para o cliente (sem ação: vale para todas). Devolve quantos subiram.
       const progresso = q('.lote-progresso');
@@ -425,17 +425,17 @@
         const arquivos = [...env.files].filter((f) => f.size <= 15 * 1024 * 1024 || (toast(`${f.name}: maior que 15 MB`, 'error'), false));
         env.disabled = true;
         const ok = await enviarArquivos(arquivos);
-        toast(`${ok} arquivo(s) enviado(s)`); mudou = true; await recarregar();
+        toast(`${ok} ${plural(ok, 'arquivo(s) enviado(s)', { semNumero: true })}`); mudou = true; await recarregar();
       };
       const pasta = q('[data-acao="pasta"]');
       if (pasta) pasta.onchange = async () => {
         const { enviar, ignorados } = arquivosDaPasta([...pasta.files]);
         if (!enviar.length) { toast('Nenhum documento aceito nessa pasta (PDF, imagem ou Word, até 15 MB)', 'error'); pasta.value = ''; return; }
         const aviso = ignorados.length ? `\n\nFicam de fora ${ignorados.length}:\n${ignorados.slice(0, 8).map((x) => `• ${x.nome} (${x.motivo})`).join('\n')}${ignorados.length > 8 ? '\n…' : ''}` : '';
-        if (!(await uiConfirm(`Enviar ${enviar.length} documento(s) desta pasta para o cliente? Valem para todas as ações.${aviso}`))) { pasta.value = ''; return; }
+        if (!(await uiConfirm(`Enviar ${enviar.length} ${plural(enviar.length, 'documento(s)', { semNumero: true })} desta pasta para o cliente? Valem para todas as ações.${aviso}`))) { pasta.value = ''; return; }
         pasta.disabled = true;
         const ok = await enviarArquivos(enviar);
-        toast(`${ok} de ${enviar.length} documento(s) da pasta enviado(s)`); mudou = true; await recarregar();
+        toast(`${ok} de ${enviar.length} ${plural(enviar.length, 'documento(s) da pasta enviado(s)', { semNumero: true })}`); mudou = true; await recarregar();
       };
     }
 

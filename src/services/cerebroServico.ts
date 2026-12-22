@@ -5,6 +5,7 @@ import {
   lerNota, dividirEmTrechos, buscarTrechos, analisarCofre, montarPromptCerebro, blocoParaAgente, deveIgnorar,
   type Contexto, type Nota, type Trecho,
 } from './cerebro';
+import { plural } from '../utils/plural';
 
 /**
  * Cérebro com banco e IA: guarda o cofre do Obsidian (cerebro_notas /
@@ -108,7 +109,7 @@ export async function perguntarAoCerebro(pergunta: string, ctx: Contexto, quem =
 export async function contextoDoCerebro(texto: string, ctx: Contexto, quem: string, limite = 3): Promise<string> {
   try {
     const achados = await buscar(texto.slice(0, 2000), ctx, limite);
-    if (achados.length) registrarAcaoAgente('cerebro', `repassou ${achados.length} nota(s) da biblioteca para ${quem}`);
+    if (achados.length) registrarAcaoAgente('cerebro', `repassou ${achados.length} ${plural(achados.length, 'nota(s)', { semNumero: true })} da biblioteca para ${quem}`);
     return blocoParaAgente(achados);
   } catch { return ''; }
 }

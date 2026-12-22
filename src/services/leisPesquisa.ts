@@ -3,6 +3,7 @@ import {
   extrairCitacoes, interpretarPergunta, blocoFundamentos, relatorioConferencia, trechoRelevante, ROTULO_SITUACAO,
   type Fundamento, type ResultadoConferencia,
 } from './leisTexto';
+import { plural } from '../utils/plural';
 
 /** Começo de mensagem que é pedido de lei (o resto do assistente nunca começa assim). */
 const PEDIDO_DE_LEI = /^(?:leis?|arts?\.?|artigos?|s[uú]mulas?|oj|orienta[cç][aã]o jurisprudencial|tema|cf|clt|cpc|cdc|ctn|eca|adct|rps|loas|lindb|constitui[cç][aã]o)(?![a-zà-ú])/i;
@@ -117,7 +118,7 @@ export function criarPesquisa(deps: DepsPesquisa) {
     async fundamentosParaPeca(texto: string, ctx: ContextoPeca, quem: string): Promise<string> {
       const lista = await pesquisarFundamentos(texto, ctx);
       if (!lista.length) return '';
-      registrar('pesquisador', `separou ${lista.length} fundamento(s) conferido(s) no acervo de leis para ${quem}`);
+      registrar('pesquisador', `separou ${lista.length} ${plural(lista.length, 'fundamento(s) conferido(s)', { semNumero: true })} no acervo de leis para ${quem}`);
       return blocoFundamentos(lista);
     },
 
@@ -147,7 +148,7 @@ ${lista}`);
       }
       const confere = itens.filter((x) => x.situacao === 'confere').length;
       const contagem = { total: itens.length, confere, problemas: itens.length - confere, sentido: itens.filter((x) => x.sustenta === 'nao' || x.sustenta === 'parcial').length };
-      if (itens.length) registrar('verificador', `conferiu ${itens.length} citação(ões): ${confere} conferem${contagem.problemas ? `, ${contagem.problemas} com problema` : ''}${contagem.sentido ? `, ${contagem.sentido} a rever o sentido` : ''}`);
+      if (itens.length) registrar('verificador', `conferiu ${itens.length} ${plural(itens.length, 'citação(ões)', { semNumero: true })}: ${confere} conferem${contagem.problemas ? `, ${contagem.problemas} com problema` : ''}${contagem.sentido ? `, ${contagem.sentido} a rever o sentido` : ''}`);
       return { itens, contagem, relatorio: relatorioConferencia(itens) };
     },
   };

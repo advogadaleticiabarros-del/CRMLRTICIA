@@ -5,6 +5,7 @@ import { ajustarEntradaParceria } from '../services/partnerEntry';
 import { createProductionFolder } from '../services/DriveService';
 import { slaDiasEfetivosSql, pendenciasAbertasSql } from '../services/productionSla';
 import { normalizePhone } from '../services/whatsappQueue';
+import { plural } from '../utils/plural';
 
 const router = Router();
 
@@ -110,7 +111,7 @@ router.post('/:id/cases', async (req: Request, res: Response) => {
   // "a receber") quando o caso é PROTOCOLADO (ver rota production-stage em cases.ts).
   await logTimeline({
     clientId, caseId: caseIds[0] ?? null, eventType: 'parceria_registrada',
-    description: `Cliente registrado pela parceria ${partner.name} — ${processos.length} processo(s) na esteira · entrada será cobrada no protocolo.`,
+    description: `Cliente registrado pela parceria ${partner.name} — ${processos.length} ${plural(processos.length, 'processo(s)', { semNumero: true })} na esteira · entrada será cobrada no protocolo.`,
     userId: req.user!.id,
   });
 

@@ -11,6 +11,7 @@
 
 import type { PlanilhaAtualizada } from './planilhaCalculos';
 import { analisarContratos, corteDaPrescricao, type AnaliseContratos, type ContaBancaria, type ContextoAnalise } from './analiseContratos';
+import { plural } from '../utils/plural';
 
 export interface Desconto { competencia: string; valor: number; contrato?: string | null; fonte?: string | null }
 
@@ -229,14 +230,14 @@ export function calcularPeca(e: EntradaCalculo): CalculoPeca {
   // Prescrição quinquenal (art. 27 do CDC): só os últimos 60 meses entram, mesmo com o contrato ativo.
   const corte = corteDaPrescricao(hoje);
   const indebito = calcularIndebito(todos.filter((d) => d.competencia >= corte));
-  if (indebito.repetidosIgnorados) avisos.push(`${indebito.repetidosIgnorados} desconto(s) apareceram em mais de um documento e foram contados uma vez só.`);
+  if (indebito.repetidosIgnorados) avisos.push(`${indebito.repetidosIgnorados} ${plural(indebito.repetidosIgnorados, 'desconto(s)', { semNumero: true })} apareceram em mais de um documento e foram contados uma vez só.`);
   const unicos = descontosUnicos(todos).descontos;
   const antigos = calcularIndebito(unicos.filter((d) => d.competencia < corte));
   const prescricao: Prescritos = {
     corte, meses: antigos.porContrato.reduce((s, c) => s + c.meses, 0), descontado: antigos.total.descontado,
     porContrato: antigos.porContrato.map((c) => ({ contrato: c.contrato, meses: c.meses, periodo: c.periodo, descontado: c.descontado })),
   };
-  if (prescricao.meses) avisos.push(`${prescricao.meses} desconto(s) anteriores a ${mesBr(corte)} (${brl(prescricao.descontado)}) ficaram fora do cálculo: mais de 5 anos, prescritos (art. 27 do CDC).`);
+  if (prescricao.meses) avisos.push(`${prescricao.meses} ${plural(prescricao.meses, 'desconto(s)', { semNumero: true })} anteriores a ${mesBr(corte)} (${brl(prescricao.descontado)}) ficaram fora do cálculo: mais de 5 anos, prescritos (art. 27 do CDC).`);
   const juros: ComparacaoJuros[] = [];
   for (const c of e.contratos || []) {
     if (!c.taxa_mensal) continue;

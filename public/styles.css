@@ -660,28 +660,28 @@ tr.row-pessoal td { background: rgba(193,154,78,.05); }
 .kf-apply:hover { background: #b08c44; }
 .kf-empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 14px; }
 
-/* ── Produção v2 — card sem side-tab, barra SLA no topo ── */
-#prod-board .kf-card { position: relative; gap: 2px; padding: 12px 13px 10px; }
-#prod-board .kf-card::before {
-  content: ''; position: absolute; top: 0; left: 10px; right: 10px;
-  height: 3px; border-radius: 0 0 2px 2px; background: var(--green, #1a7a3d);
-}
-#prod-board .kf-card.sla-warn::before { background: var(--amber, #b8860b); }
-#prod-board .kf-card.sla-danger::before { background: var(--red, #c0392b); }
-#prod-board .kf-card.sla-done::before { background: var(--green, #1a7a3d); height: 2px; opacity: .5; }
-.prod-card-top { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
-.prod-sla { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.prod-sla.ok { color: var(--green, #1a7a3d); }
+/* ── Produção (22/12/2026): sem faixa colorida no topo; o prazo é dito em texto
+   ("Dia 6 de 10", "Atrasado · 14 dias") e o cartão atrasado ganha só a borda. ── */
+#prod-board .kf-card { position: relative; gap: 4px; padding: 12px 14px; min-width: 0; }
+#prod-board .kf-card.sla-danger { border-color: rgba(192, 57, 43, .45); }
+.prod-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.prod-sla { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.prod-sla.ok { color: var(--text-muted); }
 .prod-sla.warn { color: var(--amber, #b8860b); }
 .prod-sla.danger { color: var(--red, #c0392b); }
-.prod-indicators { display: flex; align-items: center; gap: 5px; }
-.prod-partner-tag {
-  font-size: 12px; font-weight: 600; color: var(--gold, #c9a227);
-  background: var(--gold-soft, #efe3c8); padding: 1px 7px; border-radius: 8px; white-space: nowrap;
+.prod-indicators { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 2px 0; }
+.prod-partner-tag, .prod-pend-tag, .prod-unidos-tag, .prod-lote-tag {
+  display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; line-height: 1.5;
+  padding: 1px 8px; border-radius: 6px; white-space: nowrap;
 }
-.prod-pend-tag { font-size: 12px; font-weight: 600; color: var(--blue, #2f6fb0); display: flex; align-items: center; gap: 2px; }
+.prod-partner-tag { color: #6b4f1d; background: var(--gold-soft, #efe3c8); }
+.prod-pend-tag { color: #1d4f91; background: #e6eefa; }
 /* Processo único (vários pedidos, uma peça) */
-.prod-unidos-tag { font-size: 12px; font-weight: 600; color: #1d4f91; background: #e6eefa; padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+.prod-unidos-tag { color: #1d4f91; background: #e6eefa; }
+[data-theme="escuro"] .prod-partner-tag { color: #e8c887; }
+[data-theme="escuro"] .prod-pend-tag { color: #9cc0f2; background: rgba(29,79,145,.28); }
+#prod-board .kf-cards { overflow-x: hidden; }
+.kf-head .kf-titulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-theme="escuro"] .prod-unidos-tag { color: #9cc0f2; background: rgba(29,79,145,.28); }
 .prod-juncao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 16px; background: #e6eefa; color: #1d3f6e; font-size: 13px; border-bottom: 1px solid var(--border); }
 [data-theme="escuro"] .prod-juncao { background: rgba(29,79,145,.22); color: #c9dcf7; }
@@ -772,6 +772,7 @@ tr.row-pessoal td { background: rgba(193,154,78,.05); }
 
 /* Tema escuro */
 [data-theme="escuro"] .prod-partner-tag { background: rgba(201,169,98,.15); }
+[data-theme="escuro"] .prod-lote-tag { border-color: var(--border); }
 [data-theme="escuro"] .prod-cmd-bar { background: var(--surface); }
 [data-theme="escuro"] .prod-metrics { background: var(--surface); }
 [data-theme="escuro"] .prod-ctx-menu { background: var(--surface); }
@@ -1184,7 +1185,7 @@ input, select, textarea { transition: border-color .16s, box-shadow .16s; }
   .cal-header h3 { min-width: auto; font-size: 18px; }
   .cal-day { min-height: 60px; padding: 4px 3px 5px; }
   .cal-day .num { width: 20px; height: 20px; font-size: 11px; }
-  .cal-chip { font-size: 9.5px; padding: 1px 4px; border-left-width: 2px; }
+  .cal-chip { font-size: 11px; padding: 1px 4px; border-left-width: 2px; }
 
   /* Modal vira folha inferior (bottom sheet) com área segura embaixo */
   #modal-body { padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); }
@@ -1311,7 +1312,7 @@ input, select, textarea { transition: border-color .16s, box-shadow .16s; }
   .page tbody td:last-child { border-bottom: none; padding-bottom: 0; }
   .page tbody td::before {
     content: attr(data-label); flex: 0 0 40%; text-align: left;
-    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+    font-size: 12px; font-weight: 600;
     color: var(--text-muted); white-space: normal;
   }
 
@@ -1969,7 +1970,7 @@ crm-grafico { position: relative; }
 .gr-dica small { opacity: .85; }
 .gr-dica-solta { position: fixed; left: 0; top: 0; z-index: 9999; max-width: calc(100vw - 16px); padding: 6px 10px; transition: opacity .12s; }
 .gr-dica-solta.on { opacity: 1; }
-.gr-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gr-leitor { position: absolute; display: block; width: 1px; height: 1px; max-width: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .sw.sw-linha { height: 3px; }
 [data-theme="escuro"] .gr-dica, [data-theme="escuro"] .gr-dica-solta { background: #f2ece0; color: #221d16; }
 [data-theme="escuro"] .gr-parte[style*="--navy"] { color: #221d16; }
@@ -2085,27 +2086,13 @@ crm-grafico { position: relative; }
 }
 
 /* ── Responsividade: Desktop, Tablet, Mobile ── */
-@media (min-width: 1440px) {
-  /* Desktop grande: expandir cards e formulários */
-  .card { max-width: 100%; }
-}
-
-@media (min-width: 1024px) and (max-width: 1439px) {
-  /* Desktop padrão: cards ocupam 85% */
-  .card { width: 85% !important; margin-left: auto !important; margin-right: auto !important; }
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  /* Tablet: cards ocupam 90% */
-  .card { width: 90% !important; margin-left: auto !important; margin-right: auto !important; }
-}
-
+/* (22/12/2026) Removida a regra que deixava os cartões com 85% (1024–1439 px) e
+   90% (768–1023 px) da largura, centralizados: as tabelas ficavam desalinhadas dos
+   indicadores e filtros acima delas e cortadas no monitor em pé. Cartão ocupa a
+   largura toda em qualquer tela. */
 @media (max-width: 767px) {
-  /* Mobile: full width, sem excesso de padding */
-  .card { width: 100% !important; margin: 0 !important; border-radius: 0; }
   .form-grid { gap: 12px; }
   .form-row { flex-direction: column; }
-  .tabs { flex-wrap: wrap; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -2165,7 +2152,7 @@ crm-grafico { position: relative; }
 .wa-pasta-tab:hover { background: var(--surface-2, rgba(0,0,0,.03)); }
 .wa-pasta-tab:hover { color: var(--navy-deep); }
 .wa-pasta-tab.active { color: var(--navy-deep); border-bottom-color: var(--gold); }
-.wa-pasta-count { background: var(--surface-2, #f0f2f5); color: var(--text-muted); font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 9px; line-height: 1.5; }
+.wa-pasta-count { background: var(--surface-2, #f0f2f5); color: var(--text-muted); font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 9px; line-height: 1.5; }
 .wa-pasta-tab.active .wa-pasta-count { background: var(--gold-soft, #efe3c8); color: var(--navy-deep); }
 
 /* Botão único "Filtrar" + menu suspenso — pedido explícito da usuária pra
@@ -2876,7 +2863,7 @@ details.lote-relato p { margin: 0; white-space: pre-line; }
 }
 
 /* Card do cliente no quadro */
-.prod-lote-tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-soft); }
+.prod-lote-tag { background: var(--surface-2); color: var(--text-soft); border: 1px solid var(--border-soft); }
 .prod-lote-bancos { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); }
 
 .lote-enviar-final { display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
@@ -3041,7 +3028,7 @@ html.voz-aberta { overflow: hidden; }
 }
 @keyframes voz-respira { 50% { transform: scale(1.03); } }
 .voz-estado {
-  font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-soft); margin: 0;
+  font-size: 13px; font-weight: 600; color: var(--gold-soft); margin: 0;
   min-height: 1.4em;
 }
 .voz-painel[data-estado="ouvindo"] .voz-estado,
@@ -3131,7 +3118,7 @@ html.voz-aberta { overflow: hidden; }
 @keyframes rdEntra { from { transform: translateY(10px); opacity: .5; } to { transform: none; opacity: 1; } }
 
 .rd-folha { position: relative; padding: 30px 34px 24px; border-bottom: 1px solid var(--rd-fio); }
-.rd-juizo { font-family: 'Spectral', Georgia, serif; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted);
+.rd-juizo { font-family: 'Spectral', Georgia, serif; font-size: 13px; color: var(--text-muted);
   padding-bottom: 12px; border-bottom: 1px solid var(--rd-fio); margin-right: 140px; line-height: 1.5; }
 .rd-parabens { font-family: 'Spectral', Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1.1; letter-spacing: -.015em; color: var(--navy-deep); margin: 20px 0 8px; text-wrap: balance; }
 .rd-frase { font-family: 'Spectral', Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--text); margin: 0; max-width: 44ch; }
@@ -3260,4 +3247,149 @@ html.voz-aberta { overflow: hidden; }
   .wa-shell.chat-open .wa-input { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 2px; }
   .wa-shell.chat-open #wa-sugerir-horario { display: none; }
   body:has(.wa-shell.chat-open) .voz-botao, body:has(.wa-shell.chat-open) .bottom-nav { display: none; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ACABAMENTO (22/12/2026) — uma regra para cada coisa, em todas as telas.
+   Pedido da Jessica: "nada com inconsistência visual, com cara de IA e
+   disfuncional". Medido em 1536×864, 1920×1080, monitor em pé 1080×1920,
+   tablet 820×1180 e celular 390×844 (auditor em .claude/skills/previa-visual).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Etiqueta única (área, dativo, parceria, movimentação): mesmo tamanho, mesma
+   forma, sem caixa alta. Substitui os três estilos que conviviam na lista. */
+.etiquetas { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.etiqueta {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+  font-size: 11.5px; font-weight: 600; line-height: 1.5; letter-spacing: 0;
+  padding: 1px 8px; border-radius: 6px; white-space: nowrap;
+  background: var(--gold-soft, #efe3c8); color: #5c4519;
+}
+.etiqueta.escura { background: var(--navy); color: #fff; }
+.etiqueta.alerta { background: #fdecec; color: #a8322a; }
+.etiqueta .ic-xs, .etiqueta svg { width: 12px; height: 12px; flex: none; }
+[data-theme="escuro"] .etiqueta { background: rgba(201,169,98,.16); color: #e8c887; }
+[data-theme="escuro"] .etiqueta.escura { background: var(--gold); color: #231e1a; }
+[data-theme="escuro"] .etiqueta.alerta { background: rgba(196,69,59,.2); color: #f0a49c; }
+
+/* Célula com título + etiquetas + linha de apoio (CPF, número do processo). */
+.cel-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.cel-sub { display: block; margin-top: 3px; color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cel-contato { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* KPI: a linha de apoio ("total … · parceira …") fica fora do número grande,
+   quebra linha quando precisa e nunca é cortada. */
+.kpi .kpi-sub { margin-top: 6px; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* Tabelas no computador: ocupam o cartão inteiro e, se não couberem (monitor
+   em pé, janela estreita), rolam dentro do cartão em vez de cortar colunas. */
+@media (min-width: 881px) {
+  .page .card { overflow-x: auto; overflow-y: hidden; }
+  .page .card > table, .page .card > div > table { min-width: 100%; }
+}
+/* Janela até 1366 px: células mais justas para a tabela caber sem rolar. */
+@media (min-width: 881px) and (max-width: 1366px) {
+  thead th { padding: 12px 12px; }
+  tbody td { padding: 12px 12px; }
+  thead th:first-child, tbody td:first-child { padding-left: 18px; }
+  thead th:last-child, tbody td:last-child { padding-right: 18px; }
+}
+
+/* Botão da Lívia (canto inferior direito): espaço reservado no fim de cada
+   tela para o último botão nunca ficar escondido atrás dele. Telas que já
+   ocupam a altura exata (WhatsApp, quadros) não precisam. */
+.page::after { content: ''; display: block; height: 76px; }
+body.foco-total .page::after,
+.page:has(.wa-shell)::after,
+.page:has(.kanban-wrap.altura-tela)::after { display: none; }
+.voz-botao { width: 50px; height: 50px; right: 18px; bottom: 18px; }
+.voz-botao img { width: 30px; height: 30px; }
+
+/* Barra do topo entre 881 e 1279 px (monitor em pé, notebook com zoom):
+   saudação numa linha só, botões com ícone e texto lado a lado. */
+@media (min-width: 881px) {
+  .topbar { gap: 16px; }
+  .topbar-greeting { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .topbar-actions { flex: 0 0 auto; }
+  .topbar-actions .btn-sm { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .topbar-compact-title { display: none !important; }
+}
+@media (min-width: 881px) and (max-width: 1279px) {
+  .topbar-date { display: none; }
+  .topbar-actions { gap: 8px; }
+  .topbar-actions #discover-btn { font-size: 0; gap: 0; width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .topbar-actions #discover-btn .ic { width: 18px; height: 18px; margin: 0; }
+}
+
+/* Quadros (kanban): nada de barra de rolagem lateral dentro da coluna. */
+.kf-cards { overflow-x: hidden; }
+.kf-card strong, .kf-card small { min-width: 0; }
+
+/* Abas no celular e tablet: uma faixa só, que desliza para o lado (sem empilhar
+   em várias linhas centralizadas); a aba ativa vem para o meio ao ser tocada. */
+@media (max-width: 880px) {
+  .tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; scroll-snap-align: center; }
+}
+
+/* Topo no celular: sem a saudação cortada ("Bom...") e sem o botão de tela cheia,
+   que não serve no telefone. A saudação continua no título da tela Hoje. */
+@media (max-width: 600px) {
+  .topbar-greeting { display: none; }
+  .topbar-actions #fullscreen-btn { display: none; }
+  .topbar-actions { margin-left: auto; }
+}
+
+/* Produção: busca na mesma altura dos filtros; seletor mostra o texto inteiro. */
+.prod-search input { padding: 0; min-height: 0; height: auto; border: none; box-shadow: none; }
+.prod-cmd-right { flex-wrap: wrap; }
+select.prod-filter-btn { width: auto; min-width: max-content; padding-right: 32px; height: 32px; }
+
+/* Painéis do Dashboard: título e contagem na mesma linha de texto ("Prazos
+   críticos (72h) (5)" não quebra mais com o número solto). */
+.dash-panel-h strong { display: block; line-height: 1.35; }
+
+/* Indicadores em fileiras equilibradas no computador: 8 viram 4 + 4 (e não 6 + 2),
+   7 viram 4 + 3, 5 e 6 ficam numa fileira só quando cabem. */
+@media (min-width: 881px) {
+  .kpi-grid:has(> .kpi:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpi-grid:has(> .kpi:nth-child(7):last-child),
+  .kpi-grid:has(> .kpi:nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpi-grid:has(> .kpi:nth-child(5):last-child),
+  .kpi-grid:has(> .kpi:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .kpi-grid:has(> .kpi:nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (min-width: 1440px) {
+  .kpi-grid:has(> .kpi:nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Abas no computador: um pouco mais justas para caberem numa linha. */
+@media (min-width: 881px) and (max-width: 1700px) {
+  .tabs .tab { padding-left: 13px; padding-right: 13px; }
+}
+
+/* Celular e tablet: campo de busca visível (antes tinha a mesma cor da página e
+   nenhuma borda). Tablet em pé: filtros em duas colunas, busca na largura toda. */
+@media (max-width: 880px) {
+  .toolbar input[type="text"], .toolbar input[type="search"], .toolbar input:not([type]) {
+    background: var(--surface, #fff); border: 1px solid var(--border);
+  }
+}
+@media (min-width: 601px) and (max-width: 880px) {
+  .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: center; }
+  .toolbar > input:first-child, .toolbar > .spacer + button:last-child { grid-column: 1 / -1; }
+  .toolbar > .spacer { display: none; }
+}
+
+/* Letra mínima legível para textos de apoio (alguns herdavam 10,4 px). */
+#page small, .modal small { font-size: max(.85em, 11.5px); }
+
+/* Celular e tablet: tabela vira cartões, então nenhuma largura mínima fixa vale
+   (a de Resultados pedia 980 px e saía da tela). */
+@media (max-width: 880px) {
+  .page table { min-width: 0 !important; }
 }

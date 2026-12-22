@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { ExecutiveReportData } from './executiveReport';
 import { Narrative, delta, Delta } from './executiveReportNarrative';
+import { plural } from '../utils/plural';
 
 // ── Identidade visual — mesma paleta do papel timbrado usado nos documentos
 // (printBranded/docTableHtml em public/app.js): navy + dourado, serif pro
@@ -183,7 +184,7 @@ export function buildExecutiveReportPdf(d: ExecutiveReportData, prev: ExecutiveR
     // ── Volume de trabalho: processos protocolados ───────────────────────
     sectionTitle(`Processos protocolados no mês (${d.processos.total_protocolados})`);
     doc.font('Helvetica').fontSize(9.5).fillColor(MUTED)
-      .text(`${d.processos.proprios} próprio(s) · ${d.processos.parcerias} de parceria`);
+      .text(`${d.processos.proprios} ${plural(d.processos.proprios, 'próprio(s)', { semNumero: true })} · ${d.processos.parcerias} de parceria`);
     doc.moveDown(0.35);
     if (d.processos.protocolados.length) {
       const colX = [PAGE_MARGIN, PAGE_MARGIN + 140, PAGE_MARGIN + 292, PAGE_MARGIN + 382, PAGE_MARGIN + 452];

@@ -13,6 +13,7 @@ import { planilhaMarkdown, planilhaXlsx } from './planilhaCalculos';
 import { montarDemonstrativo, demonstrativoMarkdown, demonstrativoPdf } from './demonstrativoDescontos';
 import { MIME_XLSX } from './xlsxSimples';
 import { numeroDaVersao } from './mesaCaso';
+import { plural } from '../utils/plural';
 
 /**
  * Geração da PETIÇÃO INICIAL pela esteira dos agentes (esteiraPeca.ts): leitura
@@ -189,7 +190,7 @@ export async function analyzeCaseDrive(
   if (cf.drive_folder_url) {
     marcar('Abrindo a pasta do Drive');
     const pasta = await importDriveFolder(caseId, cf.client_id ?? null, cf.drive_folder_url, actorId,
-      (feito, total, nome) => marcar(nome ? `Pasta: lendo ${nome} (${feito + 1} de ${total})` : `Pasta: ${total} arquivo(s) encontrados`, feito, total))
+      (feito, total, nome) => marcar(nome ? `Pasta: lendo ${nome} (${feito + 1} de ${total})` : `Pasta: ${total} ${plural(total, 'arquivo(s)', { semNumero: true })} encontrados`, feito, total))
       .catch((e: any) => ({ novos: [] as string[], erro: String(e?.message || e) }));
     imported = pasta.novos.length; erroDrive = pasta.erro;
   }
@@ -334,7 +335,7 @@ export async function buildPeticaoInicial(caseId: number, actorId: number, force
   const docId = ins.insertId;
 
   const faltam = r.conferencia.filter((c) => !c.presente).length;
-  const resumo = `Esteira da peça: ${r.fontesLidas.length} fonte(s) lida(s)${r.leituraReaproveitada ? ' (leitura dos documentos reaproveitada de outra peça do cliente, sem nova leitura pela IA)' : ''} · modelo: ${r.escolha.modelos.join(' + ') || 'nenhum do cofre'}`
+  const resumo = `Esteira da peça: ${r.fontesLidas.length} ${plural(r.fontesLidas.length, 'fonte(s) lida(s)', { semNumero: true })}${r.leituraReaproveitada ? ' (leitura dos documentos reaproveitada de outra peça do cliente, sem nova leitura pela IA)' : ''} · modelo: ${r.escolha.modelos.join(' + ') || 'nenhum do cofre'}`
     + (r.calculo.indebito.total.restituir ? ` · a restituir ${brl(r.calculo.indebito.total.restituir)}` : '')
     + (r.calculo.atualizacao?.dataBase ? ` · atualizado pelo Calculista ${brl(r.calculo.atualizacao.total.total)} (planilha de cálculos)` : '')
     + (r.calculo.valorDaCausa.total ? ` · valor da causa calculado ${brl(r.calculo.valorDaCausa.total)}` : '')

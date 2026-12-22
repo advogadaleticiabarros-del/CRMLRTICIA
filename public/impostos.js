@@ -92,10 +92,10 @@
                 ${r.no_das ? `<tr><td>Base paga no DAS</td><td style="text-align:right">${money(r.no_das)}</td></tr>` : ''}
                 ${r.sucumbencia_controversa ? `<tr><td>Sucumbência (à parte)</td><td style="text-align:right">${money(r.sucumbencia_controversa)}</td></tr>` : ''}
               </table>
-              ${r.sem_nfse ? `<p style="color:var(--red);font-size:12px;margin:6px 0 0">${r.sem_nfse} recebimento(s) sem nota fiscal.</p>` : ''}
+              ${r.sem_nfse ? `<p style="color:var(--red);font-size:12px;margin:6px 0 0">${r.sem_nfse} ${plural(r.sem_nfse, 'recebimento(s)', { semNumero: true })} sem nota fiscal.</p>` : ''}
               ${r.alerta_lucros ? '<p style="color:#b8860b;font-size:12px;margin:6px 0 0">Acima de R$ 50 mil no mês: lucro distribuído ao sócio acima disso tem 10% de IR retido (Lei 15.270/2025).</p>' : ''}
             </div>`).join('')}</div>
-          ${dados.sem_data ? `<p class="sub" style="margin-top:8px">${dados.sem_data} recebimento(s) ainda sem data (ex.: dativo na lista da Sefaz) entram no mês em que forem pagos.</p>` : ''}
+          ${dados.sem_data ? `<p class="sub" style="margin-top:8px">${dados.sem_data} ${plural(dados.sem_data, 'recebimento(s)', { semNumero: true })} ainda sem data (ex.: dativo na lista da Sefaz) entram no mês em que forem pagos.</p>` : ''}
         </div>`;
     };
 

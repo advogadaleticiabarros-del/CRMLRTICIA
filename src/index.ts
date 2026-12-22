@@ -7,6 +7,7 @@ import { startCronJobs } from './crons';
 import { setIo } from './services/waSocket';
 import { WHATSAPP_ROLES } from './middleware/auth';
 import { sessoes } from './services/sessaoUsuario';
+import { plural } from './utils/plural';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,7 +50,7 @@ async function bootstrap() {
   try {
     const { runMigrations, avisarFalhaMigration } = await import('./config/migrations');
     const m = await runMigrations();
-    if (m.aplicadas.length) console.log(`🗄️  ${m.aplicadas.length} migration(s) aplicada(s): ${m.aplicadas.join(', ')}`);
+    if (m.aplicadas.length) console.log(`🗄️  ${m.aplicadas.length} ${plural(m.aplicadas.length, 'migration(s) aplicada(s)', { semNumero: true })}: ${m.aplicadas.join(', ')}`);
     else if (!m.falha) console.log(`🗄️  Banco em dia (${m.jaAplicadas} migrations aplicadas).`);
     if (m.falha) {
       console.error(
@@ -68,7 +69,7 @@ async function bootstrap() {
   try {
     const { guardarSenhasDosCards } = await import('./services/loteProducaoMysql');
     const r = await guardarSenhasDosCards();
-    if (r.movidas) console.log(`🔐 ${r.movidas} senha(s) do Meu INSS saíram da observação do card e foram para a ficha do cliente.`);
+    if (r.movidas) console.log(`🔐 ${r.movidas} ${plural(r.movidas, 'senha(s)', { semNumero: true })} do Meu INSS saíram da observação do card e foram para a ficha do cliente.`);
     if (r.divergentes.length) console.warn(`⚠️  Senha do Meu INSS no card difere da guardada na ficha (casos ${r.divergentes.join(', ')}): conferir.`);
   } catch (e: any) {
     console.error('Senhas do Meu INSS nos cards (o CRM sobe mesmo assim):', e?.message);
@@ -80,14 +81,14 @@ async function bootstrap() {
   try {
     const { cifrarTokensEmRepouso } = await import('./services/tokenEncryption');
     const r = await cifrarTokensEmRepouso();
-    if (r.cifrados > 0)   console.log(`🔐 LGPD: ${r.cifrados} token(s) cifrado(s) em repouso.`);
-    if (r.recifrados > 0) console.log(`🔑 LGPD: ${r.recifrados} token(s) MIGRADO(S) da chave antiga para a ENCRYPTION_KEY. Gmail/Drive/Agenda seguem funcionando.`);
+    if (r.cifrados > 0)   console.log(`🔐 LGPD: ${r.cifrados} ${plural(r.cifrados, 'token(s) cifrado(s)', { semNumero: true })} em repouso.`);
+    if (r.recifrados > 0) console.log(`🔑 LGPD: ${r.recifrados} ${plural(r.recifrados, 'token(s)', { semNumero: true })} MIGRADO(S) da chave antiga para a ENCRYPTION_KEY. Gmail/Drive/Agenda seguem funcionando.`);
     if (r.cifrados === 0 && r.recifrados === 0 && r.jaCifrados > 0) {
-      console.log(`🔐 LGPD: tokens cifrados e legíveis (${r.jaCifrados} campo(s)).`);
+      console.log(`🔐 LGPD: tokens cifrados e legíveis (${r.jaCifrados} ${plural(r.jaCifrados, 'campo(s)', { semNumero: true })}).`);
     }
     if (r.ilegiveis > 0) {
       console.error(
-        `🚨 [LGPD] ${r.ilegiveis} token(s) NÃO abrem com nenhuma chave conhecida.\n` +
+        `🚨 [LGPD] ${r.ilegiveis} ${plural(r.ilegiveis, 'token(s)', { semNumero: true })} NÃO abrem com nenhuma chave conhecida.\n` +
         '    A ENCRYPTION_KEY foi trocada sem migração. É preciso RECONECTAR as contas ' +
         '(Gmail da parceria, Google Agenda) em Configurações/Integrações.'
       );
@@ -140,7 +141,7 @@ async function bootstrap() {
     setTimeout(() => {
       import('./services/geracaoPecaMysql')
         .then(({ geracaoPeca }) => geracaoPeca.retomar())
-        .then((n) => { if (n) console.log(`📝 ${n} geração(ões) de peça retomada(s) depois do reinício`); })
+        .then((n) => { if (n) console.log(`📝 ${n} ${plural(n, 'geração(ões) de peça retomada(s)', { semNumero: true })} depois do reinício`); })
         .catch((e) => console.error('Retomar gerações de peça:', e?.message || e));
     }, 20_000);
   }

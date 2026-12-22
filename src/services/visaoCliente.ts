@@ -1,3 +1,4 @@
+import { plural } from '../utils/plural';
 /**
  * Visão completa do cliente (pedido da Jessica, 18/10/2026): pesquisar um
  * cliente na página inicial e ver tudo dele num lugar só — se é dativo,
@@ -30,13 +31,13 @@ export function relacoes(d: {
   const dativosAtivos = d.dativos.filter((x) => x.status !== 'recusada');
   if (dativosAtivos.length || d.isDative) {
     const comarcas = [...new Set(dativosAtivos.map((x) => x.comarca).filter(Boolean))];
-    out.push({ tipo: 'dativo', rotulo: 'Dativo', detalhe: dativosAtivos.length ? `${dativosAtivos.length} nomeação(ões)${comarcas.length ? ` · ${comarcas.join(', ')}` : ''}` : 'marcado como dativo' });
+    out.push({ tipo: 'dativo', rotulo: 'Dativo', detalhe: dativosAtivos.length ? `${dativosAtivos.length} ${plural(dativosAtivos.length, 'nomeação(ões)', { semNumero: true })}${comarcas.length ? ` · ${comarcas.join(', ')}` : ''}` : 'marcado como dativo' });
   }
   const casosDativos = new Set(d.dativos.map((x) => x.case_id).filter(Boolean));
   const parceria = d.casos.filter((c) => c.partner_id);
   if (parceria.length) {
     const nomes = [...new Set(parceria.map((c) => c.partner_name).filter(Boolean))];
-    out.push({ tipo: 'parceria', rotulo: 'Parceria', detalhe: `${parceria.length} caso(s)${nomes.length ? ` com ${nomes.join(', ')}` : ''}` });
+    out.push({ tipo: 'parceria', rotulo: 'Parceria', detalhe: `${parceria.length} ${plural(parceria.length, 'caso(s)', { semNumero: true })}${nomes.length ? ` com ${nomes.join(', ')}` : ''}` });
   }
   const proprios = d.casos.filter((c) => !c.partner_id && !casosDativos.has(c.id));
   // Processo monitorado sem caso (ou de caso próprio), que não é de dativo nem de parceria.
@@ -44,7 +45,7 @@ export function relacoes(d: {
   const procDativos = new Set(d.dativos.map((x) => x.legal_process_id).filter(Boolean));
   const procSoltos = (d.processos || []).filter((p) => !procDativos.has(p.id) && !(p.case_id && (casosParceria.has(p.case_id) || casosDativos.has(p.case_id) || proprios.some((c) => c.id === p.case_id))));
   if (proprios.length || procSoltos.length) {
-    const partes = [proprios.length ? `${proprios.length} caso(s)` : '', procSoltos.length ? `${procSoltos.length} processo(s) sem caso cadastrado` : ''].filter(Boolean);
+    const partes = [proprios.length ? `${proprios.length} ${plural(proprios.length, 'caso(s)', { semNumero: true })}` : '', procSoltos.length ? `${procSoltos.length} ${plural(procSoltos.length, 'processo(s)', { semNumero: true })} sem caso cadastrado` : ''].filter(Boolean);
     out.push({ tipo: 'proprio', rotulo: 'Próprio', detalhe: `${partes.join(' e ')} do escritório` });
   }
   return out;
@@ -126,16 +127,16 @@ export function alertas(d: {
     const dd = dia(p.deadline_date); if (!dd) continue;
     const falta = diasEntre(hoje, dd);
     if (falta < 0) out.push({ nivel: 'urgente', texto: `Prazo vencido em ${br(dd)}: ${p.description}` });
-    else if (falta <= 7) out.push({ nivel: falta <= 2 ? 'urgente' : 'atencao', texto: `Prazo em ${falta === 0 ? 'hoje' : `${falta} dia(s)`} (${br(dd)}): ${p.description}` });
+    else if (falta <= 7) out.push({ nivel: falta <= 2 ? 'urgente' : 'atencao', texto: `Prazo em ${falta === 0 ? 'hoje' : `${falta} ${plural(falta, 'dia(s)', { semNumero: true })}`} (${br(dd)}): ${p.description}` });
   }
   const vencidas = d.parcelas.filter((p) => ABERTO_PARCELA.has(p.status) && (dia(p.due_date) || '9999') < hoje);
-  if (vencidas.length) out.push({ nivel: 'atencao', texto: `${vencidas.length} parcela(s) vencida(s), total ${brl(vencidas.reduce((s, p) => s + num(p.valor), 0))}` });
+  if (vencidas.length) out.push({ nivel: 'atencao', texto: `${vencidas.length} ${plural(vencidas.length, 'parcela(s) vencida(s)', { semNumero: true })}, total ${brl(vencidas.reduce((s, p) => s + num(p.valor), 0))}` });
   const repasses = d.repassesCliente.filter((x) => !REPASSE_FEITO.has(x.status) && x.status !== 'cancelado');
   if (repasses.length) out.push({ nivel: 'atencao', texto: `Repasse ao cliente pendente: ${brl(repasses.reduce((s, x) => s + num(x.valor_liquido), 0))}` });
   for (const a of d.audiencias) {
     const dd = dia(a.data); if (!dd) continue;
     const falta = diasEntre(hoje, dd);
-    if (falta >= 0 && falta <= 7) out.push({ nivel: falta <= 1 ? 'urgente' : 'atencao', texto: `${a.titulo} em ${falta === 0 ? 'hoje' : `${falta} dia(s)`} (${br(dd)})` });
+    if (falta >= 0 && falta <= 7) out.push({ nivel: falta <= 1 ? 'urgente' : 'atencao', texto: `${a.titulo} em ${falta === 0 ? 'hoje' : `${falta} ${plural(falta, 'dia(s)', { semNumero: true })}`} (${br(dd)})` });
   }
   return out.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'urgente' ? -1 : 1));
 }

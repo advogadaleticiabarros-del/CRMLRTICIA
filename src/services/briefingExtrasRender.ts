@@ -1,3 +1,4 @@
+import { plural } from '../utils/plural';
 /**
  * Blocos do briefing matinal que faltavam (diagnóstico ago/2026) — render
  * puro para e-mail e WhatsApp. As consultas ficam em `briefingExtras.ts`.
@@ -25,11 +26,11 @@ function linhas(e: BriefingExtras): { icone: string; titulo: string; texto: stri
   const out: { icone: string; titulo: string; texto: string }[] = [];
   if (e.whatsappAguardando.length) out.push({ icone: '💬', titulo: 'WhatsApp aguardando sua resposta', texto: e.whatsappAguardando.slice(0, 6).map((w) => `${w.nome} (${w.horas}h)`).join(', ') + (e.whatsappAguardando.length > 6 ? ` +${e.whatsappAguardando.length - 6}` : '') });
   if (e.leadsSemResposta24h.length) out.push({ icone: '📥', titulo: 'Leads sem resposta há 24h+', texto: lista(e.leadsSemResposta24h) });
-  if (e.parcelasAtrasadas.qtd) out.push({ icone: '💸', titulo: 'Cobrança', texto: `${e.parcelasAtrasadas.qtd} parcela(s) atrasada(s) — ${brl(e.parcelasAtrasadas.total)}` });
-  if (e.repassesCliente.qtd) out.push({ icone: '🤝', titulo: 'Repasse ao cliente pendente', texto: `${e.repassesCliente.qtd} repasse(s) de acordo — ${brl(e.repassesCliente.total)}` });
-  if (e.docsRecebidos) out.push({ icone: '📎', titulo: 'Documentos recebidos no WhatsApp (24h)', texto: `${e.docsRecebidos} arquivo(s) — confira em Documentos` });
+  if (e.parcelasAtrasadas.qtd) out.push({ icone: '💸', titulo: 'Cobrança', texto: `${e.parcelasAtrasadas.qtd} ${plural(e.parcelasAtrasadas.qtd, 'parcela(s) atrasada(s)', { semNumero: true })} — ${brl(e.parcelasAtrasadas.total)}` });
+  if (e.repassesCliente.qtd) out.push({ icone: '🤝', titulo: 'Repasse ao cliente pendente', texto: `${e.repassesCliente.qtd} ${plural(e.repassesCliente.qtd, 'repasse(s)', { semNumero: true })} de acordo — ${brl(e.repassesCliente.total)}` });
+  if (e.docsRecebidos) out.push({ icone: '📎', titulo: 'Documentos recebidos no WhatsApp (24h)', texto: `${e.docsRecebidos} ${plural(e.docsRecebidos, 'arquivo(s)', { semNumero: true })} — confira em Documentos` });
   if (e.naoAnalisadas.length) out.push({ icone: '🔎', titulo: 'Publicações não analisadas pela IA', texto: `processos ${lista(e.naoAnalisadas)} — leia manualmente` });
-  if (e.carteira?.graves) out.push({ icone: '📋', titulo: `Carteira (Dr. Vítor) — saúde ${e.carteira.saude}%`, texto: `${e.carteira.graves} ponto(s) grave(s): ${e.carteira.principais.join('; ')}${e.carteira.graves > e.carteira.principais.length ? ` +${e.carteira.graves - e.carteira.principais.length}` : ''} — lista completa na ficha do Dr. Vítor` });
+  if (e.carteira?.graves) out.push({ icone: '📋', titulo: `Carteira (Dr. Vítor) — saúde ${e.carteira.saude}%`, texto: `${e.carteira.graves} ${plural(e.carteira.graves, 'ponto(s) grave(s)', { semNumero: true })}: ${e.carteira.principais.join('; ')}${e.carteira.graves > e.carteira.principais.length ? ` +${e.carteira.graves - e.carteira.principais.length}` : ''} — lista completa na ficha do Dr. Vítor` });
   if (e.falhasConsulta.length) out.push({ icone: '⚠️', titulo: 'Consultas ao tribunal que falharam (24h)', texto: `processos ${lista(e.falhasConsulta)} — conferir manualmente` });
   const saude: string[] = [];
   if (!e.saude.backupOk) saude.push('backup das últimas 24h não confirmado');

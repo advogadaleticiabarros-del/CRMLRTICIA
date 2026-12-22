@@ -11,6 +11,7 @@
  */
 import type { DjenFetchResult, DjenPublication } from './djen';
 import { classificarPorNome, termosDeBusca, type AchadoPorNome } from './buscaPorNome';
+import { plural } from '../utils/plural';
 
 export interface AdvogadoMonitorado { id: number; name: string; oab_number: string; oab_uf: string | null }
 export interface DepsBuscaNome {
@@ -85,7 +86,7 @@ export async function buscarPublicacoesPorNomeNoBanco() {
       for (const a of admins) {
         await notificationService.create({
           userId: a.id, title: 'Publicação com o nome da Dra. sem a OAB dela',
-          message: `${novos} publicação(ões) do DJEN com o nome da Dra. e OAB errada ou sem OAB, em processo que não está no CRM. Confira no relatório de intimações.`,
+          message: `${novos} ${plural(novos, 'publicação(ões)', { semNumero: true })} do DJEN com o nome da Dra. e OAB errada ou sem OAB, em processo que não está no CRM. Confira no relatório de intimações.`,
           notificationType: 'djen_achado_nome', channel: 'sistema', scheduledAt: new Date(),
         }).catch(() => undefined);
       }

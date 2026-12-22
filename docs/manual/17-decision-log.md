@@ -491,6 +491,7 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | **Acabamento visual: escrever, não abreviar; formatar na tela, não no banco.** Plural por `plural()` em vez de "(s)"; nome em CAIXA ALTA exibido como nome próprio por `nomePessoa()` só na tela (o cadastro fica como veio do tribunal, para a busca e o casamento com o DJEN não mudarem); empresas e siglas ficam como vieram. No computador, tabela que não cabe **rola dentro do cartão** em vez de virar cartões: o monitor em pé tem largura de computador e a Dra. compara colunas. Botão da Lívia mantido no canto (é como ela chama a assistente), menor e com espaço reservado no fim da tela, em vez de ir para o topo. Enfeites dos temas do Escritório virtual ficam dentro do desenho; só a interface em volta perdeu os emojis. |
 | 22/12/2026 | Claude | Atendente virtual com resposta automática, desligada até a administradora ligar |
 | 22/12/2026 | Claude | Gráficos num motor só e caixa pela regra única; `mysql2` fixada em 3.25.0; visual sem enfeites |
 | 21/12/2026 | Claude | Reserva por pontos informados; cartão e Pix da casa só para conferência no extrato |

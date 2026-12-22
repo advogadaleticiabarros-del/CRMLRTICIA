@@ -3,6 +3,7 @@ import { brl, mesBr, r2, MARCO_DOBRO, type CalculoPeca } from './pecaCalculos';
 import { chaveContrato, nomeDoTipo } from './contratosDoCaso';
 import type { CabecalhoPlanilha } from './planilhaCalculos';
 import type { ContratoFicha } from './pecaDossie';
+import { plural } from '../utils/plural';
 
 /**
  * Demonstrativo de descontos (pedido da Jessica, 30/10/2026): documento à parte, por
@@ -70,8 +71,8 @@ export function montarDemonstrativo(e: {
     grupos.get(k)!.linhas.push({ competencia: d.competencia, valor: d.valor, fonte: d.fonte ?? null });
   }
   const pre = e.calculo.prescricao;
-  if (pre?.meses) avisos.push(`Só os descontos dos últimos 5 anos (de ${mesBr(pre.corte)} em diante) estão aqui: ${pre.meses} desconto(s) anteriores (${brl(pre.descontado)}) ficaram fora por prescrição (art. 27 do CDC).`);
-  if (semNumero) avisos.push(`${semNumero} desconto(s) sem o número do contrato no extrato: conferir a qual contrato pertencem.`);
+  if (pre?.meses) avisos.push(`Só os descontos dos últimos 5 anos (de ${mesBr(pre.corte)} em diante) estão aqui: ${pre.meses} ${plural(pre.meses, 'desconto(s)', { semNumero: true })} anteriores (${brl(pre.descontado)}) ficaram fora por prescrição (art. 27 do CDC).`);
+  if (semNumero) avisos.push(`${semNumero} ${plural(semNumero, 'desconto(s)', { semNumero: true })} sem o número do contrato no extrato: conferir a qual contrato pertencem.`);
 
   const contratos = [...grupos.entries()]
     .sort(([a], [b]) => Number(a === SEM) - Number(b === SEM))

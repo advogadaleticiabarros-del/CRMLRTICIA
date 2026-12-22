@@ -136,7 +136,7 @@ test('repasse aos colegas: agrupa, texto legível e vira conversa com o colega c
   assert.deepStrictEqual(grupos.map((g) => g.colega).sort(), ['leitor', 'tribunais']);
   const t = grupos.find((g) => g.colega === 'tribunais');
   const texto = textoDoRepasse(t.colega, t.pendencias);
-  assert.match(texto, /^passou 2 pendência\(s\) à Dra\. Tereza: consulta no tribunal atrasada/);
+  assert.match(texto, /^passou 2 pendências à Dra\. Tereza: consulta no tribunal atrasada/);
   assert.ok(texto.length <= 300);
   const conv = conversaDeAcao({ id: 7, agente: 'carteira', texto });
   assert.strictEqual(conv.de, 'carteira');
@@ -160,7 +160,7 @@ test('falas variam (não é sempre a mesma frase) e nunca expõem nome completo 
 test('o resumo do dia e as resolvidas viram conversa (com a Dra. Clara e a Dra. Tereza)', () => {
   const r = montarRaioX([proc({ ultimaMov: '2026-07-01' })], [], HOJE);
   const texto = textoDoRaioX(r);
-  assert.match(texto, /^conferiu 1 processo\(s\) e 0 caso\(s\): 0 em dia; 1 pendência\(s\) — 0 crítica\(s\), 1 alta\(s\); saúde 0%$/);
+  assert.match(texto, /^conferiu 1 processo e 0 casos: 0 em dia; 1 pendência — 0 críticas, 1 alta; saúde 0%$/);
   const c = conversaDeAcao({ id: 1, agente: 'carteira', texto });
   assert.strictEqual(c.para, 'secretaria');
   const c2 = conversaDeAcao({ id: 2, agente: 'carteira', texto: 'tirou 3 pendência(s) da lista: resolvidas desde ontem' });

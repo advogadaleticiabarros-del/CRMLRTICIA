@@ -3,6 +3,7 @@ import { carregarLote, arquivoDoKit, padronizarNomes, enviarVersaoFinal, pecaPar
 import { montarKit } from '../services/kitProtocolo';
 import { db } from '../config/database';
 import { paragrafosDoTexto } from '../services/papelTimbrado';
+import { plural } from '../utils/plural';
 
 /**
  * Card único do cliente na produção (30/10/2026). Montado em /api/lote (equipe).
@@ -28,7 +29,7 @@ router.get('/:clientId/acao/:caseId/kit', async (req: Request, res: Response) =>
   const kit = await montarKit(acao, lote.cliente, { arquivo: (id) => arquivoDoKit(clientId, id) });
   await db.query(
     "INSERT INTO production_notes (case_id, user_id, author_name, kind, text) VALUES (?, ?, ?, 'atualizacao', ?)",
-    [caseId, req.user!.id, req.user!.name, `Baixou o kit de protocolo: ${kit.incluidos} anexo(s)${kit.fora.length ? `, ${kit.fora.length} fora (sem arquivo no CRM)` : ''}.`]).catch(() => {});
+    [caseId, req.user!.id, req.user!.name, `Baixou o kit de protocolo: ${kit.incluidos} ${plural(kit.incluidos, 'anexo(s)', { semNumero: true })}${kit.fora.length ? `, ${kit.fora.length} fora (sem arquivo no CRM)` : ''}.`]).catch(() => {});
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="kit.zip"; filename*=UTF-8''${encodeURIComponent(kit.nome)}`);
   res.send(kit.zip);

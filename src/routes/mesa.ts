@@ -12,6 +12,7 @@ import { inventarioDaPeca, nomeDoTipo } from '../services/contratosDoCaso';
 import { andamentoDaPeca } from '../services/geracaoPecaMysql';
 import { conferirJuncao } from '../services/loteProducao';
 import { tarefasEmAndamento } from '../services/tarefasEmAndamento';
+import { plural } from '../utils/plural';
 
 /**
  * Mesa do caso: a tela de trabalho da produção (regras em services/mesaCaso.ts).
@@ -143,8 +144,8 @@ router.post('/:caseId/contratos/levantar', async (req: Request, res: Response) =
       const problemas = (r.conferencia?.problemas || []).filter((p) => p.tipo !== 'nao_lidos');
       const porBanco = problemas.length ? ` Atenção, uma peça por banco: ${problemas.map((p) => p.texto).join(' ')}` : '';
       const { brl } = await import('../services/pecaCalculos');
-      const calculo = r.porBanco?.length ? ` Calculista: ${r.porBanco.map((b) => `${b.banco} · ${b.modalidade}, ${b.descontos} desconto(s), ${brl(b.restituir)} a restituir`).join('; ')} (uma planilha por banco e modalidade em Documentos).` : '';
-      const msg = r.ok ? `${r.contratos} contrato(s) em ${r.fontes} documento(s)${r.reaproveitada ? ' (os mesmos documentos já lidos para outra ação do cliente: sem nova leitura pela IA)' : ''}. Veja na aba Caso da mesa.${calculo}${porBanco}` : String(r.message || 'Erro desconhecido');
+      const calculo = r.porBanco?.length ? ` Calculista: ${r.porBanco.map((b) => `${b.banco} · ${b.modalidade}, ${b.descontos} ${plural(b.descontos, 'desconto(s)', { semNumero: true })}, ${brl(b.restituir)} a restituir`).join('; ')} (uma planilha por banco e modalidade em Documentos).` : '';
+      const msg = r.ok ? `${r.contratos} ${plural(r.contratos, 'contrato(s)', { semNumero: true })} em ${r.fontes} ${plural(r.fontes, 'documento(s)', { semNumero: true })}${r.reaproveitada ? ' (os mesmos documentos já lidos para outra ação do cliente: sem nova leitura pela IA)' : ''}. Veja na aba Caso da mesa.${calculo}${porBanco}` : String(r.message || 'Erro desconhecido');
       await avisar(r.ok, `${c.title || 'Processo'} — ${msg}`);
       return { ok: r.ok, mensagem: msg };
     } catch (e: any) {
@@ -363,7 +364,7 @@ async function aprender(docId: number): Promise<any[]> {
     await db.query('INSERT INTO peca_licoes (case_id, area, document_id, titulo, mudou, regra) VALUES (?, ?, ?, ?, ?, ?)',
       [d.case_id, d.legal_area || null, docId, l.titulo, l.mudou, l.regra]);
   }
-  registrarAcaoAgente('laya', `comparou a correção da Dra. na peça de ${d.cliente || 'cliente'} e anotou ${licoes.length} lição(ões)`);
+  registrarAcaoAgente('laya', `comparou a correção da Dra. na peça de ${d.cliente || 'cliente'} e anotou ${licoes.length} ${plural(licoes.length, 'lição(ões)', { semNumero: true })}`);
   const [rows] = await db.query('SELECT id, document_id, titulo, mudou, regra, decisao FROM peca_licoes WHERE case_id = ? ORDER BY id', [d.case_id]) as any;
   return rows;
 }

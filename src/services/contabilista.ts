@@ -4,6 +4,7 @@ import type { ContratoFicha, FichaDeFatos } from './pecaDossie';
 import { brl, mesBr, calcularPeca, danoMoralPadrao, type CalculoPeca } from './pecaCalculos';
 import { atualizarCalculo } from './planilhaCalculos';
 import type { IndicesMensais } from './indicesEconomicos';
+import { plural } from '../utils/plural';
 
 /**
  * Calculista na leitura dos documentos (pedido da Jessica, 31/10/2026: "a planilha deve
@@ -141,14 +142,14 @@ export function apurarDescontos(e: { contratos: ContratoFicha[]; lancamentos: La
       descontos.push({ competencia: m, valor: j.c.parcela, contrato: j.nome, banco: j.c.banco, fonte: 'estimado pela parcela do contrato (HISCON)', origem: 'estimado' });
       est.push(m);
     }
-    if (est.length) avisos.push(`Contrato ${j.nome}${j.c.banco ? ` (${j.c.banco})` : ''}: ${est.length} desconto(s) de ${mesBr(est[0])} a ${mesBr(est[est.length - 1])} estimados pela parcela de ${brl(j.c.parcela)}, porque nenhum extrato de pagamento do benefício cobre esses meses. Juntar o histórico de créditos do período confirma os valores.`);
+    if (est.length) avisos.push(`Contrato ${j.nome}${j.c.banco ? ` (${j.c.banco})` : ''}: ${est.length} ${plural(est.length, 'desconto(s)', { semNumero: true })} de ${mesBr(est[0])} a ${mesBr(est[est.length - 1])} estimados pela parcela de ${brl(j.c.parcela)}, porque nenhum extrato de pagamento do benefício cobre esses meses. Juntar o histórico de créditos do período confirma os valores.`);
   }
   for (const j of janelas) {
     if (!descontos.some((d) => d.contrato === j.nome)) avisos.push(`Contrato ${j.nome}${j.c.banco ? ` (${j.c.banco})` : ''}: nenhum desconto encontrado${j.c.parcela ? '' : ' (sem o valor da parcela no extrato de empréstimos)'}${j.ini ? '' : ' (sem a data de início do desconto)'}.`);
   }
   if (semDono.length) {
     const total = semDono.reduce((s, x) => s + x.valor, 0);
-    avisos.push(`${semDono.length} desconto(s) do extrato sem contrato certo (${brl(total)}), fora do cálculo até a Dra. decidir: ${semDono.slice(0, 6).map((x) => `${mesBr(x.competencia)} ${brl(x.valor)} — ${x.motivo}`).join('; ')}${semDono.length > 6 ? '; …' : ''}.`);
+    avisos.push(`${semDono.length} ${plural(semDono.length, 'desconto(s)', { semNumero: true })} do extrato sem contrato certo (${brl(total)}), fora do cálculo até a Dra. decidir: ${semDono.slice(0, 6).map((x) => `${mesBr(x.competencia)} ${brl(x.valor)} — ${x.motivo}`).join('; ')}${semDono.length > 6 ? '; …' : ''}.`);
   }
   descontos.sort((a, b) => a.contrato.localeCompare(b.contrato, 'pt-BR', { numeric: true }) || a.competencia.localeCompare(b.competencia));
   return { descontos, semDono, avisos };

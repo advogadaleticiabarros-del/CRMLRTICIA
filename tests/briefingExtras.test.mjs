@@ -10,8 +10,8 @@ import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bext-'));
-execSync(`npx tsc src/services/briefingExtrasRender.ts --outDir "${out}" --module commonjs --target es2020 --skipLibCheck --types node`, { stdio: 'pipe' });
-const m = (await import(pathToFileURL(path.join(out, 'briefingExtrasRender.js')).href)).default;
+execSync(`npx tsc src/services/briefingExtrasRender.ts --rootDir src --outDir "${out}" --module commonjs --target es2020 --skipLibCheck --types node`, { stdio: 'pipe' });
+const m = (await import(pathToFileURL(path.join(out, 'services', 'briefingExtrasRender.js')).href)).default;
 
 const vazio = {
   whatsappAguardando: [], docsRecebidos: 0, naoAnalisadas: [], falhasConsulta: [],
@@ -35,7 +35,7 @@ test('WhatsApp aguardando e leads aparecem com nomes e horas', () => {
 test('parcelas atrasadas e repasses com valor', () => {
   const e = { ...vazio, parcelasAtrasadas: { qtd: 3, total: 1500 }, repassesCliente: { qtd: 1, total: 800.5 } };
   const t = m.extrasWhatsapp(e);
-  assert.match(t, /3 parcela\(s\) atrasada\(s\).*1\.500,00/);
+  assert.match(t, /3 parcelas atrasadas.*1\.500,00/);
   assert.match(t, /repasse.*800,50/i);
 });
 

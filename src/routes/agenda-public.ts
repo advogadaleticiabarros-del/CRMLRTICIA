@@ -7,6 +7,7 @@ import { googleCalendarService } from '../services/GoogleCalendarService';
 import { telegramNotificationService } from '../services/TelegramNotificationService';
 import { notificationService } from '../services/NotificationService';
 import { notifyNewLead } from '../services/leadAlert';
+import { plural } from '../utils/plural';
 
 const router = Router();
 
@@ -213,7 +214,7 @@ router.post('/agenda/agendar', async (req: Request, res: Response) => {
       await notificationService.create({
         userId: admin.id, calendarEventId: eventId,
         title: `Lembrete: ${title}`,
-        message: `Começa em ${settings?.reminder_minutes_before ?? 15} minuto(s)`,
+        message: `Começa em ${settings?.reminder_minutes_before ?? 15} ${plural(settings?.reminder_minutes_before ?? 15, 'minuto(s)', { semNumero: true })}`,
         notificationType: 'reuniao_lembrete',
         channel: 'som',
         scheduledAt: reminderTime,

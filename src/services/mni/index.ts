@@ -17,6 +17,7 @@ import { criarNomesMovimento } from './nomesMovimento';
 import { DepsMonitorMni, rodarMonitoramentoMni, testarLogin } from './monitorMni';
 import { SISTEMAS_MNI, SistemaMni, sistemaPorId } from './sistemas';
 import { ponteEscritorio } from './ponteEscritorio';
+import { plural } from '../../utils/plural';
 
 /**
  * Cliente do tribunal: MNI direto da VPS, MNI pelo computador do escritório
@@ -402,7 +403,7 @@ export async function salvarCredencial(sistemaId: string, cpf: string, senha: st
        ultimo_erro = NULL, ultimo_erro_em = NULL, avisos_pendentes = VALUES(avisos_pendentes), atualizado_por = VALUES(atualizado_por)`,
     [s.id, encrypt(cpfDig), encrypt(senha), totp ? encrypt(totp) : null, t.avisos ?? 0, userId]
   );
-  return { ok: true, avisos: t.avisos ?? 0, mensagem: `Login aceito. ${t.avisos ?? 0} intimação(ões) pendente(s) agora.` };
+  return { ok: true, avisos: t.avisos ?? 0, mensagem: `Login aceito. ${t.avisos ?? 0} ${plural(t.avisos ?? 0, 'intimação(ões) pendente(s)', { semNumero: true })} agora.` };
 }
 
 export async function removerCredencial(sistemaId: string) {

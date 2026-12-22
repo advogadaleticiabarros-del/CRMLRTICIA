@@ -1313,6 +1313,26 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção (Jessica, no console do Google):** projeto do CRM → tela de consentimento OAuth → Publicar aplicativo. **Só depois** reconectar cada conta.
 - **Como reconhecer:** agrupe `job_runs` por dia; se a queda vier 7 dias depois da volta, é isto.
 
+## Incidente: tabelas cortadas e desalinhadas no monitor em pé e em notebook (corrigido em 22/12/2026)
+
+- **Sintoma:** no monitor vertical (1080 px de largura) a coluna "Processo" sumia à direita e as descrições quebravam em 4 linhas; entre 1024 e 1439 px as tabelas ficavam mais estreitas e centralizadas, fora do alinhamento dos indicadores e filtros acima.
+- **Causa:** regra antiga em `public/styles.css` (`.card { width: 85% !important; margin: auto }` de 1024 a 1439 px e 90% de 768 a 1023 px), mais `overflow: hidden` no cartão, que cortava a tabela em vez de rolar.
+- **Correção:** regra removida; no computador o cartão rola na horizontal quando a tabela não cabe; até 1366 px as células ficam mais justas.
+- **Como reconhecer e resolver:** `node .claude/skills/previa-visual/auditar.mjs <pasta> - 1080x1920` acusa "passa-da-tela". Procure no CSS largura em % ou `margin: auto` em `.card`.
+
+## Incidente: "Cannot set properties of null (setting 'innerHTML')" ao trocar de aba (corrigido em 22/12/2026)
+
+- **Sintoma:** ao tocar numa aba do Financeiro, Dashboards, Dativo, Controladoria ou Documentos logo depois de outra, a aba nova aparecia só com essa mensagem (visto no celular em "A Receber").
+- **Causa:** a aba anterior terminava de carregar depois da troca, procurava os seus elementos (já apagados) e o erro era escrito no lugar da aba nova.
+- **Correção:** `abrirAba()` em `public/app.js`: cada aba desenha numa área nova; o que a anterior terminar depois cai numa área descartada, e ela não mexe mais no botão de ação da aba nova.
+- **Como reconhecer:** a mensagem some ao clicar de novo na mesma aba. Tela nova com abas deve usar `abrirAba`.
+
+## Incidente: valor de "A Receber" cortado à direita ("parceira R$ 8.275,1…") (corrigido em 22/12/2026)
+
+- **Sintoma:** nos cartões de Financeiro → A Receber, a linha "total … · parceira …" saía cortada.
+- **Causa:** a linha ia dentro do número grande, que não pode quebrar linha (`white-space: nowrap`), num cartão com `overflow: hidden`.
+- **Correção:** `kpi()` ganhou o 4º parâmetro (linha de apoio, `.kpi-sub`), fora do número.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1354,6 +1374,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | +3 incidentes: tabelas cortadas no monitor em pé (cartões a 85%), erro ao trocar de aba rápido, valor do A Receber cortado |
 | 22/12/2026 | Claude | +1 incidente: conexão Google cai a cada 7 dias (aplicativo em modo de teste) |
 | 22/12/2026 | Claude | +1 incidente: WhatsApp sem as mensagens novas em conversa longa, sem entrega e com perda no deploy |
 | 21/12/2026 | Claude | +1 incidente: estorno de Pix descartado como duplicado na importação do extrato |

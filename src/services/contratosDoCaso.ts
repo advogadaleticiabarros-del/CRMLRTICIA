@@ -1,5 +1,6 @@
 import { normalizarNomeParte, familiaDaTese, NOME_FAMILIA, type Familia, type Parte } from './pecaConsolidacao';
 import type { ContratoFicha } from './pecaDossie';
+import { plural } from '../utils/plural';
 
 /**
  * Quais contratos lidos nos documentos entram numa peça (regra da Jessica, 28/10/2026).
@@ -130,7 +131,7 @@ export function separarParaPeca<D extends DescontoLido>(e: { contratos: Contrato
     if (!fora.length) return true;
     semDono++; return false;
   });
-  if (semDono) avisos.push(`${semDono} desconto(s) sem contrato nem banco no extrato ficaram fora do cálculo (há contratos de outros bancos ou teses no extrato). Conferir à mão.`);
+  if (semDono) avisos.push(`${semDono} ${plural(semDono, 'desconto(s)', { semNumero: true })} sem contrato nem banco no extrato ficaram fora do cálculo (há contratos de outros bancos ou teses no extrato). Conferir à mão.`);
   return { entram, fora, descontos, avisos };
 }
 

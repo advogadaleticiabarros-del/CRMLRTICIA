@@ -504,7 +504,7 @@ test('produzirPeticao (caso Valmirio): os descontos sem banco do HISCRE vão par
   assert.strictEqual(r.calculo.valorDaCausa.danoMoral, 10000);
   const redacao = chamadas[chamadas.length - 1].prompt;
   assert.match(redacao, /DANO MORAL: pedir R\$ 10\.000,00/);
-  assert.match(redacao, /Contrato 632706066: 3 desconto\(s\) de 01\/2026 a 03\/2026/);
+  assert.match(redacao, /Contrato 632706066: 3 descontos de 01\/2026 a 03\/2026/);
   assert.doesNotMatch(redacao, /SEM DESCONTOS APURADOS/);
   // Na leitura, a planilha de cada banco do cliente (Itaú e Pan; o cartão da Facta varia, vai pela rubrica 217).
   assert.deepStrictEqual(guardadas.map((b) => b.banco), ['Banco Itaú S.A.', 'Banco Pan S.A.', 'Facta Financeira S.A.']);

@@ -6,6 +6,7 @@
  */
 import { AGENTES } from './escritorioVirtual';
 import { RE_RAIO_X, RE_REPASSE, RE_RESOLVIDAS, agentePeloNome, falasDoRaioX, falasDoRepasse, falasDasResolvidas } from './carteiraRaioX';
+import { plural } from '../utils/plural';
 
 export const AGENTES_DA_SOCIEDADE = AGENTES.map((a) => a.id);
 const NOME: Record<string, string> = Object.fromEntries(AGENTES.map((a) => [a.id, a.nome.replace(/^Dra?\.\s*/, '')]));
@@ -24,8 +25,8 @@ const REGRAS: Regra[] = [
   { agente: 'coletor', re: /reuniu todos os documentos de (.+?)( e escreveu|$)/, para: 'estagiario', tema: 'caso pronto para a peça',
     falas: (m, n) => [['coletor', `${n('estagiario')}, os documentos de ${m[1]} estão completos${/relato/.test(m[0]) ? ' e o relato do cliente já está no caso' : ''}.`],
       ['estagiario', `Perfeito, ${n('coletor')}! Vou pedir ao ${n('cerebro')} as teses da casa e preparar a minuta assim que a Dra. liberar.`]] },
-  { agente: 'coletor', re: /preparou a cobrança de (\d+) documento\(s\) de (.+)/, para: 'atendente', tema: 'documentos pendentes',
-    falas: (m, n) => [['coletor', `${n('atendente')}, deixei para a equipe aprovar a cobrança de ${m[1]} documento(s) de ${m[2]}.`],
+  { agente: 'coletor', re: /preparou a cobrança de (\d+) documentos?(?:\(s\))? de (.+)/, para: 'atendente', tema: 'documentos pendentes',
+    falas: (m, n) => [['coletor', `${n('atendente')}, deixei para a equipe aprovar a cobrança de ${m[1]} ${plural(m[1], 'documento(s)', { semNumero: true })} de ${m[2]}.`],
       ['atendente', `Pode deixar, ${n('coletor')}. Vou acolher e reforçar a lista.`]] },
   { agente: 'produtor', re: /montou a proposta nº (\d+) de (.+?) e pediu/, para: 'fechador', tema: 'proposta nova',
     falas: (m, n) => [['produtor', `${n('fechador')}, a proposta nº ${m[1]} de ${m[2]} foi para a Dra. aprovar.`],
@@ -36,8 +37,8 @@ const REGRAS: Regra[] = [
   { agente: 'fechador', re: /preparou o lembrete de assinatura para (.+)/, para: 'coletor', tema: 'contrato quase assinado',
     falas: (m, n) => [['fechador', `${n('coletor')}, deixei para a equipe aprovar o lembrete de assinatura de ${m[1]}.`],
       ['coletor', `Combinado, ${n('fechador')}. A lista de documentos também fica para a equipe conferir antes de sair.`]] },
-  { agente: 'cerebro', re: /repassou (\d+) nota\(s\) da biblioteca para (.+)/, para: 'estagiario', tema: 'teses da casa',
-    falas: (m, n) => [['cerebro', `${n('estagiario')}, separei ${m[1]} nota(s) do Obsidian para a sua minuta.`],
+  { agente: 'cerebro', re: /repassou (\d+) notas?(?:\(s\))? da biblioteca para (.+)/, para: 'estagiario', tema: 'teses da casa',
+    falas: (m, n) => [['cerebro', `${n('estagiario')}, separei ${m[1]} ${plural(m[1], 'nota(s)', { semNumero: true })} do Obsidian para a sua minuta.`],
       ['estagiario', `Valeu, ${n('cerebro')}! Com as teses da casa a peça fica com a cara da Dra.`]] },
   { agente: 'laya', re: /qualificou um possível cliente sozinha: (.+?), urgência (\w+)/, para: 'produtor', tema: 'possível cliente qualificado',
     falas: (m, n) => [['laya', `${n('produtor')}, qualifiquei um possível cliente de ${m[1]}, urgência ${m[2]}, sem gastar IA paga.`],
@@ -54,8 +55,8 @@ const REGRAS: Regra[] = [
   { agente: 'copiloto', re: /qualificou (.+?): chance de fechar (\d+)%/, para: 'atendente', tema: 'qualificação',
     falas: (m, n) => [['copiloto', `${n('atendente')}, ${m[1]} está com ${m[2]}% de chance de fechar. Se der, encaixa com jeitinho a próxima pergunta que me falta.`],
       ['atendente', `Pode deixar, ${n('copiloto')}. Uma pergunta por vez, sem parecer interrogatório.`]] },
-  { agente: 'analista', re: /analisou (\d+) documento\(s\) de (.+?): (\d+) grave/, para: 'coletor', tema: 'conferência dos documentos',
-    falas: (m, n) => [['analista', `${n('coletor')}, conferi ${m[1]} documento(s) de ${m[2]} contra a história contada: ${m[3] === '0' ? 'nada grave' : `${m[3]} ponto(s) grave(s) para a Dra.`}.`],
+  { agente: 'analista', re: /analisou (\d+) documentos?(?:\(s\))? de (.+?): (\d+) grave/, para: 'coletor', tema: 'conferência dos documentos',
+    falas: (m, n) => [['analista', `${n('coletor')}, conferi ${m[1]} ${plural(m[1], 'documento(s)', { semNumero: true })} de ${m[2]} contra a história contada: ${m[3] === '0' ? 'nada grave' : `${m[3]} ${plural(m[3], 'ponto(s) grave(s)', { semNumero: true })} para a Dra.`}.`],
       ['coletor', m[3] === '0' ? `Que bom, ${n('analista')}! Caso redondo.` : `Obrigada, ${n('analista')}. Se a Dra. pedir, eu busco o que falta com o cliente.`]] },
   { agente: 'secretaria', re: /entregou à Dra\. a leitura da decisão do proc\. (\S+)/, para: 'leitor', tema: 'decisão entregue',
     falas: (m, n) => [['secretaria', `${n('leitor')}, entreguei à Dra. a sua leitura do proc. ${m[1]}.`],

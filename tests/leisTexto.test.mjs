@@ -305,7 +305,7 @@ test('relatorioConferencia: contagem por situação e o que fazer em cada proble
     { trecho: 'Lei 1.234/2099', situacao: 'fora_do_acervo' },
   ]);
   assert.match(txt, /CONFERÊNCIA DAS CITAÇÕES/);
-  assert.match(txt, /3 citação/);
+  assert.match(txt, /3 citações/);
   assert.match(txt, /1 confere/);
   assert.match(txt, /✗ art\. 999 da CLT/);
   assert.match(txt, /conferir manualmente/i);

@@ -20,7 +20,7 @@ test('escritório: Dr. Rafael e Dra. Helena entram na equipe e conversam com os 
   assert.match(c.falas[0].texto, /Fulana Teste/);
   const d = conversaDeAcao({ id: 2, agente: 'analista', texto: 'analisou 6 documento(s) de Fulana Teste: 2 grave(s), 1 de atenção' });
   assert.strictEqual(d.para, 'coletor');
-  assert.match(d.falas[0].texto, /2 ponto\(s\) grave/);
+  assert.match(d.falas[0].texto, /2 pontos graves/);
 });
 
 // ── Dr. Rafael: objeções ────────────────────────────────────────────────────

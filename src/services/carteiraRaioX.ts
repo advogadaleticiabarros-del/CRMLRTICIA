@@ -12,6 +12,7 @@
  */
 import { AGENTES } from './escritorioVirtual';
 import { PHASE_RANK } from '../utils/faseProcesso';
+import { plural } from '../utils/plural';
 
 export interface ProcessoCarteira {
   id: number; numero: string; clienteId: number | null; cliente: string | null; casoId: number | null;
@@ -149,7 +150,7 @@ function doCaso(c: CasoCarteira, hoje: string): Pendencia[] {
       return [{
         ref: `prescricao:case:${c.id}`, tipo: 'prescricao', gravidade, colega: 'prazos', ...base,
         motivo: faltam < 0 ? `A data-limite prescricional (${br(c.prescricaoData)}) já passou e não há processo cadastrado.`
-          : `Prescrição em ${faltam} dia(s) (${br(c.prescricaoData)}) e a ação ainda não foi proposta.`,
+          : `Prescrição em ${faltam} ${plural(faltam, 'dia(s)', { semNumero: true })} (${br(c.prescricaoData)}) e a ação ainda não foi proposta.`,
         oQueFazer: faltam < 0 ? 'Conferir com a Dra. a situação do caso (a data informada pode estar errada).' : 'Priorizar a petição inicial ou confirmar a data-limite com a Dra.',
       }];
     }
@@ -219,7 +220,7 @@ export function textoDoRepasse(colega: string, ps: Pendencia[]): string {
   const tipos = [...new Set(ps.map((p) => ROTULO_TIPO[p.tipo]))];
   const motivo = tipos.slice(0, 2).join(' e ') + (tipos.length > 2 ? ` (+${tipos.length - 2})` : '');
   const ex = ps[0]?.titulo.replace(/\s*\(.*\)$/, '').replace(/^Proc\.\s*/, '') || '';
-  return `passou ${ps.length} pendência(s) ${tratamento(colega)}: ${motivo}${ex ? ` (ex.: ${ex})` : ''}`.slice(0, 300);
+  return `passou ${ps.length} ${plural(ps.length, 'pendência(s)', { semNumero: true })} ${tratamento(colega)}: ${motivo}${ex ? ` (ex.: ${ex})` : ''}`.slice(0, 300);
 }
 
 /** Id do agente pelo nome usado no texto do repasse. */
@@ -282,12 +283,13 @@ export function falasDoRepasse(colega: string, n: number, motivo: string, exempl
 
 /** Texto do resumo do dia (agente_acoes). */
 export function textoDoRaioX(r: RaioX): string {
-  return `conferiu ${r.conferidos.processos} processo(s) e ${r.conferidos.casos} caso(s): ${r.emDia} em dia; ${r.pendencias.length} pendência(s) — ${r.contagem.critica} crítica(s), ${r.contagem.alta} alta(s); saúde ${r.saude}%`;
+  return `conferiu ${r.conferidos.processos} ${plural(r.conferidos.processos, 'processo(s)', { semNumero: true })} e ${r.conferidos.casos} ${plural(r.conferidos.casos, 'caso(s)', { semNumero: true })}: ${r.emDia} em dia; ${r.pendencias.length} ${plural(r.pendencias.length, 'pendência(s)', { semNumero: true })} — ${r.contagem.critica} ${plural(r.contagem.critica, 'crítica(s)', { semNumero: true })}, ${r.contagem.alta} ${plural(r.contagem.alta, 'alta(s)', { semNumero: true })}; saúde ${r.saude}%`;
 }
 
-export const RE_RAIO_X = /^conferiu (\d+) processo\(s\) e (\d+) caso\(s\): (\d+) em dia; (\d+) pendência\(s\) — (\d+) crítica\(s\), (\d+) alta\(s\); saúde (\d+)%/;
-export const RE_REPASSE = /^passou (\d+) pendência\(s\) (?:à|ao) (.+?): (.+?)(?: \(ex\.: (.+)\))?$/;
-export const RE_RESOLVIDAS = /^tirou (\d+) pendência\(s\) da lista/;
+// Aceitam a escrita nova ("1 pendência", "2 pendências") e a antiga, com "(s)", que segue no histórico do banco.
+export const RE_RAIO_X = /^conferiu (\d+) processos?(?:\(s\))? e (\d+) casos?(?:\(s\))?: (\d+) em dia; (\d+) pendências?(?:\(s\))? — (\d+) críticas?(?:\(s\))?, (\d+) altas?(?:\(s\))?; saúde (\d+)%/;
+export const RE_REPASSE = /^passou (\d+) pendências?(?:\(s\))? (?:à|ao) (.+?): (.+?)(?: \(ex\.: (.+)\))?$/;
+export const RE_RESOLVIDAS = /^tirou (\d+) pendências?(?:\(s\))? da lista/;
 
 export function falasDoRaioX(m: RegExpMatchArray, ref: number): Array<[string, string]> {
   const [, proc, , emDia, , crit, altas, saude] = m.map(Number);
@@ -297,7 +299,7 @@ export function falasDoRaioX(m: RegExpMatchArray, ref: number): Array<[string, s
     `Bom dia, Clara! Passei a carteira inteira: ${proc} processos, ${emDia} em dia.`,
   ], ref);
   return [
-    ['carteira', `${v} ${graves ? `Tem ${graves} ponto(s) grave(s); já repassei aos colegas, mas a Dra. precisa saber.` : 'Nada grave hoje.'}`],
+    ['carteira', `${v} ${graves ? `Tem ${graves} ${plural(graves, 'ponto(s) grave(s)', { semNumero: true })}; já repassei aos colegas, mas a Dra. precisa saber.` : 'Nada grave hoje.'}`],
     ['secretaria', graves ? escolher(['Obrigada, Vítor! Vai no briefing da Dra., com os graves primeiro.', 'Anotado. Coloco no topo do resumo dela.'], ref)
       : escolher(['Que ótimo! Dia tranquilo é bom sinal.', 'Obrigada, Vítor! Vai no briefing assim mesmo, ela gosta de saber.'], ref)],
   ];
@@ -306,8 +308,8 @@ export function falasDoRaioX(m: RegExpMatchArray, ref: number): Array<[string, s
 export function falasDasResolvidas(m: RegExpMatchArray, ref: number): Array<[string, string]> {
   const n = Number(m[1]);
   return [
-    ['carteira', escolher([`Tereza, ${n} pendência(s) saíram da minha lista desde ontem. Obrigado pelas consultas!`,
-      `Boa notícia, Tereza: ${n} pendência(s) resolvida(s) desde ontem.`], ref)],
+    ['carteira', escolher([`Tereza, ${n} ${plural(n, 'pendência(s)', { semNumero: true })} saíram da minha lista desde ontem. Obrigado pelas consultas!`,
+      `Boa notícia, Tereza: ${n} ${plural(n, 'pendência(s) resolvida(s)', { semNumero: true })} desde ontem.`], ref)],
     ['tribunais', escolher(['Que bom! Equipe afinada é isso.', 'Ótimo, Vítor! Menos coisa para a Dra. se preocupar.'], ref)],
   ];
 }
@@ -334,10 +336,10 @@ export function avisoParaDra(r: RaioX, d: Diferenca, agora: Date): { titulo: str
   const topo = (gravesNovas.length && !segunda ? gravesNovas : relevantes).slice(0, 6);
   const porColega = repassesPorColega(relevantes).map((g) => `${nomeCurto(g.colega)} (${g.pendencias.length})`).join(', ');
   const cab = `Saúde da carteira: ${r.saude}% (${r.emDia} de ${r.conferidos.processos} processos em dia).`;
-  const mudou = d.primeiraVez ? '' : `Desde ontem: ${d.novas.length} nova(s), ${d.pioraram.length} piorou(aram), ${d.resolvidas.length} resolvida(s).`;
+  const mudou = d.primeiraVez ? '' : `Desde ontem: ${d.novas.length} ${plural(d.novas.length, 'nova(s)', { semNumero: true })}, ${d.pioraram.length} piorou(aram), ${d.resolvidas.length} ${plural(d.resolvidas.length, 'resolvida(s)', { semNumero: true })}.`;
   return {
-    titulo: segunda ? `📋 Raio-x da carteira da semana: ${relevantes.length} ponto(s) para cuidar`
-      : `📋 Raio-x da carteira: ${gravesNovas.length} ponto(s) grave(s) novo(s)`,
+    titulo: segunda ? `📋 Raio-x da carteira da semana: ${relevantes.length} ${plural(relevantes.length, 'ponto(s)', { semNumero: true })} para cuidar`
+      : `📋 Raio-x da carteira: ${gravesNovas.length} ${plural(gravesNovas.length, 'ponto(s) grave(s) novo(s)', { semNumero: true })}`,
     mensagem: [
       [cab, mudou].filter(Boolean).join('\n'),
       ['O que fazer:', ...topo.map(linha),

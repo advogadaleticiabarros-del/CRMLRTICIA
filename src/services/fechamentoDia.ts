@@ -1,3 +1,4 @@
+import { plural } from '../utils/plural';
 /**
  * Fechamento do dia (18:30) — regras puras, sem I/O.
  * - `classificarDia`: junta o retrato da manhã com o estado de agora (o que
@@ -171,7 +172,7 @@ export function sortearFrase(categoria: string, recentes: string[], rnd: () => n
 
 export function textoWhatsapp(nome: string, c: Classificacao, amanha: string[], frase: string): string {
   const b: string[] = [`🌙 *Fechamento do dia, Dra. ${nome}*`];
-  b.push(`✅ ${c.concluidos.length} concluída(s) · ⏳ ${c.pendentes.length} pendente(s)${c.aguardando.length ? ` · 🔒 ${c.aguardando.length} aguardando terceiro` : ''}`);
+  b.push(`✅ ${c.concluidos.length} ${plural(c.concluidos.length, 'concluída(s)', { semNumero: true })} · ⏳ ${c.pendentes.length} ${plural(c.pendentes.length, 'pendente(s)', { semNumero: true })}${c.aguardando.length ? ` · 🔒 ${c.aguardando.length} aguardando terceiro` : ''}`);
   if (c.pendentes.length) b.push('*Ficou pendente*\n' + c.pendentes.slice(0, 8).map((t) => `• ${t}`).join('\n') + (c.pendentes.length > 8 ? `\n• +${c.pendentes.length - 8}` : ''));
   if (c.aguardando.length) b.push('*Aguardando terceiro*\n' + c.aguardando.slice(0, 5).map((t) => `• ${t}`).join('\n'));
   if (amanha.length) b.push('*Prioridade de amanhã*\n' + amanha.map((t, i) => `${i + 1}. ${t}`).join('\n'));

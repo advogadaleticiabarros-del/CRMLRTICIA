@@ -22,7 +22,7 @@ test('relacoes: processo monitorado sem caso é próprio; o de parceria ou de da
     processos: [{ id: 5, case_id: null }, { id: 6, case_id: 11 }, { id: 7, case_id: null }],
   });
   assert.deepStrictEqual(r.map((x) => x.tipo), ['dativo', 'parceria', 'proprio']);
-  assert.match(r[2].detalhe, /^1 processo\(s\) sem caso cadastrado/);
+  assert.match(r[2].detalhe, /^1 processo sem caso cadastrado/);
   assert.deepStrictEqual(relacoes({ dativos: [], casos: [], processos: [{ id: 9, case_id: null }] }).map((x) => x.tipo), ['proprio']);
 });
 
@@ -69,12 +69,12 @@ test('alertas: prazo vencido e próximo, parcela vencida, repasse pendente, audi
   }, '2026-10-18');
   const textos = a.map((x) => x.texto).join(' | ');
   assert.match(textos, /Prazo vencido em 15\/10\/2026: Réplica/);
-  assert.match(textos, /Prazo em 1 dia\(s\).*Recurso/);
-  assert.match(textos, /Prazo em 6 dia\(s\).*Manifestação/);
+  assert.match(textos, /Prazo em 1 dia .*Recurso/);
+  assert.match(textos, /Prazo em 6 dias .*Manifestação/);
   assert.doesNotMatch(textos, /Antigo|Longe/);
-  assert.match(textos, /1 parcela\(s\) vencida\(s\), total R\$ 300,00/);
+  assert.match(textos, /1 parcela vencida, total R\$ 300,00/);
   assert.match(textos, /Repasse ao cliente pendente: R\$ 3\.500,00/);
-  assert.match(textos, /Audiência de instrução em 2 dia\(s\)/);
+  assert.match(textos, /Audiência de instrução em 2 dias/);
   assert.strictEqual(a[0].nivel, 'urgente', 'urgentes primeiro');
 });
 

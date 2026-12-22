@@ -3,6 +3,7 @@ import { googleCalendarService, statusToGoogleColorId } from './GoogleCalendarSe
 import { notificationService } from './NotificationService';
 import { telegramNotificationService } from './TelegramNotificationService';
 import { localParaUtcMysql } from '../utils/timezone';
+import { plural } from '../utils/plural';
 
 export interface NovoEvento {
   title: string; description?: string; event_type?: string | null;
@@ -69,7 +70,7 @@ export async function criarEventoAgenda(userId: number, ev: NovoEvento): Promise
       await notificationService.create({
         userId, calendarEventId: eventId,
         title: `Lembrete: ${title}`,
-        message: `Começa em ${settings?.reminder_minutes_before ?? 15} minuto(s)`,
+        message: `Começa em ${settings?.reminder_minutes_before ?? 15} ${plural(settings?.reminder_minutes_before ?? 15, 'minuto(s)', { semNumero: true })}`,
         notificationType: `${event_type}_lembrete`,
         channel: 'som',
         scheduledAt: reminderTime,

@@ -14,6 +14,7 @@ import { interpretarMovimentacao, extrairNomeacaoDativa, extrairArbitramentoDati
 import { lerDecisaoEAvisar, ResultadoLeitura, chaveLeitura, TEXTO_MINIMO_LEITURA } from './leitorDecisao';
 import { registrarAcaoAgente } from './usoIa';
 import { sendText, avisarFalhaEnvioWhatsapp } from './uazapiInstance';
+import { plural } from '../utils/plural';
 
 // ── Sugestão de fase processual a partir do texto das movimentações ──────────
 // Regras em src/utils/faseProcesso.ts (puras, com teste).
@@ -471,7 +472,7 @@ async function maybeRegisterDativeArbitramento(proc: DjenProcess, clientId: numb
       );
       await notificationService.create({
         userId: owner.id, clientId: clientId ?? undefined, title: 'Valor arbitrado de honorários dativos identificado',
-        message: `Processo ${proc.process_masked || processNumber} — R$ ${valor.toFixed(2)} arbitrado(s). Confira em Dativo.`,
+        message: `Processo ${proc.process_masked || processNumber} — R$ ${valor.toFixed(2)} ${plural(valor.toFixed(2), 'arbitrado(s)', { semNumero: true })}. Confira em Dativo.`,
         notificationType: 'dativo_valor_arbitrado', channel: 'sistema', scheduledAt: new Date(),
       });
     } else {
@@ -480,7 +481,7 @@ async function maybeRegisterDativeArbitramento(proc: DjenProcess, clientId: numb
       // perder a informação.
       await notificationService.create({
         userId: owner.id, clientId: clientId ?? undefined, title: 'Valor arbitrado de honorários dativos identificado (sem demanda cadastrada)',
-        message: `Processo ${proc.process_masked || processNumber} — R$ ${valor.toFixed(2)} arbitrado(s)${beneficiario ? ` para ${beneficiario}` : ''}. Não há demanda dativa cadastrada pra esse processo — confira e cadastre manualmente se for o caso.`,
+        message: `Processo ${proc.process_masked || processNumber} — R$ ${valor.toFixed(2)} ${plural(valor.toFixed(2), 'arbitrado(s)', { semNumero: true })}${beneficiario ? ` para ${beneficiario}` : ''}. Não há demanda dativa cadastrada pra esse processo — confira e cadastre manualmente se for o caso.`,
         notificationType: 'dativo_valor_arbitrado', channel: 'sistema', scheduledAt: new Date(),
       });
     }
@@ -583,7 +584,7 @@ export async function syncProcess(processId: number, opts: { manual?: boolean } 
   if (novas > 0) await recomputeSuggestedPhase(processId);
 
   if (novas > 0) {
-    await logMonitor(processId, proc.lawyer_id, 'nova_movimentacao', provider.name, `${novas} nova(s)`);
+    await logMonitor(processId, proc.lawyer_id, 'nova_movimentacao', provider.name, `${novas} ${plural(novas, 'nova(s)', { semNumero: true })}`);
     await notifyNewMovements(proc, novas);
   } else {
     await logMonitor(processId, proc.lawyer_id, 'sem_novidade', provider.name, 'Sem novidades');
@@ -599,7 +600,7 @@ async function notifyNewMovements(proc: any, novas: number) {
   if (proc.client_id) {
     await logTimeline({
       clientId: proc.client_id, eventType: 'movimentacao_processual',
-      description: `${novas} nova(s) movimentação(ões) no processo ${proc.process_number}.`, userId: null,
+      description: `${novas} ${plural(novas, 'nova(s) movimentação(ões)', { semNumero: true })} no processo ${proc.process_number}.`, userId: null,
     });
   }
 }
@@ -791,7 +792,7 @@ export async function ingestDjenForLawyer(lawyerId: number, pubs: DjenPublicatio
     for (const a of admins) {
       await notificationService.create({
         userId: a.id, title: 'Novos processos encontrados (OAB)',
-        message: `${novos} novo(s) processo(s) vinculado(s) à OAB ${lawyer.oab_number}/${lawyer.oab_uf} (via DJEN).`,
+        message: `${novos} ${plural(novos, 'novo(s) processo(s) vinculado(s)', { semNumero: true })} à OAB ${lawyer.oab_number}/${lawyer.oab_uf} (via DJEN).`,
         notificationType: 'descoberta_oab', channel: 'sistema', scheduledAt: new Date(),
       });
     }
@@ -844,7 +845,7 @@ export async function runDiscoveryJob(): Promise<{ lawyers: number; totalNovos: 
       const r = await discoverProcessesByOAB(l.id, 'national');
       totalNovos += r.novos;
       if (r.blocked) {
-        console.warn(`[monitoramento] DJEN bloqueado na OAB ${l.oab_number}/${l.oab_uf} — interrompendo a rodada de descoberta (${lawyers.length - i - 1} OAB(s) não verificada(s) desta vez).`);
+        console.warn(`[monitoramento] DJEN bloqueado na OAB ${l.oab_number}/${l.oab_uf} — interrompendo a rodada de descoberta (${lawyers.length - i - 1} ${plural(lawyers.length - i - 1, 'OAB(s) não verificada(s)', { semNumero: true })} desta vez).`);
         await avisarBloqueioDjen(`${l.oab_number}/${l.oab_uf}`);
         return { lawyers: lawyers.length, totalNovos, blocked: true };
       }
@@ -991,7 +992,7 @@ export async function registrarMovimentacoesMni(
       [processId, processId]
     );
     await recomputeSuggestedPhase(processId);
-    await logMonitor(processId, null, 'nova_movimentacao', source, `${novas} nova(s) pela ligação oficial com o tribunal`);
+    await logMonitor(processId, null, 'nova_movimentacao', source, `${novas} ${plural(novas, 'nova(s)', { semNumero: true })} pela ligação oficial com o tribunal`);
   }
   return novas;
 }

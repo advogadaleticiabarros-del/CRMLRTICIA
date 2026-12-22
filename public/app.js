@@ -189,7 +189,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const AREA_LABELS = { civel: 'Cível', trabalhista: 'Trabalhista', familia: 'Família', previdenciario: 'Previdenciário', consumidor: 'Consumidor', gestante: 'Gestante', outro: 'Outro' };
 function areaChipsHtml(areas) {
   let arr = []; try { arr = Array.isArray(areas) ? areas : (areas ? JSON.parse(areas) : []); } catch {}
-  return (arr || []).map((a) => `<span style="font-size:10px;background:var(--gold-soft,#efe3c8);color:var(--navy);padding:1px 7px;border-radius:10px;margin-left:4px">${esc(AREA_LABELS[a] || a)}</span>`).join('');
+  return (arr || []).map((a) => `<span class="etiqueta">${esc(AREA_LABELS[a] || a)}</span>`).join('');
 }
 // Links de arquivos internos: o servidor entrega URLs ASSINADAS (?e=&s=, HMAC 24h) —
 // nada de token de sessão na URL. Sem assinatura, o link volta como está.
@@ -207,7 +207,7 @@ function waBtn(phone, label) {
 }
 // Número do processo em destaque + botão de copiar (usa o handler global [data-copy]).
 function procNumHtml(num) {
-  if (!num) return `<span style="color:var(--text-muted)">s/ número</span>`;
+  if (!num) return `<span style="color:var(--text-muted)">sem número</span>`;
   return `<span style="font-weight:700;color:var(--gold);font-size:14px;letter-spacing:.3px">${esc(num)}</span><button type="button" class="btn-copy" data-copy="${esc(num)}" title="Copiar número do processo" style="margin-left:6px;background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:3px 6px;line-height:0">${svgIcon('clipboard')}</button>`;
 }
 // Sinal antes do R$ e sempre 2 casas (21/12/2026): saía "R$ -337,00" e "R$ 4.716,667".
@@ -1187,7 +1187,7 @@ async function autoDiscoverDaily() {
       try { const r = await oabDiscover(l.id, l.oab_number, l.oab_uf); novos += (r.novos || 0); clientes += (r.clientesNovos || 0); } catch {}
     }
     localStorage.setItem('autoDiscover', today);
-    if (novos > 0 || clientes > 0) { toast(`Atualização diária: ${novos} processo(s) novo(s) e ${clientes} cliente(s). Confira Prazos e Monitoramento.`); refreshBell(); }
+    if (novos > 0 || clientes > 0) { toast(`Atualização diária: ${novos} ${plural(novos, 'processo(s) novo(s)', { semNumero: true })} e ${clientes} ${plural(clientes, 'cliente(s)', { semNumero: true })}. Confira Prazos e Monitoramento.`); refreshBell(); }
   } catch {}
 }
 
@@ -1204,7 +1204,7 @@ async function discoverNow() {
     for (const l of ativos) {
       try { const r = await oabDiscover(l.id, l.oab_number, l.oab_uf, (p) => { btn.textContent = `Buscando… (pág. ${p})`; }); novos += (r.novos || 0); clientes += (r.clientesNovos || 0); } catch {}
     }
-    toast(`Descoberta concluída: ${novos} processo(s) novo(s) e ${clientes} cliente(s). Veja em Monitoramento e Prazos.`);
+    toast(`Descoberta concluída: ${novos} ${plural(novos, 'processo(s) novo(s)', { semNumero: true })} e ${clientes} ${plural(clientes, 'cliente(s)', { semNumero: true })}. Veja em Monitoramento e Prazos.`);
     refreshBell();
   } catch (e) { toast(e.message || 'Falha na descoberta', 'error'); }
   finally { btn.disabled = false; btn.textContent = orig; }
@@ -1439,16 +1439,16 @@ function leadResponseBadge(createdAt, firstResponseAt) {
     if (min < 60) return `${Math.max(min, 0)}min`;
     const h = Math.floor(min / 60);
     if (h < 24) return `${h}h`;
-    return `${Math.floor(h / 24)}d`;
+    return plural(Math.floor(h / 24), 'dia(s)');
   };
   if (firstResponseAt) {
     const ms = new Date(firstResponseAt) - new Date(createdAt);
-    return `<span class="badge-tempo badge-tempo-neutro" title="Tempo até a 1ª resposta">✓ ${fmt(ms)}</span>`;
+    return `<span class="badge-tempo badge-tempo-neutro" title="Tempo até a 1ª resposta">Respondido em ${fmt(ms)}</span>`;
   }
   const ms = Date.now() - new Date(createdAt);
   const horas = ms / 3600000;
   const cor = horas <= 1 ? 'verde' : horas <= 4 ? 'ambar' : 'vermelho';
-  return `<span class="badge-tempo badge-tempo-${cor}" title="Aguardando 1ª resposta">há ${fmt(ms)}</span>`;
+  return `<span class="badge-tempo badge-tempo-${cor}" title="Aguardando a 1ª resposta">Sem resposta há ${fmt(ms)}</span>`;
 }
 
 // Badge de urgência comercial sugerida pela IA (sub-projeto "Qualificação
@@ -1492,8 +1492,7 @@ const ROUTES = {
     const tabs = { cockpit: dashCockpit, comercial: dashComercial, monitoramento: dashMonitoramento, processual: dashProcessual, agenda: dashAgenda, financeiro: dashFinanceiro, producao: dashProducao, resultados: dashResultados, metas: (c) => dashOkr(c), produtividade: (c) => dashProdutividade(c), parceria: dashParceriaMensal };
     const show = async (name) => {
       document.querySelectorAll('#dash-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-      const c = $('#dash-content'); c.innerHTML = '<div class="spinner"></div>';
-      try { await tabs[name](c); } catch (e) { c.innerHTML = `<div class="empty">${e.message}</div>`; }
+      const c = await abrirAba($('#dash-content'), tabs[name]);
     };
     document.querySelectorAll('#dash-tabs .tab').forEach((t) => t.onclick = () => show(t.dataset.tab));
     // Pesquisar cliente e ver tudo dele (visaoCliente.js) — fora do papel comercial, que não vê financeiro.
@@ -1532,10 +1531,10 @@ const ROUTES = {
         <p class="sub" style="font-size:13px;margin:0 0 10px">${r.incompletas.length} de ${r.total_ativos} clientes ativos com dado faltando.
           <span style="background:#eef2f8;color:var(--navy);padding:1px 8px;border-radius:10px;font-size:11.5px">o tribunal completa</span> chega sozinho na próxima consulta;
           <span style="background:var(--border-soft);color:var(--text-soft);padding:1px 8px;border-radius:10px;font-size:11.5px">pedir</span> só o cliente ou a equipe sabe.
-          ${r.processos_sem_cliente ? `<br><strong>${r.processos_sem_cliente}</strong> processo(s) ativo(s) sem cliente ligado.` : ''}</p>
+          ${r.processos_sem_cliente ? `<br><strong>${r.processos_sem_cliente}</strong> ${plural(r.processos_sem_cliente, 'processo(s) ativo(s)', { semNumero: true })} sem cliente ligado.` : ''}</p>
         ${r.incompletas.length ? `<div class="card"><div class="table-scroll"><table><thead><tr><th>Cliente</th><th>Processos ativos</th><th>Falta</th><th></th></tr></thead><tbody>
           ${r.incompletas.map((c) => `<tr>
-            <td><strong>${esc(c.nome)}</strong> ${c.dativo ? '<span class="badge dativo">DATIVO</span>' : ''}</td>
+            <td><strong>${esc(c.nome)}</strong> ${c.dativo ? '<span class="etiqueta escura">Dativo</span>' : ''}</td>
             <td>${c.processos_ativos || '—'}</td>
             <td>${chips(c.tribunalCompleta, ['#eef2f8', 'var(--navy)'])}${chips(c.pedirAoCliente, ['var(--border-soft)', 'var(--text-soft)'])}</td>
             <td style="white-space:nowrap"><button class="btn-sm" data-inc-edit="${c.id}">Completar</button></td></tr>`).join('')}
@@ -1563,10 +1562,10 @@ const ROUTES = {
       $('#cli-table').innerHTML = r.data.length ? `
         <table><thead><tr><th>Nome</th><th>Tipo</th><th>Contato</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.data.map((c) => `<tr>
-          <td><strong>${c.name}</strong> ${c.is_dative ? '<span class="badge dativo">DATIVO</span>' : ''}${Number(c.movs_recentes) ? '<span style="display:inline-block;white-space:nowrap;font-size:10px;background:#fdecec;color:var(--red);font-weight:700;padding:1px 7px;border-radius:10px;margin-left:4px">' + svgIcon('bell', 'ic-xs') + ' movimentação</span>' : ''}${areaChipsHtml(c.areas)}<br><small style="color:var(--text-muted)">${c.cpf_cnpj || ''}</small></td>
-          <td>${c.tipo}</td><td>${c.phone ? esc(c.phone) + waBtn(c.phone) : (c.email || '—')}</td><td>${badge(c.status)}</td>
+          <td><div class="cel-titulo"><strong>${esc(nomePessoa(c.name))}</strong><span class="etiquetas">${c.is_dative ? '<span class="etiqueta escura">Dativo</span>' : ''}${Number(c.movs_recentes) ? `<span class="etiqueta alerta" title="Movimentação recente no processo">${svgIcon('bell', 'ic-xs')}Movimentação</span>` : ''}${areaChipsHtml(c.areas)}</span></div>${c.cpf_cnpj ? `<small class="cel-sub">${esc(docFormatado(c.cpf_cnpj))}</small>` : ''}</td>
+          <td>${c.tipo === 'PJ' ? 'Empresa' : 'Pessoa'}</td><td><span class="cel-contato">${c.phone ? esc(telefoneFormatado(c.phone)) + waBtn(c.phone) : esc(c.email || '—')}</span></td><td>${badge(c.status)}</td>
           <td style="white-space:nowrap"><button class="btn-sm" data-ficha="${c.id}">${svgIcon('clipboard')}Ficha</button> <button class="btn-sm" data-edit="${c.id}">Editar</button></td></tr>`).join('')}</tbody></table>
-        <div class="list-foot"><span>${r.total} cliente(s) · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
+        <div class="list-foot"><span>${r.total} ${plural(r.total, 'cliente(s)', { semNumero: true })} · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
         : '<div class="empty">Nenhum cliente encontrado</div>';
       document.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => clientForm(b.dataset.edit, load));
       document.querySelectorAll('[data-ficha]').forEach((b) => b.onclick = () => fichaCliente(b.dataset.ficha, load));
@@ -1591,7 +1590,7 @@ const ROUTES = {
         { label: 'Nome', key: 'name' }, { label: 'Tipo', key: 'tipo' }, { label: 'CPF/CNPJ', key: 'cpf_cnpj' },
         { label: 'E-mail', key: 'email' }, { label: 'Telefone', key: 'phone' }, { label: 'Status', key: 'status' },
       ], rows);
-      toast(`${rows.length} cliente(s) exportado(s)`);
+      toast(`${rows.length} ${plural(rows.length, 'cliente(s) exportado(s)', { semNumero: true })}`);
     };
     await load();
   },
@@ -1675,12 +1674,12 @@ const ROUTES = {
     const render = () => {
       const q = ($('#nl-busca').value || '').toLowerCase().trim();
       const vis = q ? rows.filter((l) => [l.name, l.email, l.phone].some((v) => String(v || '').toLowerCase().includes(q))) : rows;
-      $('#nl-count').textContent = `${vis.length} assinante(s)`;
+      $('#nl-count').textContent = `${vis.length} ${plural(vis.length, 'assinante(s)', { semNumero: true })}`;
       $('#nl-table').innerHTML = vis.length ? `
         <table><thead><tr><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Assinou em</th><th></th></tr></thead>
         <tbody>${vis.map((l) => `<tr>
           <td>${esc(l.name)}</td><td>${esc(l.email || '—')}</td>
-          <td>${l.phone ? esc(l.phone) : '—'}</td><td>${fmtDateTime(l.created_at)}</td>
+          <td>${l.phone ? esc(telefoneFormatado(l.phone)) : '—'}</td><td>${fmtDateTime(l.created_at)}</td>
           <td><button class="btn-icon btn-icon-sm" data-nl-apagar="${l.id}" title="Excluir">${svgIcon('trash', 'ic-xs')}</button></td></tr>`).join('')}</tbody></table>`
         : '<div class="empty">Nenhum assinante ainda.</div>';
       $('#nl-table').querySelectorAll('[data-nl-apagar]').forEach((b) => b.onclick = async () => {
@@ -1700,7 +1699,7 @@ const ROUTES = {
     $('#nl-copiar').onclick = async () => {
       const nums = rows.map((l) => l.phone).filter(Boolean);
       if (!nums.length) { toast('Nenhum WhatsApp cadastrado ainda', 'error'); return; }
-      try { await navigator.clipboard.writeText(nums.join('\n')); toast(`${nums.length} número(s) copiado(s)`); }
+      try { await navigator.clipboard.writeText(nums.join('\n')); toast(`${nums.length} ${plural(nums.length, 'número(s) copiado(s)', { semNumero: true })}`); }
       catch { toast('Não consegui copiar — copie manualmente', 'error'); }
     };
     await load();
@@ -1732,7 +1731,7 @@ const ROUTES = {
           <td><strong>${p.title}</strong></td><td>${p.client_name || '—'}</td>
           <td>${money(p.valor)}</td><td>${badge(p.status)}</td><td>${fmtDate(p.validade)}</td>
           <td style="white-space:nowrap"><button class="btn-sm" data-edit-prop="${p.id}">${svgIcon('edit')} Editar</button> <button class="btn-sm" data-prop="${p.id}">Abrir</button>${p.status !== 'aceita' ? ` <button class="btn-sm" data-del-prop="${p.id}" data-titulo="${esc(p.title)}" title="Excluir proposta criada errada" aria-label="Excluir proposta" style="color:var(--red,#c0392b)">${svgIcon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table>
-        <div class="list-foot"><span>${r.total} proposta(s) · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
+        <div class="list-foot"><span>${r.total} ${plural(r.total, 'proposta(s)', { semNumero: true })} · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
         : '<div class="empty">Nenhuma proposta ainda</div>';
       document.querySelectorAll('[data-edit-prop]').forEach((b) => b.onclick = async () => {
         const prop = await api('/api/propostas/' + b.dataset.editProp);
@@ -1760,7 +1759,7 @@ const ROUTES = {
         { label: 'Valor', get: (r) => r.valor }, { label: 'Status', key: 'status' },
         { label: 'Validade', get: (r) => r.validade ? fmtDate(r.validade) : '' },
       ], rows);
-      toast(`${rows.length} proposta(s) exportada(s)`);
+      toast(`${rows.length} ${plural(rows.length, 'proposta(s) exportada(s)', { semNumero: true })}`);
     };
     await load();
   },
@@ -1795,12 +1794,12 @@ const ROUTES = {
       $('#case-table').innerHTML = r.data.length ? `
         <table><thead><tr><th>Processo</th><th>Cliente</th><th>Área</th><th>Fase</th><th>Valor da causa</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.data.map((c) => `<tr>
-          <td><strong>${c.title}</strong><br><small style="color:var(--text-muted)">${c.case_number || 's/ número'}</small></td>
+          <td><strong>${c.title}</strong><br><small style="color:var(--text-muted)">${c.case_number || 'Sem número'}</small></td>
           <td>${c.client_name || '—'}</td><td>${rotulo(c.legal_area)}</td><td>${badge(c.phase)}</td>
           <td>${Number(c.valor_causa) ? money(c.valor_causa) : '<small style="color:var(--text-muted)">—</small>'}</td>
           <td>${badge(c.status)}</td>
           <td><button class="btn-sm" data-case="${c.id}">Abrir</button></td></tr>`).join('')}</tbody></table>
-        <div class="list-foot"><span>${r.total} processo(s) · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
+        <div class="list-foot"><span>${r.total} ${plural(r.total, 'processo(s)', { semNumero: true })} · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
         : '<div class="empty">Nenhum processo ainda</div>';
       document.querySelectorAll('[data-case]').forEach((b) => b.onclick = () => caseDetail(b.dataset.case, load));
       document.querySelectorAll('#case-table [data-page]').forEach((b) => b.onclick = () => {
@@ -1824,7 +1823,7 @@ const ROUTES = {
         { label: 'Título', key: 'title' }, { label: 'Número', key: 'case_number' }, { label: 'Cliente', key: 'client_name' },
         { label: 'Área', key: 'legal_area' }, { label: 'Fase', key: 'phase' }, { label: 'Valor da causa', key: 'valor_causa' }, { label: 'Status', key: 'status' },
       ], rows);
-      toast(`${rows.length} processo(s) exportado(s)`);
+      toast(`${rows.length} ${plural(rows.length, 'processo(s) exportado(s)', { semNumero: true })}`);
     };
     await load();
   },
@@ -2085,9 +2084,8 @@ const ROUTES = {
     const tabs = { geral: finVisaoGeral, acordos: finAcordos, receitas: finReceitas, pagar: finContasPagar, repasses: finRepasses, inadimplencia: finInadimplencia, fluxo: finFluxoCaixa, impostos: (el) => window.finImpostos(el), extrato: finExtratoConsolidado, fatura: finFaturaCartao, auditoria: finAuditoria };
     const show = async (name) => {
       document.querySelectorAll('#fin-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-      const c = $('#fin-content'); c.innerHTML = '<div class="spinner"></div>';
-      try { await tabs[name](c); } catch (e) { c.innerHTML = `<div class="empty">${e.message}</div>`; }
-      moveTabAction(c, $('#fin-action'));
+      const c = await abrirAba($('#fin-content'), tabs[name]);
+      if (c.isConnected) moveTabAction(c, $('#fin-action'));
     };
     document.querySelectorAll('#fin-tabs .tab').forEach((t) => t.onclick = () => show(t.dataset.tab));
     // Abre direto na sub-aba pedida via "#financeiro?tab=inadimplencia" (ex.:
@@ -2504,7 +2502,7 @@ const ROUTES = {
                 <td>${esc(i.tabela)}<br><small style="color:var(--text-muted)">${esc(i.criterio)}</small></td>
                 <td>${i.acao === 'anonimizado' ? svgIcon('shield') + ' anonimiza' : svgIcon('trash') + ' apaga'}</td>
                 <td style="text-align:right"><strong>${i.linhas}</strong></td></tr>`).join('')}</tbody></table>
-              <div class="sub" style="font-size:12px;margin-top:6px">Total: <strong>${r.total}</strong> linha(s). Roda sozinho todo dia 1º, às 4h.</div>`;
+              <div class="sub" style="font-size:12px;margin-top:6px">Total: <strong>${r.total}</strong> ${plural(r.total, 'linha(s)', { semNumero: true })}. Roda sozinho todo dia 1º, às 4h.</div>`;
           } catch (e) { b.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
         };
       } catch (e) {
@@ -2547,7 +2545,7 @@ const ROUTES = {
               <td>${esc(a.user_name || '—')}</td>
               <td>${badge(ACL_ACAO_PT[a.action] || a.action)} ${a.client_name ? esc(a.client_name) : (a.case_title ? esc(a.case_title) : '')}</td>
               <td><small style="color:var(--text-muted)">${esc(a.ip || '—')}</small></td></tr>`).join('')}</tbody></table>
-            <div style="padding:10px 4px;color:var(--text-muted);font-size:12.5px">${r.total} registro(s)${r.total > rows.length ? ' · mostrando os ' + rows.length + ' mais recentes' : ''}</div>`
+            <div style="padding:10px 4px;color:var(--text-muted);font-size:12.5px">${r.total} ${plural(r.total, 'registro(s)', { semNumero: true })}${r.total > rows.length ? ' · mostrando os ' + rows.length + ' mais recentes' : ''}</div>`
             : '<div class="empty">Nenhum acesso registrado ainda.</div>';
         };
         $('#acl-buscar').onclick = () => loadTable($('#acl-busca-cliente').value);
@@ -2591,7 +2589,7 @@ const ROUTES = {
           linhas[p.atual - 1] = `<div style="font-size:12px;color:${cor}">${icone} (${p.atual}/${p.total}) ${esc(p.titulo)}${p.erro ? ' — ' + esc(p.erro) : ''}</div>`;
           pintar();
         });
-        toast(`Importação concluída: ${resultado.ok} de ${resultado.total} fichas${resultado.falhas ? `, ${resultado.falhas} falha(s)` : ''}`);
+        toast(`Importação concluída: ${resultado.ok} de ${resultado.total} fichas${resultado.falhas ? `, ${resultado.falhas} ${plural(resultado.falhas, 'falha(s)', { semNumero: true })}` : ''}`);
         await loadResumoPecas();
       } catch (err) {
         toast(err.message, 'error');
@@ -2610,7 +2608,7 @@ const ROUTES = {
         box.innerHTML = `
           <div style="margin-bottom:10px;font-size:13px">${j.saudavel
             ? '<span style="color:var(--green,#1e8e5a);font-weight:600">✓ Todas as rotinas rodaram sem erro</span>'
-            : `<span style="color:var(--red,#c0392b);font-weight:600">${svgIcon('alert')} ${j.com_erro} rotina(s) com erro</span>`}</div>
+            : `<span style="color:var(--red,#c0392b);font-weight:600">${svgIcon('alert')} ${j.com_erro} ${plural(j.com_erro, 'rotina(s)', { semNumero: true })} com erro</span>`}</div>
           <table class="tbl" style="width:100%"><thead><tr><th>Rotina</th><th>Última</th><th>Estado</th><th style="text-align:right">Falhas 24h</th></tr></thead>
           <tbody>${j.rotinas.map((r) => `<tr>
             <td>${esc(r.job)}${r.status === 'erro' && r.message ? `<br><small style="color:var(--red,#c0392b)">${esc(String(r.message).slice(0, 90))}</small>` : ''}</td>
@@ -2840,8 +2838,7 @@ const ROUTES = {
     const tabs = { projecao: datProjecao, demandas: datDemandas, audiencias: datAudiencias, recebimentos: datRecebimentos };
     const show = async (name) => {
       document.querySelectorAll('#dat-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-      const c = $('#dat-content'); c.innerHTML = '<div class="spinner"></div>';
-      try { await tabs[name](c); } catch (e) { c.innerHTML = `<div class="empty">${e.message}</div>`; }
+      const c = await abrirAba($('#dat-content'), tabs[name]);
     };
     document.querySelectorAll('#dat-tabs .tab').forEach((t) => t.onclick = () => show(t.dataset.tab));
     await show('projecao');
@@ -2897,9 +2894,9 @@ const ROUTES = {
       const sugeridos = rows.filter((r) => r.suggested_phase && r.suggested_phase !== r.phase);
       const allBtn = $('#apply-all-sug');
       if (sugeridos.length) {
-        allBtn.style.display = ''; allBtn.textContent = `Aplicar ${sugeridos.length} sugestão(ões)`;
+        allBtn.style.display = ''; allBtn.textContent = `Aplicar ${sugeridos.length} ${plural(sugeridos.length, 'sugestão(ões)', { semNumero: true })}`;
         allBtn.onclick = async () => {
-          if (!await uiConfirm(`Aplicar a fase sugerida em ${sugeridos.length} processo(s)?`)) return;
+          if (!await uiConfirm(`Aplicar a fase sugerida em ${sugeridos.length} ${plural(sugeridos.length, 'processo(s)', { semNumero: true })}?`)) return;
           allBtn.disabled = true; allBtn.textContent = 'Aplicando…';
           for (const r of sugeridos) { try { await api(`/api/processes/${r.id}/phase`, { method: 'PATCH', body: JSON.stringify({ phase: r.suggested_phase }) }); } catch {} }
           toast('Sugestões aplicadas'); allBtn.disabled = false; load();
@@ -2918,7 +2915,7 @@ const ROUTES = {
     let semProcIds = new Set();
 
     page.innerHTML = `
-      <div class="page-header"><div><h2>Produção</h2><p class="sub">Esteira das peças · SLA ${SLAMAX} dias · clique no card para abrir</p></div></div>
+      <div class="page-header"><div><h2>Produção</h2><p class="sub">Peças em andamento, etapa por etapa. Prazo de ${SLAMAX} dias por peça; clique num cartão para abrir.</p></div></div>
       <div id="prod-wrap" style="border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm)">
         <div class="prod-cmd-bar">
           <div class="prod-search">
@@ -2928,7 +2925,7 @@ const ROUTES = {
           <div class="prod-filter-group">
             <div class="prod-chip red" data-filtro="atrasados"><span class="dot"></span> Atrasados <span id="chip-atrasados">0</span></div>
             <div class="prod-chip amber" data-filtro="pendencias"><span class="dot"></span> Pendências <span id="chip-pendencias">0</span></div>
-            <div class="prod-chip orange" data-filtro="sem-proc"><span class="dot"></span> S/ procuração <span id="chip-sem-proc">0</span></div>
+            <div class="prod-chip orange" data-filtro="sem-proc"><span class="dot"></span> Sem procuração <span id="chip-sem-proc">0</span></div>
           </div>
           <div class="prod-cmd-right">
             <select class="prod-filter-btn" id="prod-filtro-parceria"><option value="">Todas as parcerias</option></select>
@@ -2964,17 +2961,20 @@ const ROUTES = {
     };
 
     const slaBadge = (r) => {
-      if (['protocolado', 'concluido'].includes(r.production_stage)) return `<span class="prod-sla ok">✓ concluído</span>`;
+      if (['protocolado', 'concluido'].includes(r.production_stage)) return `<span class="prod-sla ok">Concluído</span>`;
       const d = Number(r.sla_days) || 0;
       const cls = slaCls(r);
-      return `<span class="prod-sla ${cls}">${d}/${SLAMAX}d${d > SLAMAX ? ' · atrasado' : ''}</span>`;
+      // "Atrasado há 4 dias" / "Dia 6 de 10" — sem abreviação.
+      return d > SLAMAX
+        ? `<span class="prod-sla ${cls}">Atrasado · ${plural(d, 'dia(s)')}</span>`
+        : `<span class="prod-sla ${cls}">Dia ${d} de ${SLAMAX}</span>`;
     };
 
     const indicatorsHtml = (r) => {
       let h = '';
-      if (Number(r.pendencias)) h += `<span class="prod-pend-tag" title="${r.pendencias} pendência(s) — SLA pausado">⏸ ${r.pendencias}</span>`;
-      if (r.partner_name) h += `<span class="prod-partner-tag">${esc2(r.partner_name.length > 12 ? r.partner_name.slice(0, 10) + '…' : r.partner_name)}</span>`;
-      if (Number(r.pedidos_unidos)) h += `<span class="prod-unidos-tag" title="Processo único: este card leva mais ${r.pedidos_unidos} pedido(s) do mesmo banco e da mesma tese">+${r.pedidos_unidos} ${Number(r.pedidos_unidos) === 1 ? 'pedido' : 'pedidos'}</span>`;
+      if (Number(r.pendencias)) h += `<span class="prod-pend-tag" title="Prazo pausado enquanto houver pendência">${plural(r.pendencias, 'pendência(s)')}</span>`;
+      if (r.partner_name) h += `<span class="prod-partner-tag" title="Parceria">${esc2(nomeParceria(r.partner_name))}</span>`;
+      if (Number(r.pedidos_unidos)) h += `<span class="prod-unidos-tag" title="Processo único: este card leva mais ${r.pedidos_unidos} ${plural(r.pedidos_unidos, 'pedido(s)', { semNumero: true })} do mesmo banco e da mesma tese">+${r.pedidos_unidos} ${Number(r.pedidos_unidos) === 1 ? 'pedido' : 'pedidos'}</span>`;
       return h ? `<div class="prod-indicators">${h}</div>` : '';
     };
 
@@ -3010,11 +3010,13 @@ const ROUTES = {
       };
     };
 
-    const avgDias = (cards) => {
+    // Média de dias na etapa, por extenso ("21 dias"); sem cartão com prazo, vazio.
+    const mediaDias = (cards) => {
       const vals = cards.map((r) => Number(r.sla_days) || 0).filter((d) => d > 0);
-      if (!vals.length) return '—';
-      return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) + 'd';
+      if (!vals.length) return null;
+      return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
     };
+    const nomeParceria = (n) => (String(n) === String(n).toUpperCase() ? nomePessoa(String(n).toLowerCase()) : String(n));
 
     const mk = (cls, val) => `<span class="${cls}">${val}</span>`;
 
@@ -3040,12 +3042,12 @@ const ROUTES = {
       if (elAtr) elAtr.textContent = atrasados;
       if (elPend) elPend.textContent = pend;
 
-      const avgAll = avgDias(ativos);
+      const avgAll = mediaDias(ativos);
       const mEl = document.getElementById('prod-metrics');
       if (mEl) mEl.innerHTML = `
         <div class="prod-metric">${mk('prod-metric-val', ativos.length) + mk('prod-metric-label', 'em produção')}</div>
-        <div class="prod-metric ok">${mk('prod-metric-val', avgAll) + mk('prod-metric-label', 'tempo médio')}</div>
-        <div class="prod-metric">${mk('prod-metric-val', k.protocolados_mes || 0) + mk('prod-metric-label', 'protocolados/mês')}</div>
+        <div class="prod-metric">${mk('prod-metric-val', avgAll == null ? '—' : plural(avgAll, 'dia(s)')) + mk('prod-metric-label', 'tempo médio por peça')}</div>
+        <div class="prod-metric">${mk('prod-metric-val', k.protocolados_mes || 0) + mk('prod-metric-label', 'protocolados no mês')}</div>
         <div class="prod-metric">${mk('prod-metric-val', k.concluidos || 0) + mk('prod-metric-label', 'concluídos')}</div>`;
 
       const parcerias = new Map(); const resps = new Map();
@@ -3082,30 +3084,32 @@ const ROUTES = {
 
       $('#prod-board').innerHTML = STAGES.map(([sk, label]) => `
         <div class="kf-col" data-stage="${sk}">
-          <div class="kf-head">${label} <div class="prod-col-meta"><span class="prod-col-avg">~${avgDias(by[sk])}</span><span class="kf-count">${by[sk].length}</span></div></div>
+          <div class="kf-head"><span class="kf-titulo">${label}</span><div class="prod-col-meta">${mediaDias(by[sk]) == null ? '' : `<span class="prod-col-avg" title="Tempo médio nesta etapa">média ${plural(mediaDias(by[sk]), 'dia(s)')}</span>`}<span class="kf-count">${by[sk].length}</span></div></div>
           <div class="kf-cards" data-stage="${sk}">${by[sk].map((r) => r.lote ? `
             <div class="kf-card kf-card-lote sla-${slaCls(r)}" draggable="true" data-cliente="${r.client_id}" data-stage="${r.production_stage}" data-mover='${JSON.stringify(r.lote.mover || {})}' title="Card do cliente: uma peça por banco, protocolo uma a uma">
-              <div class="prod-card-top">${slaBadge(r)}${indicatorsHtml(r)}<span class="prod-lote-tag">${r.lote.casos.length} ações${r.lote.protocoladas ? ` · ${r.lote.protocoladas} protocolada(s)` : ''}</span></div>
-              <strong>${esc2(r.client_name) || '— sem cliente'}</strong>
+              <div class="prod-card-top">${slaBadge(r)}<span class="prod-lote-tag">${plural(r.lote.casos.length, 'ação(ões)')}${r.lote.protocoladas ? ` · ${plural(r.lote.protocoladas, 'protocolada(s)')}` : ''}</span></div>
+              <strong>${esc2(nomePessoa(r.client_name)) || 'Sem cliente'}</strong>
+              ${indicatorsHtml(r)}
               <small class="prod-lote-bancos">${esc2(r.lote.titulos.map((t) => (String(t).split(/\s+[—–-]\s+|\s+[x×]\s+|\s+contra\s+/i).pop() || '').trim()).filter(Boolean).join(' · '))}</small>
             </div>` : sk === 'recusado' ? `
             <div class="kf-card kf-card-locked" data-case="${r.id}" data-stage="${r.production_stage}">
-              <span style="font-size:12px;font-weight:700;color:var(--red,#c0392b)">Recusado${r.rejected_at ? ' · ' + fmtDate(r.rejected_at) : ''}</span>
-              <strong>${esc2(r.client_name) || '— sem cliente'}</strong>
-              <small>${esc2(r.title) || r.case_number || 's/ número'}${r.legal_area ? ' · ' + r.legal_area : ''}</small>
+              <span class="prod-sla danger">Recusado${r.rejected_at ? ' em ' + fmtDate(r.rejected_at) : ''}</span>
+              <strong>${esc2(nomePessoa(r.client_name)) || 'Sem cliente'}</strong>
+              <small>${esc2(r.title) || r.case_number || 'Sem número'}${r.legal_area ? ' · ' + rotulo(r.legal_area) : ''}</small>
               <div style="display:flex;gap:4px;align-items:center;margin-top:6px">
-                <button class="kf-revert btn-sm" data-id="${r.id}" style="flex:1">↩ Reverter recusa</button>
+                <button class="kf-revert btn-sm" data-id="${r.id}" style="flex:1">Reverter recusa</button>
               </div>
             </div>` : `
             <div class="kf-card sla-${slaCls(r)}" draggable="true" data-case="${r.id}" data-stage="${r.production_stage}">
-              <div class="prod-card-top">${slaBadge(r)}${indicatorsHtml(r)}</div>
-              <strong>${esc2(r.client_name) || '— sem cliente'}</strong>
-              <small>${esc2(r.title) || r.case_number || 's/ número'}${r.legal_area ? ' · ' + r.legal_area : ''}</small>
+              <div class="prod-card-top">${slaBadge(r)}</div>
+              <strong>${esc2(nomePessoa(r.client_name)) || 'Sem cliente'}</strong>
+              ${indicatorsHtml(r)}
+              <small>${esc2(r.title) || r.case_number || 'Sem número'}${r.legal_area ? ' · ' + rotulo(r.legal_area) : ''}</small>
               <div class="prod-hover">
-                <span class="prod-resp">${r.assignee_name ? 'resp.: ' + esc2(r.assignee_name) : 'sem resp.'}</span>
+                <span class="prod-resp">${r.assignee_name ? 'Responsável: ' + esc2(r.assignee_name) : 'Sem responsável'}</span>
                 <span class="prod-menu-btn" data-id="${r.id}" data-title="${esc2(r.title || '')}" data-obs="${esc2(r.production_obs || '')}" data-stage="${r.production_stage}">⋮</span>
               </div>
-            </div>`).join('') || '<div class="kf-empty">solte um card aqui</div>'}</div>
+            </div>`).join('') || '<div class="kf-empty">Nenhuma peça nesta etapa</div>'}</div>
         </div>`).join('');
 
       const openRejectModal = (caseId) => {
@@ -3243,14 +3247,14 @@ const ROUTES = {
         const ids = mover[stage];
         if (!ids) { toast('Protocolar ou recusar é uma ação por vez: abra o card do cliente', 'error'); load(); return; }
         if (!ids.length) { load(); return; }
-        if (stage === 'criacao_inicial' && !(await uiConfirm(`Mover ${ids.length} ação(ões) para Criação inicial? Cada uma gera a sua peça com IA.`))) { load(); return; }
+        if (stage === 'criacao_inicial' && !(await uiConfirm(`Mover ${ids.length} ${plural(ids.length, 'ação(ões)', { semNumero: true })} para Criação inicial? Cada uma gera a sua peça com IA.`))) { load(); return; }
         const falhas = [];
         for (const id of ids) {
           try { await api(`/api/cases/${id}/production-stage`, { method: 'PATCH', body: JSON.stringify({ stage }) }); }
           catch (e) { falhas.push(`#${id}: ${e.pendencias?.length ? e.pendencias.join('; ') : e.message}`); }
         }
-        if (falhas.length) toast(`${ids.length - falhas.length} de ${ids.length} movida(s). Não moveram:\n\n${falhas.join('\n')}`, 'error');
-        else toast(`${ids.length} ação(ões) movida(s) · registrado`);
+        if (falhas.length) toast(`${ids.length - falhas.length} de ${ids.length} ${plural(ids.length, 'movida(s)', { semNumero: true })}. Não moveram:\n\n${falhas.join('\n')}`, 'error');
+        else toast(`${ids.length} ${plural(ids.length, 'ação(ões) movida(s)', { semNumero: true })} · registrado`);
         load();
       };
       $('#prod-board').querySelectorAll('.kf-card-lote').forEach((card) => {
@@ -3333,7 +3337,7 @@ const ROUTES = {
         <strong>${esc(p.name)}</strong> · Êxito ${Number(p.success_fee_percent)}% sobre o ganho, dividido ${Number(p.partner_split_percent)}/${100 - Number(p.partner_split_percent)} ·
         Sucumbência ${Number(p.sucumbencia_split_percent)}/${100 - Number(p.sucumbencia_split_percent)} ·
         Entrada R$ ${Number(p.entry_value_single).toFixed(2)} (1 proc.) / R$ ${Number(p.entry_value_double).toFixed(2)} (2 proc.)${Number(p.entry_split) ? ' · dividida' : ' · 100% sua'}
-        ${p.phone ? ` · WhatsApp ${esc(p.phone)}` : ' · <span style="color:var(--gold-deep,#a67a34)">sem telefone cadastrado — conversa não é reconhecida automaticamente</span>'}
+        ${p.phone ? ` · WhatsApp ${esc(telefoneFormatado(p.phone))}` : ' · <span style="color:var(--gold-deep,#a67a34)">sem telefone cadastrado — conversa não é reconhecida automaticamente</span>'}
         <button class="btn-sm" type="button" id="parc-edit" style="margin-left:8px">Editar parceiro</button></div>`;
       $('#parc-edit').onclick = () => partnerForm(p.id, () => ROUTES.parcerias($('#page')));
       const allCases = await api(`/api/partners/${p.id}/cases`).catch(() => []);
@@ -3368,7 +3372,7 @@ const ROUTES = {
       };
       const render = () => {
         current = filtered();
-        $('#pf-count').textContent = `${current.length} caso(s)`;
+        $('#pf-count').textContent = `${current.length} ${plural(current.length, 'caso(s)', { semNumero: true })}`;
         $('#parc-rows').innerHTML = current.length ? `
           <div class="table-scroll"><table><thead><tr><th>Cliente</th><th>Processo</th><th>Status</th><th>SLA</th><th>Receita</th><th>Repasse</th><th></th></tr></thead>
           <tbody>${current.map((c) => {
@@ -3380,7 +3384,7 @@ const ROUTES = {
               <td>${c.fechamento_id
                 ? `<span class="badge" style="background:#e3f0e6;color:var(--green)">Finalizado</span>${[!c.fech_recibo && 'recibo', !c.fech_video && 'vídeo'].filter(Boolean).map((x) => `<br><small style="color:var(--gold-deep,#a67a34)">falta ${x}</small>`).join('')}`
                 : proto ? `<span class="badge protocolado" style="background:#e3f0e6;color:var(--green)">${STAGE_PT[c.production_stage]}</span>` : (STAGE_PT[c.production_stage] || '—')}</td>
-              <td style="color:${atras ? 'var(--red)' : 'var(--text)'}">${proto ? '✓' : (c.sla_days ?? 0) + '/10d'}${!proto && Number(c.pendencias) ? ' <span style="color:var(--blue,#2f6fb0)" title="SLA pausado — pendência aberta">⏸</span>' : ''}</td>
+              <td style="color:${atras ? 'var(--red)' : 'var(--text)'}">${proto ? 'Protocolado' : `Dia ${c.sla_days ?? 0} de 10`}${!proto && Number(c.pendencias) ? ' <span class="etiqueta" title="Prazo pausado enquanto houver pendência">Pausado</span>' : ''}</td>
               <td>${money(c.receita)}</td>
               <td>${money(c.repasse_parceiro)}</td>
               <td style="white-space:nowrap"><button class="btn-sm" data-result="${c.id}" data-name="${esc(c.client_name || '')}">Êxito / Sucumb.</button>
@@ -3522,7 +3526,7 @@ const ROUTES = {
       const btn = $('#to-esteira'); btn.disabled = true; btn.textContent = 'Trazendo…';
       try {
         const r = await api('/api/processes/importar-esteira', { method: 'POST', body: '{}' });
-        toast(`${r.criados} processo(s) adicionado(s) à esteira.${r.sem_cliente ? ` ${r.sem_cliente} sem cliente ficaram de fora.` : ''}`);
+        toast(`${r.criados} ${plural(r.criados, 'processo(s) adicionado(s)', { semNumero: true })} à esteira.${r.sem_cliente ? ` ${r.sem_cliente} sem cliente ficaram de fora.` : ''}`);
         if (r.criados > 0) setTimeout(() => { location.hash = '#cases'; }, 1500);
       } catch (e) { toast(e.message, 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Trazer p/ a esteira'; }
@@ -3547,7 +3551,7 @@ const ROUTES = {
       try {
         const r = await oabDiscover(lawyerId, oabNum, oabUf, (p) => { btn.textContent = `Buscando… (pág. ${p})`; });
         if (r.vazio) { toast('Nenhuma publicação encontrada para esta OAB no DJEN.', 'error'); return; }
-        toast(`OAB ${r.oab}: ${r.found} processo(s), ${r.novos} novo(s); ${r.clientesNovos || 0} cliente(s) cadastrado(s).`);
+        toast(`OAB ${r.oab}: ${r.found} ${plural(r.found, 'processo(s)', { semNumero: true })}, ${r.novos} ${plural(r.novos, 'novo(s)', { semNumero: true })}; ${r.clientesNovos || 0} ${plural(r.clientesNovos || 0, 'cliente(s) cadastrado(s)', { semNumero: true })}.`);
         if ((r.novos > 0) || (r.clientesNovos > 0)) setTimeout(() => { location.hash = '#monitor'; }, 1800);
       } catch (e) { toast(e.message, 'error'); }
       finally { btn.disabled = false; btn.textContent = original; }
@@ -3585,9 +3589,9 @@ const ROUTES = {
       $('#int-table').innerHTML = r.data.length ? `
         <table><thead><tr><th>Contato</th><th>Área</th><th>Origem</th><th>Urgência</th><th>Status</th></tr></thead>
         <tbody>${r.data.map((i) => `<tr>
-          <td><strong>${i.contact_name}</strong><br><small style="color:var(--text-muted)">${i.phone || ''}</small></td>
+          <td><strong>${i.contact_name}</strong><br><small style="color:var(--text-muted)">${esc(telefoneFormatado(i.phone))}</small></td>
           <td>${rotulo(i.legal_area)}</td><td>${rotulo(i.source)}</td><td>${badge(i.urgency)}</td><td>${badge(i.status)}</td></tr>`).join('')}</tbody></table>
-        <div class="list-foot"><span>${r.total} atendimento(s) · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
+        <div class="list-foot"><span>${r.total} ${plural(r.total, 'atendimento(s)', { semNumero: true })} · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
         : '<div class="empty">Nenhum atendimento ainda</div>';
       document.querySelectorAll('#int-table [data-page]').forEach((b) => b.onclick = () => {
         intPage = Number(b.dataset.page); load(); $('#page').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3611,9 +3615,8 @@ const ROUTES = {
     const tabs = { clientes: ctrlClientes, processos: ctrlProcessos, centro: ctrlCentroCusto, provisao: ctrlProvisao, equipe: ctrlEquipe };
     const show = async (name) => {
       document.querySelectorAll('#ctrl-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-      const c = $('#ctrl-content'); c.innerHTML = '<div class="spinner"></div>';
-      try { await tabs[name](c); } catch (e) { c.innerHTML = `<div class="empty">${e.message}</div>`; }
-      moveTabAction(c, $('#ctrl-action'));
+      const c = await abrirAba($('#ctrl-content'), tabs[name]);
+      if (c.isConnected) moveTabAction(c, $('#ctrl-action'));
     };
     document.querySelectorAll('#ctrl-tabs .tab').forEach((t) => t.onclick = () => show(t.dataset.tab));
     await show('clientes');
@@ -3758,9 +3761,8 @@ async function renderDocumentos(page) {
   const tabs = { docs: gedDocumentos, modelos: gedModelos };
   const show = async (name) => {
     document.querySelectorAll('#ged-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-    const c = $('#ged-content'); c.innerHTML = '<div class="spinner"></div>';
-    try { await tabs[name](c); } catch (e) { c.innerHTML = `<div class="empty">${e.message}</div>`; }
-    moveTabAction(c, $('#ged-action'));
+    const c = await abrirAba($('#ged-content'), tabs[name]);
+    if (c.isConnected) moveTabAction(c, $('#ged-action'));
   };
   document.querySelectorAll('#ged-tabs .tab').forEach((t) => t.onclick = () => show(t.dataset.tab));
   await show('docs');
@@ -4347,7 +4349,7 @@ async function renderCorrespondente(page) {
         </div>
         <p style="margin-top:14px;font-size:10.5pt;color:#6b6252">Favor efetuar o pagamento referente às audiências de correspondente acima. Qualquer dúvida, estamos à disposição.</p>
         <p style="margin-top:8px;font-size:10.5pt;color:#6b6252"><strong>Confira sempre o nome do titular antes de transferir.</strong> Não nos responsabilizamos por valores enviados por engano para contas de terceiros — utilize somente a chave PIX informada acima.</p>`;
-      printBranded('Guia de Recebimento — Correspondente Jurídico', pagadoresSel.length ? `Pagador(es): ${pagadoresSel.join(', ')}` : 'Todos os pagadores', html);
+      printBranded('Guia de Recebimento — Correspondente Jurídico', pagadoresSel.length ? `${pagadoresSel.length === 1 ? 'Pagador' : 'Pagadores'}: ${pagadoresSel.join(', ')}` : 'Todos os pagadores', html);
     };
     await loadHistorico();
   };
@@ -4694,13 +4696,13 @@ ${st.expirada ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;b
   };
   $('#inbox-sync').onclick = async () => {
     const b = $('#inbox-sync'); b.disabled = true; b.textContent = 'Buscando...';
-    try { const r = await api('/api/email-intake/integration/sync', { method: 'POST', body: '{}' }); toast(`Busca concluída · ${r.imported} novo(s)`); onChange(); }
+    try { const r = await api('/api/email-intake/integration/sync', { method: 'POST', body: '{}' }); toast(`Busca concluída · ${r.imported} ${plural(r.imported, 'novo(s)', { semNumero: true })}`); onChange(); }
     catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Buscar agora'; }
   };
   $('#inbox-sync-reset').onclick = async () => {
     if (!await uiConfirm('Isso apaga o histórico de última busca e re-sincroniza desde o início de hoje.\nE-mails já importados serão ignorados automaticamente. Continuar?')) return;
     const b = $('#inbox-sync-reset'); b.disabled = true; b.textContent = 'Rebuscando...';
-    try { const r = await api('/api/email-intake/integration/sync', { method: 'POST', body: JSON.stringify({ reset_sync: true }) }); toast(`Rebusca concluída · ${r.imported} novo(s)`); onChange(); }
+    try { const r = await api('/api/email-intake/integration/sync', { method: 'POST', body: JSON.stringify({ reset_sync: true }) }); toast(`Rebusca concluída · ${r.imported} ${plural(r.imported, 'novo(s)', { semNumero: true })}`); onChange(); }
     catch (e) { toast(e.message, 'error'); }
     finally { b.disabled = false; b.textContent = 'Rebuscar desde hoje'; }
   };
@@ -4710,7 +4712,7 @@ ${st.expirada ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;b
     oldBtn.disabled = true; oldBtn.textContent = 'Buscando 30 dias...';
     try {
       const r = await api('/api/email-intake/integration/sync', { method: 'POST', body: JSON.stringify({ since_days: 30 }) });
-      toast(`Busca retroativa concluída · ${r.imported} novo(s) na fila`);
+      toast(`Busca retroativa concluída · ${r.imported} ${plural(r.imported, 'novo(s)', { semNumero: true })} na fila`);
       onChange();
     } catch (e) { toast(e.message, 'error'); }
     finally { oldBtn.disabled = false; oldBtn.textContent = 'Buscar e-mails antigos (30 dias)'; }
@@ -4782,7 +4784,7 @@ async function andamentosCaixa(box, aoMudar) {
             </div>
             ${texto && texto !== r.title ? `<div style="font-size:13px;color:var(--text-soft);line-height:1.45;max-height:3.9em;overflow:hidden">${esc(texto.slice(0, 400))}</div>` : ''}
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--text-muted)">
-              <span style="font-weight:700;color:var(--gold);letter-spacing:.3px">${esc(r.process_number || 's/ número')}</span>
+              <span style="font-weight:700;color:var(--gold);letter-spacing:.3px">${esc(r.process_number || 'Sem número')}</span>
               <span>·</span><span style="color:var(--text);font-weight:600">${esc(r.client_name || 'sem cliente')}</span>
               <span>·</span><span>${data ? fmtDate(data) : '—'}</span>
               <span style="padding:1px 8px;border-radius:6px;border:1px solid var(--border);font-size:11.5px;color:var(--text-soft)">${esc(r.fonte)}</span>
@@ -4828,7 +4830,7 @@ async function andamentosCaixa(box, aoMudar) {
   $('#and-tipo').onchange = (e) => { st.tipo = e.target.value; carregar(); };
   $('#and-ler-todas').onclick = async () => {
     if (!await uiConfirm('Marcar todas as movimentações não lidas como lidas?')) return;
-    try { const r = await api('/api/andamentos/lidas', { method: 'POST', body: JSON.stringify({ todas: true }) }); toast(`${r.marcadas} marcada(s) como lida(s)`); carregar(); if (aoMudar) aoMudar(); }
+    try { const r = await api('/api/andamentos/lidas', { method: 'POST', body: JSON.stringify({ todas: true }) }); toast(`${r.marcadas} ${plural(r.marcadas, 'marcada(s) como lida(s)', { semNumero: true })}`); carregar(); if (aoMudar) aoMudar(); }
     catch (e) { toast(e.message, 'error'); }
   };
   await carregar();
@@ -5009,7 +5011,7 @@ function graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE) {
       .tg-tx{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
       .tg-sep{border-top:1px solid var(--border-soft);margin:10px 0 6px;padding-top:8px;font-size:12px;color:var(--text-muted)}
       .tg-sep-dim{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-      .tg-tx-cab{margin-left:auto;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+      .tg-tx-cab{margin-left:auto;font-size:12px}
       .tg-seg{display:inline-flex;background:var(--border-soft);border-radius:7px;padding:2px;gap:2px}
       .tg-seg button{border:0;background:none;font:inherit;font-size:12px;padding:3px 10px;border-radius:5px;cursor:pointer;color:var(--text-soft)}
       .tg-seg button[aria-selected="true"]{background:var(--surface,#fff);color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -5017,7 +5019,7 @@ function graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE) {
       .tg-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 24px}
       .tg-rank-tit{font-size:12px;font-weight:600;margin-bottom:2px;color:var(--text-soft)}
       .tg-rank-item{display:grid;grid-template-columns:64px 1fr 40px 52px;gap:8px;align-items:baseline;font-size:13px;padding:2px 0}
-      .tg-rank-dim{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+      .tg-rank-dim{font-size:12px;color:var(--text-muted)}
       .tg-rank-nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .tg-rank-tx{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
       .tg-rank-n{font-size:11px;color:var(--text-muted);text-align:right;white-space:nowrap}
@@ -5161,7 +5163,7 @@ async function andamentosIntimacoes(box) {
     ${avisos.map((a) => {
       const d = a.ciencia_automatica_em ? String(a.ciencia_automatica_em).slice(0, 10) : null;
       const dias = d ? Math.round((new Date(d + 'T12:00:00') - new Date(hoje + 'T12:00:00')) / 86400000) : null;
-      const quando = dias == null ? '' : ` <span style="font-weight:400;color:var(--text-muted)">(${dias < 0 ? 'já passou' : dias === 0 ? 'hoje' : `em ${dias} dia(s)`})</span>`;
+      const quando = dias == null ? '' : ` <span style="font-weight:400;color:var(--text-muted)">(${dias < 0 ? 'já passou' : dias === 0 ? 'hoje' : `em ${dias} ${plural(dias, 'dia(s)', { semNumero: true })}`})</span>`;
       return `<tr>
         <td style="${dias != null && dias <= 2 ? 'color:var(--red);font-weight:700' : ''}">${d ? d.split('-').reverse().join('/') : '—'}${quando}</td>
         <td>${a.process_id ? `<a href="#" data-proc-int="${Number(a.process_id)}">${esc(a.numero_processo || '')}</a>` : esc(a.numero_processo || '—')}</td>
@@ -5195,7 +5197,7 @@ async function andamentosPushSemCadastro(alvo, aoMudar) {
       <span class="sub" style="font-size:12.5px">O aviso Push do PJe (TRT17) só manda processo em que a Dra. atua. Cadastre para os andamentos entrarem sozinhos.</span></div>
     ${lista.map((p, i) => `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border-soft)">
       <strong style="color:var(--gold);font-size:14px">${esc(p.process_number)}</strong>
-      <span class="sub" style="font-size:12.5px">${esc(p.tribunal)} · ${p.emails} e-mail(s) · último em ${fmtDate(p.ultimo_em)}${p.via_push ? ' · Push' : ''}</span>
+      <span class="sub" style="font-size:12.5px">${esc(p.tribunal)} · ${p.emails} ${plural(p.emails, 'e-mail(s)', { semNumero: true })} · último em ${fmtDate(p.ultimo_em)}${p.via_push ? ' · Push' : ''}</span>
       ${p.sugestao ? `<span class="sub" style="font-size:12.5px">Dativo de <strong>${esc(p.sugestao.client_name)}</strong> · entra sozinho na próxima consulta ao tribunal</span>` : ''}
       <span class="spacer" style="flex:1"></span>
       <button type="button" class="btn-gold btn-sm" data-push-i="${i}">${p.sugestao ? 'Cadastrar agora' : 'Cadastrar processo'}</button>
@@ -5215,7 +5217,7 @@ async function andamentosAcoesNovas(box, aoMudar) {
   const ultima = info.ultima_busca ? new Date(info.ultima_busca).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'ainda não feita';
   box.innerHTML = `
     <div class="toolbar">
-      <span class="sub" style="font-size:13px">Última busca: <strong>${ultima}</strong> · ${info.clientes.length} cliente(s) ativos com nome pesquisável</span>
+      <span class="sub" style="font-size:13px">Última busca: <strong>${ultima}</strong> · ${info.clientes.length} ${plural(info.clientes.length, 'cliente(s)', { semNumero: true })} ativos com nome pesquisável</span>
       <span class="spacer"></span>
       <button type="button" class="btn-gold btn-sm" id="acoes-buscar">Buscar agora</button>
     </div>
@@ -5270,7 +5272,7 @@ async function andamentosAcoesNovas(box, aoMudar) {
         .map((g) => `<div class="card" style="padding:14px 20px 4px;margin-bottom:10px;overflow:visible">
           <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding-bottom:10px">
             <strong style="font-size:15px;color:var(--navy-deep)">${esc(g[0].client_name)}</strong>
-            <span class="sub" style="font-size:12.5px">${g.length} processo(s) com este nome que não estão no CRM</span></div>
+            <span class="sub" style="font-size:12.5px">${g.length} ${plural(g.length, 'processo(s)', { semNumero: true })} com este nome que não estão no CRM</span></div>
           ${g.map((a) => linha(a, false)).join('')}</div>`).join('');
     }
     $('#acoes-lista').querySelectorAll('[data-acao-id]').forEach((c) => c.querySelectorAll('[data-r]').forEach((b) => b.onclick = async () => {
@@ -5297,7 +5299,7 @@ async function andamentosAcoesNovas(box, aoMudar) {
   $('#acoes-buscar').onclick = async () => {
     const b = $('#acoes-buscar'); b.disabled = true;
     const r = await buscarAcoesNovasNoDjen((feito, total) => { b.textContent = `Buscando… ${feito}/${total}`; });
-    toast(r.bloqueado ? `O DJEN limitou a busca depois de ${r.feitos} cliente(s). Tente de novo mais tarde.` : `Busca concluída: ${r.novos} processo(s) novo(s) com nome de cliente.`, r.bloqueado ? 'error' : undefined);
+    toast(r.bloqueado ? `O DJEN limitou a busca depois de ${r.feitos} ${plural(r.feitos, 'cliente(s)', { semNumero: true })}. Tente de novo mais tarde.` : `Busca concluída: ${r.novos} ${plural(r.novos, 'processo(s) novo(s)', { semNumero: true })} com nome de cliente.`, r.bloqueado ? 'error' : undefined);
     await andamentosAcoesNovas(box, aoMudar); if (aoMudar) aoMudar();
   };
 }
@@ -5353,7 +5355,7 @@ async function autoBuscaAcoesNovasDiaria() {
     if (info.ultima_busca && new Date(info.ultima_busca).toISOString().slice(0, 10) === hoje) { localStorage.setItem('autoAcoesNovas', hoje); return; }
     localStorage.setItem('autoAcoesNovas', hoje);
     const r = await buscarAcoesNovasNoDjen();
-    if (r.novos > 0) { toast(`${r.novos} possível(is) ação(ões) nova(s) envolvendo clientes. Veja em Andamentos nos tribunais.`); refreshBell(); }
+    if (r.novos > 0) { toast(`${r.novos} ${plural(r.novos, 'possível(is) ação(ões) nova(s)', { semNumero: true })} envolvendo clientes. Veja em Andamentos nos tribunais.`); refreshBell(); }
   } catch {}
 }
 
@@ -5374,7 +5376,7 @@ async function andamentosProcessos(box) {
     $('#proc-table').innerHTML = rows.length ? `
       <div class="table-scroll"><table><thead><tr><th>Processo</th><th>Cliente</th><th>Tribunal</th><th>Última movimentação</th><th>Data</th><th></th></tr></thead>
       <tbody>${rows.map((p) => { const mv = (p.last_movement_text || p.last_movement_title || '').replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])); return `<tr>
-        <td>${procNumHtml(p.process_number)}${p.dative_case_id ? ' <span class="badge dativo" title="Advocacia dativa (nomeação)">DATIVO</span>' : ''}${p.partner_name ? ` <span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)" title="Processo em parceria">PARCERIA ${esc(p.partner_name)}</span>` : ''}<br><small style="color:var(--text-muted)">${p.judicial_area || ''}</small></td>
+        <td>${procNumHtml(p.process_number)}${p.dative_case_id ? ' <span class="etiqueta escura" title="Advocacia dativa (nomeação)">Dativo</span>' : ''}${p.partner_name ? ` <span class="etiqueta" title="Processo em parceria">Parceria ${esc(p.partner_name)}</span>` : ''}<br><small style="color:var(--text-muted)">${p.judicial_area || ''}</small></td>
         <td>${p.client_name || '—'}</td><td>${p.court || '—'}</td>
         <td style="max-width:340px"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${mv}">${mv || '—'}</span></td>
         <td style="white-space:nowrap">${p.last_movement_at ? fmtDate(p.last_movement_at) : '—'}</td>
@@ -5406,14 +5408,14 @@ async function loadClaudePanel() {
     ${conexoes.length ? conexoes.map((c) => `
       <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border, #e3e3e3);border-radius:8px;padding:10px 12px;margin-bottom:8px">
         <div style="flex:1"><strong>${esc(c.nome)}</strong> <span class="sub">conectado pelo login</span>
-          <div class="sub" style="font-size:12px">Desde ${dt(c.criada_em)} · último uso: ${dt(c.ultimo_uso)} · ${c.usos} pedido(s)</div></div>
+          <div class="sub" style="font-size:12px">Desde ${dt(c.criada_em)} · último uso: ${dt(c.ultimo_uso)} · ${c.usos} ${plural(c.usos, 'pedido(s)', { semNumero: true })}</div></div>
         <button class="btn-ghost btn-sm claude-desconectar" data-id="${c.id}" type="button">Revogar</button>
       </div>`).join('') : '<p class="sub" style="margin:0 0 10px">Nenhum Claude conectado pelo login.</p>'}
     <h4 style="margin:16px 0 4px;color:var(--navy)">Chave da extensão (para enviar arquivos do computador)</h4>
     ${chaves.length ? chaves.map((c) => `
       <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border, #e3e3e3);border-radius:8px;padding:10px 12px;margin-bottom:8px">
         <div style="flex:1"><strong>${esc(c.nome)}</strong> <span class="sub" style="font-family:monospace">${esc(c.prefixo)}…</span>
-          <div class="sub" style="font-size:12px">Criada em ${dt(c.criada_em)} · último uso: ${dt(c.ultimo_uso)} · ${c.usos} consulta(s)</div></div>
+          <div class="sub" style="font-size:12px">Criada em ${dt(c.criada_em)} · último uso: ${dt(c.ultimo_uso)} · ${c.usos} ${plural(c.usos, 'consulta(s)', { semNumero: true })}</div></div>
         <button class="btn-ghost btn-sm claude-revogar" data-id="${c.id}" type="button">Revogar</button>
       </div>`).join('') : '<p class="sub" style="margin:0 0 10px">Nenhuma chave ativa.</p>'}
     <div class="form-row" style="margin-top:6px;align-items:flex-end">
@@ -5462,7 +5464,7 @@ async function loadMniPanel() {
     if (!s.cadastrado) return '<span class="sub">Sem login cadastrado</span>';
     if (!s.ativo) return `<span style="color:var(--red);font-weight:600">Parado: ${esc(s.ultimo_erro || 'login recusado')}</span>`;
     const erro = s.ultimo_erro ? ` · <span style="color:var(--red)">última tentativa falhou: ${esc(s.ultimo_erro)}</span>` : '';
-    return `<span style="color:var(--green, #1f7a4d);font-weight:600">Ligado</span> · última consulta ok: ${dt(s.ultimo_ok_em)} · ${s.avisos_pendentes} intimação(ões) pendente(s)${erro}`;
+    return `<span style="color:var(--green, #1f7a4d);font-weight:600">Ligado</span> · última consulta ok: ${dt(s.ultimo_ok_em)} · ${s.avisos_pendentes} ${plural(s.avisos_pendentes, 'intimação(ões) pendente(s)', { semNumero: true })}${erro}`;
   };
   // TJES e os sites do PJe-JT bloqueiam o servidor do CRM: a consulta sai pelo computador do escritório.
   const ponte = (s) => {
@@ -5505,7 +5507,7 @@ async function loadMniPanel() {
         const d = a.ciencia_automatica_em ? String(a.ciencia_automatica_em).slice(0, 10) : null;
         const dias = d ? Math.round((new Date(d + 'T12:00:00') - new Date(hoje + 'T12:00:00')) / 86400000) : null;
         const cor = dias != null && dias <= 2 ? 'color:var(--red);font-weight:700' : '';
-        const quando = dias == null ? '' : ` <span class="sub">(${dias < 0 ? 'já passou' : dias === 0 ? 'hoje' : `em ${dias} dia(s)`})</span>`;
+        const quando = dias == null ? '' : ` <span class="sub">(${dias < 0 ? 'já passou' : dias === 0 ? 'hoje' : `em ${dias} ${plural(dias, 'dia(s)', { semNumero: true })}`})</span>`;
         return `<tr>
           <td style="${cor}">${dia(d)}${quando}</td>
           <td>${a.process_id ? `<a href="#" class="mni-proc" data-proc="${Number(a.process_id)}">${esc(a.numero_processo || '')}</a>` : esc(a.numero_processo || '—')}</td>
@@ -5554,7 +5556,7 @@ async function loadMniPanel() {
     try {
       const r = await api('/api/mni/rodar', { method: 'POST', body: '{}' });
       if (r.pulado) { toast('Já há uma consulta aos tribunais em andamento. Aguarde alguns minutos e confira de novo.'); loadMniPanel(); return; }
-      toast(`Consulta concluída · ${r.avisos_pendentes} intimação(ões) pendente(s) · ${r.movimentacoes_novas} movimentação(ões) nova(s)${r.falhas ? ' · atenção: ' + r.falhas : ''}`, r.falhas ? 'error' : undefined);
+      toast(`Consulta concluída · ${r.avisos_pendentes} ${plural(r.avisos_pendentes, 'intimação(ões) pendente(s)', { semNumero: true })} · ${r.movimentacoes_novas} ${plural(r.movimentacoes_novas, 'movimentação(ões) nova(s)', { semNumero: true })}${r.falhas ? ' · atenção: ' + r.falhas : ''}`, r.falhas ? 'error' : undefined);
       loadMniPanel();
     } catch (e) { toast(e.message, 'error'); rodar.disabled = false; rodar.textContent = 'Consultar agora'; }
   };
@@ -5579,7 +5581,7 @@ async function loadCourtEmailPanel() {
   const last = st.last_check_at ? new Date(st.last_check_at).toLocaleString('pt-BR') : 'ainda não rodou';
   box.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <div style="font-size:13px">Conectado: <strong>${esc(st.google_email || '—')}</strong> · última checagem: ${last}${typeof st.last_check_found === 'number' ? ` (${st.last_check_found} nova(s) na última vez)` : ''} ${st.active ? '' : '<span style="color:var(--red)">(pausado)</span>'}</div>
+      <div style="font-size:13px">Conectado: <strong>${esc(st.google_email || '—')}</strong> · última checagem: ${last}${typeof st.last_check_found === 'number' ? ` (${st.last_check_found} ${plural(st.last_check_found, 'nova(s)', { semNumero: true })} na última vez)` : ''} ${st.active ? '' : '<span style="color:var(--red)">(pausado)</span>'}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" id="ce-scan">${svgIcon('refresh')} Verificar agora</button><button class="btn-sm" id="ce-disc">Desconectar</button></div>
     </div>
     ${st.expirada ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--red-bg);color:var(--red);font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">${svgIcon('alert')} A conexão com o Google expirou — os e-mails do tribunal não estão sendo lidos. <button class="btn-gold btn-sm" id="ce-reconnect">Reconectar</button></div>` : ''}`;
@@ -5587,7 +5589,7 @@ async function loadCourtEmailPanel() {
     const b = $('#ce-scan'); b.disabled = true; b.textContent = 'Verificando...';
     try {
       const r = await api('/api/court-email-monitor/scan-now', { method: 'POST', body: '{}' });
-      toast(`Verificação concluída · ${r.novos} nova(s) movimentação(ões) · ${r.verificados} e-mail(is) analisado(s)`);
+      toast(`Verificação concluída · ${r.novos} ${plural(r.novos, 'nova(s) movimentação(ões)', { semNumero: true })} · ${r.verificados} ${plural(r.verificados, 'e-mail(is) analisado(s)', { semNumero: true })}`);
       loadCourtEmailPanel();
     } catch (e) { toast(e.message, 'error'); }
     finally { b.disabled = false; b.textContent = 'Verificar agora'; }
@@ -5698,7 +5700,7 @@ function reviewImportForm(imp, partners, onSave) {
       const btn = wrap.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Cadastrando...';
       try {
         const out = await api(`/api/email-intake/${imp.id}/confirm`, { method: 'POST', body: JSON.stringify({ parsed }) });
-        closeModal(); toast(`Cliente cadastrado · ${out.caseIds.length} caso(s)${out.entrada ? ' · entrada R$ ' + Number(out.entrada).toFixed(2) : ''}`); onSave();
+        closeModal(); toast(`Cliente cadastrado · ${out.caseIds.length} ${plural(out.caseIds.length, 'caso(s)', { semNumero: true })}${out.entrada ? ' · entrada R$ ' + Number(out.entrada).toFixed(2) : ''}`); onSave();
       } catch (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = '✓ Confirmar e cadastrar'; }
     };
   };
@@ -5727,7 +5729,7 @@ function parceriaCaseForm(partners, defaultPartnerId, onSave) {
     const body = { client_name: b.client_name, cpf: b.cpf, email: b.email, phone: b.phone, legal_area: b.legal_area, case_summary: b.case_summary, processos: procs };
     try {
       const r = await api(`/api/partners/${b.partner_id}/cases`, { method: 'POST', body: JSON.stringify(body) });
-      closeModal(); toast(`Registrado · ${r.case_ids.length} processo(s) na esteira · entrada ${money(r.entrada)}`); onSave && onSave();
+      closeModal(); toast(`Registrado · ${r.case_ids.length} ${plural(r.case_ids.length, 'processo(s)', { semNumero: true })} na esteira · entrada ${money(r.entrada)}`); onSave && onSave();
     } catch (err) { toast(err.message, 'error'); }
   };
   openModal('Novo caso de parceria', form);
@@ -6114,8 +6116,24 @@ function tableTools(container, { onPeriod, findTable, filename = 'exportacao', t
   return bar;
 }
 
-function kpi(label, value, cls = '') {
-  return `<div class="kpi"><div class="label">${label}</div><div class="value ${cls}">${value ?? 0}</div></div>`;
+// Indicador: rótulo, número grande e, opcional, uma linha de apoio abaixo do número
+// (fora dele: o número não quebra linha; a linha de apoio quebra e nunca é cortada).
+// Abre uma aba numa área nova dentro do contêiner (22/12/2026). Trocar de aba rápido
+// fazia a aba anterior, ao terminar de carregar, procurar elementos que já tinham
+// sumido e mostrar "Cannot set properties of null" no lugar da aba nova.
+async function abrirAba(conteiner, desenhar) {
+  const area = document.createElement('div');
+  area.className = 'aba-area';
+  conteiner.replaceChildren(area);
+  area.innerHTML = '<div class="spinner"></div>';
+  try { await desenhar(area); } catch (e) {
+    if (area.isConnected) area.innerHTML = `<div class="empty">Não foi possível abrir esta parte agora. Tente de novo em instantes.<br><small>${esc(e.message || '')}</small></div>`;
+  }
+  return area;
+}
+
+function kpi(label, value, cls = '', sub = '') {
+  return `<div class="kpi"><div class="label">${label}</div><div class="value ${cls}">${value ?? 0}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ''}</div>`;
 }
 
 const fmtDateTime = (d) => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -6222,7 +6240,7 @@ async function dashCockpit(c) {
   // Prazos críticos (72h)
   const prazosHtml = (d.prazos || []).map((p) => {
     const venc = Number(p.vencido) === 1;
-    const dias = venc ? 'VENCIDO' : (p.days_remaining <= 0 ? 'hoje' : `${p.days_remaining}d`);
+    const dias = venc ? 'Vencido' : (p.days_remaining <= 0 ? 'Hoje' : `em ${plural(p.days_remaining, 'dia(s)')}`);
     const cor = venc ? 'var(--red)' : (p.days_remaining <= 1 ? 'var(--amber)' : 'var(--text-muted)');
     return row(esc(p.description || 'Prazo'), `<strong style="color:${cor}">${dias}</strong>`, 'prazos',
       `${esc(p.client_name || '')}${p.case_number ? ' · ' + esc(p.case_number) : ''} · ${fmtDate(p.deadline_date)}`, p.item_key);
@@ -6322,7 +6340,7 @@ async function dashComercial(c) {
       `<div class="mini-row"><span>${LEGAL_AREA_PT[r.legal_area] || r.legal_area}<br><small>${r.total_casos} caso${r.total_casos === 1 ? '' : 's'}</small></span>
         <span>${money(r.receita_total)}<br><small>média ${money(r.receita_media_caso)}/caso</small></span></div>`
     ))}
-    ${miniList('Campanhas (leads com utm_campaign)', (d.por_campanha || []).map((cp) =>
+    ${miniList('Campanhas de anúncio (leads que vieram de link de campanha)', (d.por_campanha || []).map((cp) =>
       `<div class="mini-row"><span>${esc(cp.campanha)}<br><small>${esc(cp.origem)}</small></span>
         <span>${cp.total} lead${cp.total == 1 ? '' : 's'}${Number(cp.convertidos) ? ` · <strong style="color:var(--green)">${cp.convertidos} convertido${cp.convertidos == 1 ? '' : 's'}</strong>` : ''}</span></div>`
     ))}
@@ -6540,7 +6558,7 @@ async function dashProducao(c) {
     ${miniList(`Parados há mais tempo (é aqui que a produção trava)`, parados.length
       ? parados.map((p) => `<div class="mini-row" style="cursor:pointer" data-caso="${p.id}">
           <span><strong>${esc(p.client_name || 'sem cliente')}</strong> — ${esc(p.title || '')}
-            <br><small style="color:var(--text-muted)">${esc(p.production_stage || '')}${Number(p.pendencias) ? ` · <span style="color:var(--blue,#2f6fb0);font-weight:600">⏸ Pausado</span> · ${svgIcon('alert')} ${p.pendencias} pendência(s)` : ''}</small></span>
+            <br><small style="color:var(--text-muted)">${esc(rotulo(p.production_stage || ''))}${Number(p.pendencias) ? ` · <span class="etiqueta">Pausado</span> · ${svgIcon('alert')} ${p.pendencias} ${plural(p.pendencias, 'pendência(s)', { semNumero: true })}` : ''}</small></span>
           <strong style="color:${Number(p.dias) > k.sla_dias ? 'var(--red)' : 'var(--text-muted)'}">${p.dias}d</strong>
         </div>`)
       : ['<div class="mini-row"><span>Nenhum caso parado na esteira.</span></div>'])}`;
@@ -6709,7 +6727,7 @@ async function finVisaoGeral(c) {
         <div><div style="font-size:11.5px;opacity:.75;margin-bottom:4px">Projeção acumulada (90 dias)</div>
           <div style="font-size:26px;font-weight:700;color:${cx.acumulado.d90 >= 0 ? '#7fd9a8' : '#f0968a'}">${money(cx.acumulado.d90)}</div></div>
         ${s.imposto_mes ? `<div><div style="font-size:11.5px;opacity:.75;margin-bottom:4px">Imposto a reservar no mês (CBS/IBS)</div>
-          <div style="font-size:26px;font-weight:700;color:#e8c887">${money(s.imposto_mes.reservar)}</div>${s.imposto_mes.sem_nfse ? `<div style="font-size:11px;opacity:.8">${s.imposto_mes.sem_nfse} recebimento(s) sem nota</div>` : ''}</div>` : ''}
+          <div style="font-size:26px;font-weight:700;color:#e8c887">${money(s.imposto_mes.reservar)}</div>${s.imposto_mes.sem_nfse ? `<div style="font-size:11px;opacity:.8">${s.imposto_mes.sem_nfse} ${plural(s.imposto_mes.sem_nfse, 'recebimento(s)', { semNumero: true })} sem nota</div>` : ''}</div>` : ''}
       </div>
     </div>` : '';
   c.innerHTML = `
@@ -6828,7 +6846,7 @@ async function finVisaoGeral(c) {
         </div>
         <p style="font-size:11px;color:#999;margin:4px 0 0">receita total − saídas da empresa (despesas pessoais não entram nessa conta)</p>
         <h3 style="margin:16px 0 4px">Processos protocolados no mês (${d.processos.total_protocolados})${prevM ? deltaTag(calcDelta(d.processos.total_protocolados, prevM.processos.total_protocolados)) : ''}</h3>
-        <p style="font-size:12px;color:#777;margin:0 0 6px">${d.processos.proprios} próprio(s) · ${d.processos.parcerias} de parceria</p>
+        <p style="font-size:12px;color:#777;margin:0 0 6px">${d.processos.proprios} ${plural(d.processos.proprios, 'próprio(s)', { semNumero: true })} · ${d.processos.parcerias} de parceria</p>
         ${d.processos.protocolados.length ? `<table style="width:100%;border-collapse:collapse">
           <thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #ccc">Nº do processo</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #ccc">Cliente</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #ccc">Área</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #ccc">Tipo</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #ccc">Data</th></tr></thead>
           <tbody>${d.processos.protocolados.map((p) => `<tr>
@@ -7040,7 +7058,7 @@ async function finAcordos(c) {
     </div>`;
     box.querySelector('#acd-varrer').onclick = async (e) => {
       e.target.disabled = true; e.target.textContent = 'Procurando…';
-      try { const r = await api('/api/acordos/detectados/varrer', { method: 'POST', body: '{}' }); toast(r.encontrados ? `${r.encontrados} acordo(s) novo(s) encontrado(s)` : 'Nenhum acordo novo nas movimentações'); loadDetectados(); }
+      try { const r = await api('/api/acordos/detectados/varrer', { method: 'POST', body: '{}' }); toast(r.encontrados ? `${r.encontrados} ${plural(r.encontrados, 'acordo(s) novo(s) encontrado(s)', { semNumero: true })}` : 'Nenhum acordo novo nas movimentações'); loadDetectados(); }
       catch (err) { toast(err.message, 'error'); e.target.disabled = false; }
     };
     box.querySelectorAll('[data-acd-desc]').forEach((b) => b.onclick = async () => {
@@ -7088,7 +7106,7 @@ async function acordoRapido(d, onSave) {
     const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
     try {
       const r = await api('/api/acordos', { method: 'POST', body: JSON.stringify(body) });
-      closeModal(); toast(`Acordo registrado${r.lancamentos_financeiros ? ` — ${r.lancamentos_financeiros} lançamento(s) no financeiro` : ''}`); onSave();
+      closeModal(); toast(`Acordo registrado${r.lancamentos_financeiros ? ` — ${r.lancamentos_financeiros} ${plural(r.lancamentos_financeiros, 'lançamento(s)', { semNumero: true })} no financeiro` : ''}`); onSave();
     } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
   };
   openModal('Registrar acordo', form);
@@ -7263,12 +7281,12 @@ async function finReceitas(c) {
     const per = (dados.filtro?.de || dados.filtro?.ate) ? ` · ${dados.filtro.de ? fmtDate(dados.filtro.de + 'T12:00') : '…'} a ${dados.filtro.ate ? fmtDate(dados.filtro.ate + 'T12:00') : '…'}` : '';
     // O que é SEU em destaque; a parte da parceira (ex.: Infinity Law) separada,
     // porque ela entra na sua conta mas não é sua (vai em Repasses).
-    const sub = (total, parc) => (Number(parc) > 0 ? `<div style="font-size:11.5px;font-weight:500;color:var(--text-muted);margin-top:4px">total ${money(total)} · parceira ${money(parc)}</div>` : '');
+    const sub = (total, parc) => (Number(parc) > 0 ? `Total ${money(total)} · parceira ${money(parc)}` : '');
     $('#rec-kpis').innerHTML =
-      kpi('Programado — seu' + per, money(k.seu_programado) + sub(k.programado, k.programado - k.seu_programado), 'money') +
-      kpi('Já recebido — seu' + per, money(k.seu_recebido) + sub(k.recebido, k.parceiro_recebido), 'money') +
-      kpi('A receber — seu' + per, money(k.seu_a_receber) + sub(k.a_receber, k.parceiro_a_receber), 'money') +
-      kpi('Vencido — seu' + per, money(k.seu_vencido) + sub(k.vencido, k.vencido - k.seu_vencido), 'money') +
+      kpi('Programado (seu)' + per, money(k.seu_programado), 'money', sub(k.programado, k.programado - k.seu_programado)) +
+      kpi('Já recebido (seu)' + per, money(k.seu_recebido), 'money', sub(k.recebido, k.parceiro_recebido)) +
+      kpi('A receber (seu)' + per, money(k.seu_a_receber), 'money', sub(k.a_receber, k.parceiro_a_receber)) +
+      kpi('Vencido (seu)' + per, money(k.seu_vencido), 'money', sub(k.vencido, k.vencido - k.seu_vencido)) +
       kpi('Da parceira (a repassar)' + per, money(k.parceiro_a_receber), 'money') +
       // Dativo na lista da Sefaz: acumulado, sem data, até a retirada no banco.
       (Number(k.disponivel) > 0 ? kpi('Disponível para recebimento (dativo)', money(k.disponivel), 'money') : '');
@@ -7400,12 +7418,12 @@ async function finInadimplencia(c) {
       const ids = [...form.querySelectorAll('[name=inst]:checked')].map((x) => Number(x.value));
       const b = Object.fromEntries(new FormData(form));
       if (!b.client_id || !ids.length) { toast('Escolha o cliente e ao menos uma parcela', 'error'); return; }
-      if (!await uiConfirm(`Cancelar ${ids.length} parcela(s) e criar ${b.num_parcelas} nova(s)? O acordo fica registrado na timeline.`)) return;
+      if (!await uiConfirm(`Cancelar ${ids.length} ${plural(ids.length, 'parcela(s)', { semNumero: true })} e criar ${b.num_parcelas} ${plural(b.num_parcelas, 'nova(s)', { semNumero: true })}? O acordo fica registrado na timeline.`)) return;
       try {
         const r = await api('/api/financial/renegociar', { method: 'POST', body: JSON.stringify({
           client_id: b.client_id, installment_ids: ids, num_parcelas: b.num_parcelas,
           primeira_data: b.primeira_data, valor_total: b.valor_total || null }) });
-        closeModal(); toast(`Acordo fechado: ${r.canceladas} parcela(s) → ${r.criadas}x (total ${money(r.total)})`); load();
+        closeModal(); toast(`Acordo fechado: ${r.canceladas} ${plural(r.canceladas, 'parcela(s)', { semNumero: true })} → ${r.criadas}x (total ${money(r.total)})`); load();
       } catch (e) { toast(e.message, 'error'); }
     };
     openModal('Renegociar parcelas', form);
@@ -7427,7 +7445,7 @@ async function finInadimplencia(c) {
   };
   $('#recalc-inad').onclick = async () => {
     const btn = $('#recalc-inad'); btn.disabled = true; btn.textContent = 'Recalculando…';
-    try { const r = await api('/api/inadimplencias/recalcular', { method: 'POST', body: '{}' }); toast(`${r.criadas} nova(s), ${r.atualizadas} atualizada(s).`); load(); }
+    try { const r = await api('/api/inadimplencias/recalcular', { method: 'POST', body: '{}' }); toast(`${r.criadas} ${plural(r.criadas, 'nova(s)', { semNumero: true })}, ${r.atualizadas} ${plural(r.atualizadas, 'atualizada(s)', { semNumero: true })}.`); load(); }
     catch (e) { toast(e.message, 'error'); }
     finally { btn.disabled = false; btn.textContent = 'Recalcular agora'; }
   };
@@ -7732,7 +7750,7 @@ async function finFluxoCaixa(c) {
           <span>✓ Conferidos: <strong style="color:var(--green)">${r.resumo.conferidos}</strong></span>
           <span>${svgIcon('alert')} Falta dar baixa: <strong style="color:var(--amber,#b8860b)">${r.resumo.sugestoes}</strong></span>
           <span>? Não identificados: <strong style="color:var(--red)">${r.resumo.sem_correspondencia}</strong></span>
-          <span style="color:var(--text-muted)"><small>${r.debitos_ignorados} débito(s) ignorado(s)</small></span>
+          <span style="color:var(--text-muted)"><small>${r.debitos_ignorados} ${plural(r.debitos_ignorados, 'débito(s) ignorado(s)', { semNumero: true })}</small></span>
         </div>
         ${r.creditos.length ? `<table><thead><tr><th>Data</th><th>Valor</th><th>Descrição no banco</th><th>Situação</th><th>Correspondência no CRM</th></tr></thead>
         <tbody>${r.creditos.map((t) => `<tr>
@@ -7907,7 +7925,7 @@ async function finExtratoConsolidado(c) {
       pendCard.style.display = 'none';
     }
 
-    $('#ext-count').textContent = entries.length ? `${entries.length} lançamento(s)` : '';
+    $('#ext-count').textContent = entries.length ? `${entries.length} ${plural(entries.length, 'lançamento(s)', { semNumero: true })}` : '';
     $('#ext-table').innerHTML = entries.length ? `
       <table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Escopo</th><th style="text-align:right">Valor</th></tr></thead>
       <tbody>${entries.map((r) => `<tr${r.is_transferencia_interna ? ' style="opacity:.6"' : ''}>
@@ -8077,7 +8095,7 @@ async function finFaturaCartao(c) {
       $('#card-filter-clear').onclick = () => { categoryFilter = null; renderTable(); };
     } else { chip.style.display = 'none'; chip.innerHTML = ''; }
 
-    $('#card-count').textContent = list.length ? `${list.length} lançamento(s)` : '';
+    $('#card-count').textContent = list.length ? `${list.length} ${plural(list.length, 'lançamento(s)', { semNumero: true })}` : '';
     $('#card-table').innerHTML = list.length ? `
       <table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th></tr></thead>
       <tbody>${list.map((r) => `<tr>
@@ -8291,7 +8309,7 @@ async function acordoForm(onSave, existing = null) {
         ? await api(`/api/acordos/${existing.id}`, { method: 'PUT', body: JSON.stringify(body) })
         : await api('/api/acordos', { method: 'POST', body: JSON.stringify(body) });
       closeModal();
-      toast(`${existing ? 'Acordo atualizado' : 'Acordo criado'}${r.lancamentos_financeiros ? ` · ${r.lancamentos_financeiros} lançamento(s) no financeiro` : ''}`);
+      toast(`${existing ? 'Acordo atualizado' : 'Acordo criado'}${r.lancamentos_financeiros ? ` · ${r.lancamentos_financeiros} ${plural(r.lancamentos_financeiros, 'lançamento(s)', { semNumero: true })} no financeiro` : ''}`);
       onSave();
     } catch (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = existing ? 'Salvar alterações' : 'Criar acordo'; }
   };
@@ -8845,7 +8863,7 @@ async function leadDetail(id, onSave) {
   ].filter(Boolean).join(' · ');
   const form = el(`<div class="form-grid">
     <div><strong style="font-size:18px">${l.name}</strong><br><small style="color:var(--text-muted)">${[l.source, l.legal_area].filter(Boolean).map(rotulo).join(' · ')}</small></div>
-    <div>${l.phone ? esc(l.phone) + waBtn(l.phone, 'WhatsApp') : ''} ${l.email ? '· ' + esc(l.email) : ''}</div>
+    <div>${l.phone ? esc(telefoneFormatado(l.phone)) + waBtn(l.phone, 'WhatsApp') : ''} ${l.email ? '· ' + esc(l.email) : ''}</div>
     ${l.phone ? `<button type="button" class="btn-gold btn-sm" id="wa-crm-lead" style="align-self:start">${svgIcon('chat')}Chamar no WhatsApp do CRM — lead novo</button>` : ''}
     ${info ? `<div style="font-size:13px;color:var(--text-soft)">${info}</div>` : ''}
     ${field('Resumo / contexto do caso', 'case_summary', { type: 'textarea', value: l.case_summary || '' })}
@@ -9147,7 +9165,7 @@ async function propostaForm(onSave, lead = null, existing = null) {
     baseCard.innerHTML = `<div class="prop-base-topo"><strong>✓ Cliente da base: ${esc(r.name)}</strong>
         <button type="button" class="btn-sm" data-desvincular>Desvincular</button></div>
       ${procs.length
-        ? `<small>Já tem ${procs.length} processo(s) conosco. Esta proposta é para uma ação nova, na mesma ficha:</small>
+        ? `<small>Já tem ${procs.length} ${plural(procs.length, 'processo(s)', { semNumero: true })} conosco. Esta proposta é para uma ação nova, na mesma ficha:</small>
            <ul>${procs.slice(0, 6).map((p) => `<li>${esc(p.titulo)}${p.numero ? ` · <code>${esc(p.numero)}</code>` : ''}${p.situacao ? ` <span class="badge">${esc(p.situacao)}</span>` : ''}</li>`).join('')}</ul>
            ${procs.length > 6 ? `<small>e mais ${procs.length - 6}.</small>` : ''}`
         : '<small>Ficha cadastrada, ainda sem processo conosco.</small>'}`;
@@ -9568,7 +9586,7 @@ function buildFichaHtml(f) {
   const fin = (parc + rec) || '<small style="color:var(--text-muted)">—</small>';
   return `
     ${sec('Qualificação (cabeçalho da peça)', `<div style="white-space:pre-wrap;font-size:13px">${esc(f.header && f.header.qualificacao || '—')}</div>`)}
-    ${sec('Cliente', row('Nome', cl.name) + row('CPF/CNPJ', cl.cpf_cnpj) + row('E-mail', cl.email) + (cl.phone ? `<div><strong>Telefone:</strong> ${esc(cl.phone)} ${waBtn(cl.phone, 'WhatsApp')}</div>` : '') + row('Endereço', cl.address))}
+    ${sec('Cliente', row('Nome', cl.name) + row('CPF/CNPJ', cl.cpf_cnpj) + row('E-mail', cl.email) + (cl.phone ? `<div><strong>Telefone:</strong> ${esc(telefoneFormatado(cl.phone))} ${waBtn(cl.phone, 'WhatsApp')}</div>` : '') + row('Endereço', cl.address))}
     ${sec('Processo', row('Título', c.title) + (c.case_number ? `<div><strong>Número:</strong> ${procNumHtml(c.case_number)}</div>` : '') + row('Área', c.legal_area && rotulo(c.legal_area)) + row('Fase', c.phase && rotulo(c.phase)) + row('Etapa de produção', FICHA_STAGE[c.production_stage] || '—') + slaTxt + row('Responsável', c.assignee_name) + row('Parceiro', c.partner_name) + (labels.length ? `<div><strong>Etiquetas:</strong> ${labels.map(esc).join(', ')}</div>` : ''))}
     ${f.case_summary ? sec('Resumo do caso', `<div style="white-space:pre-wrap;font-size:13px">${esc(f.case_summary)}</div>`) : ''}
     ${sec('Histórico de produção', notes)}
@@ -9591,7 +9609,7 @@ async function fichaCompleta(id) {
   </div>`);
   wrap.querySelector('#ficha-print').onclick = () => printBranded(
     `Ficha do Processo — ${f.case && f.case.title || ''}`,
-    `${f.client && f.client.name || ''} · ${f.case && f.case.case_number || 's/ número'}`, html);
+    `${f.client && f.client.name || ''} · ${f.case && f.case.case_number || 'Sem número'}`, html);
   wrap.querySelector('#ficha-copy').onclick = () => {
     try { navigator.clipboard.writeText(wrap.querySelector('#ficha-body').innerText); toast('Ficha copiada'); } catch { toast('Copie manualmente', 'error'); }
   };
@@ -9616,7 +9634,7 @@ function buildClientFichaHtml(f) {
   const tl = (f.timeline || []).map((t) => `<div style="padding:3px 0"><small style="color:var(--text-muted)">${fmtDate(t.created_at)}</small> ${esc(t.description)}</div>`).join('') || '<small style="color:var(--text-muted)">—</small>';
   return `
     ${sec('Qualificação (cabeçalho da peça)', `<div style="white-space:pre-wrap;font-size:13px">${esc(f.header && f.header.qualificacao || '—')}</div>`)}
-    ${sec('Cadastro', row('Nome', c.name) + row('Tipo', c.tipo) + row('CPF/CNPJ', c.cpf_cnpj) + row('E-mail', c.email) + (c.phone ? `<div><strong>Telefone:</strong> ${esc(c.phone)} ${waBtn(c.phone, 'WhatsApp')}</div>` : '') + row('Endereço', c.address) + row('Status', c.status) + (areaChipsHtml(c.areas) ? `<div style="margin-top:3px"><strong>Áreas:</strong> ${areaChipsHtml(c.areas)}</div>` : '') + (c.notes ? `<div style="margin-top:3px"><strong>Obs.:</strong> ${esc(c.notes)}</div>` : ''))}
+    ${sec('Cadastro', row('Nome', c.name) + row('Tipo', c.tipo) + row('CPF/CNPJ', c.cpf_cnpj) + row('E-mail', c.email) + (c.phone ? `<div><strong>Telefone:</strong> ${esc(telefoneFormatado(c.phone))} ${waBtn(c.phone, 'WhatsApp')}</div>` : '') + row('Endereço', c.address) + row('Status', c.status) + (areaChipsHtml(c.areas) ? `<div style="margin-top:3px"><strong>Áreas:</strong> ${areaChipsHtml(c.areas)}</div>` : '') + (c.notes ? `<div style="margin-top:3px"><strong>Obs.:</strong> ${esc(c.notes)}</div>` : ''))}
     ${f.case_summary ? sec('Resumo (do lead)', `<div style="white-space:pre-wrap;font-size:13px">${esc(f.case_summary)}</div>`) : ''}
     ${sec('Processos', cases)}
     ${sec('Financeiro', `<div>A receber: <strong>${money(fin.a_receber)}</strong> · Recebido: <strong>${money(fin.pago)}</strong></div><div style="margin-top:4px">${parc}</div>`)}
@@ -9763,7 +9781,7 @@ async function caseDetail(id, onSave) {
         <strong style="color:var(--red,#c0392b)">Caso recusado${c.rejected_at ? ' · ' + fmtDate(c.rejected_at) : ''}</strong>
         <div style="margin-top:8px;font-size:13px"><strong>Motivo:</strong> ${esc(c.rejection_reason || '—')}</div>
         ${c.rejection_notes ? `<div style="margin-top:4px;font-size:13px"><strong>Obs.:</strong> ${esc(c.rejection_notes)}</div>` : ''}
-        <button class="btn-sm" id="revert-rejection" style="margin-top:10px">↩ Reverter recusa</button>
+        <button class="btn-sm" id="revert-rejection" style="margin-top:10px">Reverter recusa</button>
       </div>`;
   } else if (c.production_stage) {
     const idx = PROD_STAGES.findIndex(([v]) => v === c.production_stage);
@@ -9784,7 +9802,7 @@ async function caseDetail(id, onSave) {
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div style="min-width:0">
         <strong style="font-size:20px;color:var(--navy-deep);line-height:1.25;display:block">${c.title}</strong>
-        <small style="color:var(--text-muted)">${c.client_name || ''} · ${c.case_number || 's/ número'}</small>
+        <small style="color:var(--text-muted)">${c.client_name || ''} · ${c.case_number || 'Sem número'}</small>
         <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${badge(c.legal_area)} ${badge(c.phase)} ${badge(c.status)} ${c.production_stage ? badge(c.production_stage) : ''} ${c.partner_name ? `<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)">Parceria com ${esc(c.partner_name)}</span>` : ''}
           <span style="font-size:12.5px;color:var(--text-muted)">Valor da causa: <strong id="vc-display" style="color:var(--navy-deep)">${Number(c.valor_causa) ? money(c.valor_causa) : '—'}</strong> <button type="button" id="vc-edit" class="btn-sm" style="padding:1px 7px;font-size:11px">editar</button></span>
           <span style="font-size:12.5px;color:var(--text-muted)">Prescrição: <strong style="color:${c.prescricao_data ? 'var(--red)' : 'var(--navy-deep)'}">${c.prescricao_data ? fmtDate(c.prescricao_data) : '—'}</strong> <button type="button" id="presc-edit" class="btn-sm" style="padding:1px 7px;font-size:11px">${c.prescricao_data ? 'editar' : 'informar'}</button></span>
@@ -10120,13 +10138,13 @@ async function caseDetail(id, onSave) {
           const g = r.gmail;
           const falhas = g && g.cloudFalhos ? g.cloudFalhos.length : 0;
           if (r.anexos > 0) {
-            toast(`Drive sincronizado · ${r.anexos} arquivo(s) baixado(s)${falhas ? ` · ${falhas} link(s) de nuvem falharam` : ''}`);
+            toast(`Drive sincronizado · ${r.anexos} ${plural(r.anexos, 'arquivo(s) baixado(s)', { semNumero: true })}${falhas ? ` · ${falhas} ${plural(falhas, 'link(s)', { semNumero: true })} de nuvem falharam` : ''}`);
           } else if (g && g.erro) {
             toast(`Gmail: ${g.erro}`, 'error');
           } else if (g && g.emails === 0) {
             toast('Nenhum e-mail do parceiro menciona este cliente (verifique o nome cadastrado)', 'error');
           } else if (falhas > 0) {
-            toast(`${falhas} arquivo(s) estão como link de nuvem e não puderam ser baixados`, 'error');
+            toast(`${falhas} ${plural(falhas, 'arquivo(s)', { semNumero: true })} estão como link de nuvem e não puderam ser baixados`, 'error');
           } else if (g && (g.encontrados > 0 || g.cloudLinks > 0) && g.pulados >= (g.encontrados + (g.cloudLinks || 0))) {
             toast(`Todos os arquivos já estão no Drive — nada novo a baixar`);
           } else {
@@ -10231,7 +10249,7 @@ async function deadlineForm(onSave, preset = {}) {
       form.querySelector('[name=deadline_date]').value = `${r.vencimento}T23:59`;
       form.querySelector('#calc-out').innerHTML =
         `Vencimento: <strong style="color:var(--navy-deep)">${fmtDate(r.vencimento)}</strong>` +
-        (r.dias_pulados ? ` <small>(${r.dias_pulados} dia(s) não útil(eis) pulado(s))</small>` : '') +
+        (r.dias_pulados ? ` <small>(${r.dias_pulados} ${plural(r.dias_pulados, 'dia(s) não útil(eis) pulado(s)', { semNumero: true })})</small>` : '') +
         `<br><small style="color:var(--amber,#b8860b)">${svgIcon('alert')} ${r.aviso}</small>`;
     } catch (e) { form.querySelector('#calc-out').textContent = e.message; }
   };
@@ -10434,7 +10452,7 @@ async function finAuditoria(c) {
         <td>${fmtChange(a.old_value, a.new_value, money)}</td>
         <td>${fmtChange(a.old_status, a.new_status, (s) => s)}</td>
         <td><small>${a.reason || ''}</small></td></tr>`).join('')}</tbody></table>
-      <div style="padding:12px 18px;color:var(--text-muted);font-size:13px">${r.total} registro(s)</div>`
+      <div style="padding:12px 18px;color:var(--text-muted);font-size:13px">${r.total} ${plural(r.total, 'registro(s)', { semNumero: true })}</div>`
       : '<div class="empty">Nenhum registro de auditoria ainda. As alterações em receitas, parcelas, despesas, acordos e repasses aparecerão aqui.</div>';
   };
   $('#audit-ent').onchange = load;
@@ -10652,7 +10670,7 @@ function readFileAsDataUrl(file) {
 // o cofre e o CRM em dia sozinho; ver scripts/ponte-obsidian).
 function textoPonteObsidian(p) {
   if (!p || p.estado === 'nunca') return 'Ponte do Obsidian: ainda não se conectou. Ela roda no computador do escritório.';
-  const quando = p.minutos < 60 ? `há ${p.minutos} min` : p.minutos < 1440 ? `há ${Math.round(p.minutos / 60)} h` : `há ${Math.round(p.minutos / 1440)} dia(s)`;
+  const quando = p.minutos < 60 ? `há ${p.minutos} min` : p.minutos < 1440 ? `há ${Math.round(p.minutos / 60)} h` : `há ${Math.round(p.minutos / 1440)} ${plural(Math.round(p.minutos / 1440), 'dia(s)', { semNumero: true })}`;
   if (p.estado === 'conectada') return `Ponte do Obsidian conectada (último sinal ${quando})${p.erro ? ` · último ciclo com erro: ${esc(p.erro)}` : ''}.`;
   return `Ponte do Obsidian parada: último sinal ${quando}. Confira se o computador do escritório está ligado.`;
 }
@@ -10781,7 +10799,7 @@ async function imagesToPdfDataUrl(files) {
   return doc.output('datauristring');
 }
 
-// Envia documento(s) anexado(s) a uma demanda dativa — pede a categoria (pasta)
+// Envia documentos anexados a uma demanda dativa — pede a categoria (pasta)
 // uma única vez e grava em documents com client_id (assistido) + dative_case_id
 // vinculados. Aceita 1 File (anexo normal) ou um array de Files só de imagens
 // (várias fotos do mesmo documento, combinadas em 1 PDF antes do envio).
@@ -10969,7 +10987,7 @@ async function datProjecao(c) {
         ${e.link ? `<a href="${e.link}" target="_blank" rel="noopener" class="dat-quadro-link">Abrir ${datNomeDoLink(e.link)} ↗</a>` : `<small>${esc(e.acao || '')}</small>`}</div>
       ${e.casos.map((k) => `<button type="button" class="dat-quadro-caso" draggable="true" data-fluxo-caso="${k.id}" data-arrasta-caso="${k.id}" data-etapa="${e.status}" title="Clique para abrir · arraste para outra coluna para mudar a etapa">
         <strong>${esc(k.assisted_name || k.process_number || 's/ nome')}</strong>
-        <small>${esc(k.comarca || '')}${k.eflow_protocolo ? ' · Prot. ' + esc(k.eflow_protocolo) : ''}${k.dias_na_etapa != null ? ' · ' + k.dias_na_etapa + ' dia(s)' : ''}</small>
+        <small>${esc(k.comarca || '')}${k.eflow_protocolo ? ' · Prot. ' + esc(k.eflow_protocolo) : ''}${k.dias_na_etapa != null ? ' · ' + plural(k.dias_na_etapa, 'dia(s)') : ''}</small>
       </button>`).join('') || '<small class="dat-quadro-vazio">Nenhuma</small>'}
     </div>`).join('');
   const arRows = (ar90.casos || []).map((d) => `
@@ -10995,7 +11013,7 @@ async function datProjecao(c) {
     </div>
     ${tempos.length ? chartCard('Quanto demora o dativo, em média', chartHBars(tempos.map((t) => ({ label: `${t.passo} (${t.demandas})`, value: t.dias })), { fmt: (v) => `${v} ${v === 1 ? 'dia' : 'dias'}`, ordem: 'original', semTotal: true })) : ''}
     <div class="dash-section">
-      <h3>Disponível para saque (na lista da Sefaz) <small style="color:var(--text-muted);font-weight:400">· ${ar90.total_casos} caso(s) · ${money(ar90.total_valor)}</small></h3>
+      <h3>Disponível para saque (na lista da Sefaz) <small style="color:var(--text-muted);font-weight:400">· ${ar90.total_casos} ${plural(ar90.total_casos, 'caso(s)', { semNumero: true })} · ${money(ar90.total_valor)}</small></h3>
       <div class="mini-list">${arRows ? arRows : '<div class="mini-row"><small>Nenhum caso na lista da Sefaz</small></div>'}</div>
     </div>
     ${miniList('Por comarca (demandas não pagas)', (s.por_comarca || []).map((x) => `<div class="mini-row"><span>${x.comarca} <small>(${x.demandas} dem.)</small></span><strong>${money(x.valor_realizado)}</strong></div>`))}
@@ -11236,7 +11254,7 @@ async function dativeCaseForm(onSave) {
   const clients = await api('/api/clients?limit=2000');
   const form = el(`<form class="form-grid">
     <strong style="color:var(--navy);font-size:13px">Cliente (assistido)</strong>
-    <small style="color:var(--text-muted)">Será criada uma ficha na aba Clientes com a etiqueta DATIVO.</small>
+    <small style="color:var(--text-muted)">Será criada uma ficha na aba Clientes com a etiqueta Dativo.</small>
     ${field('Cliente já cadastrado', 'client_id', { options: [{ v: '', t: '— criar nova ficha —' }, ...clients.data.map((c) => ({ v: c.id, t: c.name }))] })}
     <div id="new-client-fields">
       ${field('Nome do assistido *', 'assisted_name')}
@@ -11281,7 +11299,7 @@ function datFluxoHtml(d) {
     return `<li class="${cls}"${cls.includes('atual') ? ' aria-current="step"' : ''} title="${esc(rot)}"><span class="dat-fluxo-n">${n < fl.posicao && !negado ? '✓' : n}</span><span class="dat-fluxo-t">${esc(nome)}</span></li>`;
   }).join('');
   const prox = fl.proximo
-    ? `<span><strong>Próximo passo:</strong> ${esc(fl.proximo.acao)}${fl.dias_na_etapa != null ? ` <small>· ${fl.dias_na_etapa} dia(s) nesta etapa</small>` : ''}</span>`
+    ? `<span><strong>Próximo passo:</strong> ${esc(fl.proximo.acao)}${fl.dias_na_etapa != null ? ` <small>· ${fl.dias_na_etapa} ${plural(fl.dias_na_etapa, 'dia(s)', { semNumero: true })} nesta etapa</small>` : ''}</span>`
     : '<span><strong>Pagamento recebido.</strong></span>';
   const botoes = [
     fl.proximo && fl.proximo.link ? `<a class="btn-sm" href="${fl.proximo.link}" target="_blank" rel="noopener">Abrir ${datNomeDoLink(fl.proximo.link)} ↗</a>` : '',
@@ -11356,7 +11374,7 @@ async function dativeCaseDetail(id, onSave) {
     ? `<div style="border:1px solid var(--red,#c0392b);background:#fdeceb;border-radius:var(--radius);padding:14px 16px">
         <strong style="color:var(--red,#c0392b)">Nomeação recusada${d.rejected_at ? ' · ' + fmtDate(d.rejected_at) : ''}</strong>
         <div style="margin-top:8px;font-size:13px"><strong>Motivo:</strong> ${esc(d.rejection_reason || '—')}</div>
-        <button type="button" class="btn-sm" id="dat-revert-rejection" style="margin-top:10px">↩ Reverter recusa</button>
+        <button type="button" class="btn-sm" id="dat-revert-rejection" style="margin-top:10px">Reverter recusa</button>
       </div>`
     : '';
   const form = el(`<div class="form-grid">
@@ -12208,7 +12226,7 @@ async function processDetail(id, onSave) {
     <div style="font-size:13px"><strong>${(m.title || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</strong> ${m.description ? '— ' + clamp(m.description) : ''}</div>
     <small style="color:var(--gold)">abrir na íntegra ›</small></div>`).join('') || '<p class="empty">Sem movimentações ainda</p>';
   const wrap = el(`<div class="form-grid">
-    <div><strong style="font-size:17px">${esc(p.process_number)}</strong>${p.dative_case_id ? ' <span class="badge dativo" title="Advocacia dativa (nomeação)">DATIVO</span>' : ''}${p.partner_name ? ` <span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)" title="Processo em parceria">PARCERIA ${esc(p.partner_name)}</span>` : ''} <button type="button" class="btn-copy" data-copy="${esc(p.process_number)}" title="Copiar número" style="background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:3px 6px;line-height:0">${svgIcon('clipboard')}</button><br>
+    <div><strong style="font-size:17px">${esc(p.process_number)}</strong>${p.dative_case_id ? ' <span class="etiqueta escura" title="Advocacia dativa (nomeação)">Dativo</span>' : ''}${p.partner_name ? ` <span class="etiqueta" title="Processo em parceria">Parceria ${esc(p.partner_name)}</span>` : ''} <button type="button" class="btn-copy" data-copy="${esc(p.process_number)}" title="Copiar número" style="background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:3px 6px;line-height:0">${svgIcon('clipboard')}</button><br>
       <small style="color:var(--text-muted)">${p.court || ''} · ${p.client_name || ''}</small></div>
     <div>${badge(p.status)} ${p.judicial_area ? badge(p.judicial_area) : ''} · última sync ${p.last_sync_at ? fmtDate(p.last_sync_at) : 'nunca'}</div>
     ${processoDadosTribunal(p)}
@@ -12222,7 +12240,7 @@ async function processDetail(id, onSave) {
     wrap.querySelector('#sync-now').textContent = 'Consultando…';
     try {
       const r = await api(`/api/processes/${id}/sync`, { method: 'POST' });
-      const msg = r.status === 'nova_movimentacao' ? `${r.newMovements} nova(s) movimentação(ões)!`
+      const msg = r.status === 'nova_movimentacao' ? `${r.newMovements} ${plural(r.newMovements, 'nova(s) movimentação(ões)', { semNumero: true })}!`
         : r.status === 'sem_novidade' ? 'Sem novidades' : r.status === 'nao_encontrado' ? 'Processo não encontrado na fonte'
         : (r.message || 'Erro na consulta');
       toast(msg, r.status === 'erro' ? 'error' : 'success');
@@ -12886,7 +12904,7 @@ async function mutiraoPrazos() {
           <small style="color:var(--text-muted)">${esc(String(i.trecho || '').slice(0, 140))}</small></span></label>`).join('')}`;
   };
   const wrap = el(`<div>
-    <p class="sub">${itens.length} prazo(s) a confirmar. Marque e escolha a ação. Confirmar cria o prazo no processo (alertas 30/15/7/3/1) e na agenda; "Já tratados" só tira da lista.</p>
+    <p class="sub">${itens.length} ${plural(itens.length, 'prazo(s)', { semNumero: true })} a confirmar. Marque e escolha a ação. Confirmar cria o prazo no processo (alertas 30/15/7/3/1) e na agenda; "Já tratados" só tira da lista.</p>
     <div style="max-height:58vh;overflow:auto;padding-right:4px">${sec('urgente')}${sec('normal')}${sec('vencido')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button class="btn-primary" id="mt-confirmar" style="width:auto">Confirmar marcados</button>
@@ -12897,12 +12915,12 @@ async function mutiraoPrazos() {
   const executar = async (acao, btn) => {
     const ids = [...wrap.querySelectorAll('[data-mt]:checked')].map((x) => Number(x.dataset.mt));
     if (!ids.length) { toast('Marque ao menos um prazo', 'error'); return; }
-    if (acao === 'descartar' && !await uiConfirm(`Tirar ${ids.length} prazo(s) da lista como já tratados?`)) return;
+    if (acao === 'descartar' && !await uiConfirm(`Tirar ${ids.length} ${plural(ids.length, 'prazo(s)', { semNumero: true })} da lista como já tratados?`)) return;
     btn.disabled = true; btn.textContent = 'Processando…';
     try {
       const r = await api('/api/prazos-detectados/lote', { method: 'POST', body: JSON.stringify({ acao, ids }) });
       closeModal();
-      toast(`${r.ok} prazo(s) ${acao === 'confirmar' ? 'confirmado(s)' : 'marcado(s) como tratados'}${r.falhas.length ? ` · ${r.falhas.length} com falha` : ''}`);
+      toast(`${r.ok} ${plural(r.ok, 'prazo(s)', { semNumero: true })} ${plural(r.ok, acao === 'confirmar' ? 'confirmado(s)' : 'marcado(s) como tratado(s)', { semNumero: true })}${r.falhas.length ? ` · ${r.falhas.length} com falha` : ''}`);
       setTimeout(() => location.reload(), 700);
     } catch (e) { toast(e.message, 'error'); btn.disabled = false; }
   };
@@ -13129,7 +13147,7 @@ async function dashResultados(c) {
       <div class="card"><strong style="font-size:13px;color:var(--navy-deep)">Resultados</strong><div style="margin-top:8px">${barras || '<p class="sub">Nenhum resultado registrado.</p>'}</div></div>
       <div class="card" style="padding:16px 18px"><strong style="font-size:13px;color:var(--navy-deep)">Como a provisão é calculada</strong>
         <p class="sub" style="margin-top:8px;line-height:1.5">Para cada processo em andamento: <strong>valor da causa × taxa de sucesso (${pct(r.taxa_sucesso)}) × média obtida (${pct(r.pct_obtido_medio)}) × honorário do caso</strong> (30%, ou a sua parte na parceria). Ficam fora: dativos (o valor vem do arbitramento) e defesas (cliente ré).
-        ${r.em_andamento_sem_valor ? `<br><strong>${r.em_andamento_sem_valor}</strong> processo(s) em andamento sem valor da causa não entram na conta.` : ''}
+        ${r.em_andamento_sem_valor ? `<br><strong>${r.em_andamento_sem_valor}</strong> ${plural(r.em_andamento_sem_valor, 'processo(s)', { semNumero: true })} em andamento sem valor da causa não entram na conta.` : ''}
         ${r.repasse_parceiro ? `<br>Repasses a parceiros lançados: <strong>${money(r.repasse_parceiro)}</strong>.` : ''}</p></div>
     </div>
     <div class="toolbar">
@@ -13143,7 +13161,7 @@ async function dashResultados(c) {
   const situacao = (x) => x.resultado
     ? `<span class="badge" style="${RESULTADO_SUCESSO.includes(x.resultado) ? 'background:#e3f2e8;color:#1e6b3c' : 'background:#f3e3e3;color:#9b2c2c'}">${RESULTADO_LABEL[x.resultado] || x.resultado}</span>${x.resultado_em ? `<br><small style="color:var(--text-muted)">${fmtDate(x.resultado_em)}</small>` : ''}`
     : '<span class="badge">Em andamento</span>';
-  const marcas = (x) => [x.dativo ? '<span class="badge dativo">DATIVO</span>' : '', x.partner_name ? '<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)">PARCERIA</span>' : '', x.polo_cliente === 'passivo' ? '<span class="badge">DEFESA</span>' : ''].join(' ');
+  const marcas = (x) => [x.dativo ? '<span class="etiqueta escura">Dativo</span>' : '', x.partner_name ? '<span class="etiqueta">Parceria</span>' : '', x.polo_cliente === 'passivo' ? '<span class="etiqueta">Defesa</span>' : ''].join(' ');
   const filtrar = () => {
     const f = $('#res-filtro').value; const q = $('#res-busca').value.trim().toLowerCase();
     return casos.filter((x) => (f === 'todos' || (f === 'resultado' ? !!x.resultado : !x.resultado))
@@ -13176,3 +13194,11 @@ async function dashResultados(c) {
   };
   render();
 }
+
+// Aba tocada vem para o meio da faixa de abas (celular e tablet, onde a faixa desliza).
+document.addEventListener('click', (e) => {
+  const aba = e.target.closest && e.target.closest('.tabs .tab');
+  if (aba && aba.parentElement.scrollWidth > aba.parentElement.clientWidth) {
+    aba.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+});

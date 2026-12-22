@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import { plural } from '../utils/plural';
 
 /**
  * RETENÇÃO E EXPURGO DE DADOS PESSOAIS (LGPD, arts. 15 e 16)
@@ -190,6 +191,6 @@ export async function runRetention(simulacao = false): Promise<RelatorioRetencao
   }
 
   const verbo = simulacao ? 'seriam tratadas' : 'tratadas';
-  console.log(`🧹 [LGPD] Expurgo${simulacao ? ' (SIMULAÇÃO)' : ''}: ${total} linha(s) ${verbo}.`);
+  console.log(`🧹 [LGPD] Expurgo${simulacao ? ' (SIMULAÇÃO)' : ''}: ${total} ${plural(total, 'linha(s)', { semNumero: true })} ${verbo}.`);
   return { simulacao, itens, total, intocadas: INTOCADAS };
 }

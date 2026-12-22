@@ -275,6 +275,22 @@ Nada de cor, fonte ou raio novo foi inventado — tudo reaproveita as variáveis
 
 Pedido da Dra. Letícia: revisar como otimizar listas com muitos botões. **Investigação (29/09/2026):** "arrastar pra revelar" (padrão comum em apps de lista) entraria em conflito com o cartão mobile que já existe — a coluna de ações já vira botões largos e sempre visíveis no rodapé do cartão, não fica escondida competindo espaço. Implementado, em vez disso, o equivalente correto do iOS: quando uma lista tem **3 ou mais** botões de ação (Editar/Abrir/Excluir etc.), eles somem e viram um único botão **"Ações ⋯"**, que abre uma folha (o mesmo modal-sheet) listando cada ação. Automático — qualquer tabela nova do sistema já ganha isso sozinha, sem precisar mexer na tela que a criou. Com 1 ou 2 botões, nada muda (não precisa condensar). Só no celular; no computador os botões continuam lado a lado, como sempre.
 
+## Acabamento visual em todas as telas e larguras (desde 22/12/2026)
+
+Pedido da Jessica: "nada com inconsistência visual, com cara de IA e disfuncional", inclusive no monitor em pé. Medido por programa em todas as telas e abas, em cinco tamanhos: computador (1536 e 1920 px), monitor em pé (1080×1920), tablet em pé e celular.
+
+- **Cartões e tabelas na largura toda.** Saiu a regra antiga que deixava os cartões com 85% ou 90% da largura, centralizados, entre 768 e 1439 px. As tabelas ficavam desalinhadas dos indicadores acima e cortadas. Se a tabela não couber (monitor em pé), ela rola dentro do cartão; até 1366 px as células ficam mais justas para caber sem rolar.
+- **Indicadores (KPI).** A linha de apoio ("Total … · parceira …") fica abaixo do número, quebra linha e nunca é cortada (`kpi(rótulo, valor, classe, apoio)`).
+- **Escrita.** Nenhuma tela escreve "processo(s)": `plural(n, 'processo(s) novo(s)')` escreve "1 processo novo" / "3 processos novos" (`public/texto.js` na tela, `src/utils/plural.ts` no servidor). Nomes em CAIXA ALTA aparecem como nome próprio (`nomePessoa`; o cadastro não muda), CPF/CNPJ e telefone com máscara (`docFormatado`, `telefoneFormatado`).
+- **Etiquetas.** Um estilo só (`.etiqueta`, `.etiqueta.escura`, `.etiqueta.alerta`) para área, Dativo, Parceria, Defesa e Movimentação; sem caixa alta.
+- **Produção.** Sem a faixa colorida no topo do cartão. O prazo é escrito: "Dia 6 de 10", "Atrasado · 14 dias"; média da etapa "média 21 dias"; "Nenhuma peça nesta etapa". Etiqueta da parceria legível.
+- **Botão da Lívia.** Menor, e toda tela reserva espaço no fim para o último botão nunca ficar atrás dele.
+- **Abas.** Trocar de aba rápido não mostra mais "Cannot set properties of null" (`abrirAba`). No celular e tablet, as abas ficam numa faixa que desliza, e a aba tocada vem para o meio.
+- **Topo.** De 881 a 1279 px, saudação numa linha e "Descobrir processos" só com o ícone; no celular, sem a saudação cortada e sem "tela cheia".
+- **Sem enfeite.** Sem emojis na interface do Escritório virtual (os enfeites dos temas continuam dentro do desenho), sem degradê, sem maiúsculas espaçadas, letra mínima de 11 px.
+
+Para conferir qualquer mudança visual futura: skill `previa-visual`, script `auditar.mjs`.
+
 ## FAQ
 
 **Essa documentação é gerada automaticamente ou alguém escreveu?** Foi escrita lendo o código-fonte real do sistema (rotas, regras de negócio, banco de dados) — não é um chute nem um template genérico preenchido. Cada afirmação aqui corresponde a um comportamento que existe de fato no CRM em 03/09/2026.
@@ -287,6 +303,7 @@ Pedido da Dra. Letícia: revisar como otimizar listas com muitos botões. **Inve
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Acabamento visual em todas as telas e larguras (monitor em pé, tablet, celular): cartões na largura toda, tabelas que rolam em vez de cortar, plural e nomes escritos direito, etiqueta única, Produção sem faixa colorida, abas sem erro ao trocar rápido |
 | 25/11/2026 | Claude | Ponte do Obsidian: cofre e CRM em dia sozinhos (Cérebro, modelos de peça, Clientes/, manual, ficha do Escritório Virtual, Mapa do cofre) |
 | 19/11/2026 | Claude | Dr. Vítor com raio-x diário da carteira e repasse aos colegas, que vira conversa no mural |
 | 13/11/2026 | Claude | Escritório virtual: cada setor numa sala separada (divisórias, porta e corredores) e a CEO negra de cabelo black |

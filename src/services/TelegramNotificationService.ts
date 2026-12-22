@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import { plural } from '../utils/plural';
 
 interface TelegramConfig {
   bot_token: string;
@@ -72,7 +73,7 @@ export class TelegramNotificationService {
   async sendReuniaoProxima(userId: number, opts: { clientName: string; minutesLeft: number }): Promise<boolean> {
     return this.send(userId, {
       title: 'Reunião em breve',
-      body: `Reunião com ${opts.clientName} começa em ${opts.minutesLeft} minuto(s).`,
+      body: `Reunião com ${opts.clientName} começa em ${opts.minutesLeft} ${plural(opts.minutesLeft, 'minuto(s)', { semNumero: true })}.`,
       urgency: 'high',
     });
   }
@@ -80,7 +81,7 @@ export class TelegramNotificationService {
   async sendAudienciaProxima(userId: number, opts: { caseRef: string; minutesLeft: number }): Promise<boolean> {
     return this.send(userId, {
       title: 'Audiência próxima',
-      body: `Audiência do processo ${opts.caseRef} começa em ${opts.minutesLeft} minuto(s).`,
+      body: `Audiência do processo ${opts.caseRef} começa em ${opts.minutesLeft} ${plural(opts.minutesLeft, 'minuto(s)', { semNumero: true })}.`,
       urgency: 'critical',
     });
   }
@@ -89,7 +90,7 @@ export class TelegramNotificationService {
     const urgency = opts.daysLeft <= 1 ? 'critical' : opts.daysLeft <= 3 ? 'high' : 'normal';
     return this.send(userId, {
       title: 'Prazo processual',
-      body: `Processo: ${opts.caseRef}\nPrazo: ${opts.daysLeft} dia(s) restante(s).`,
+      body: `Processo: ${opts.caseRef}\nPrazo: ${opts.daysLeft} ${plural(opts.daysLeft, 'dia(s) restante(s)', { semNumero: true })}.`,
       urgency,
     });
   }

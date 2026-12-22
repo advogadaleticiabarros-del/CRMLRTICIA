@@ -5,6 +5,7 @@ import mysqldump from 'mysqldump';
 import { env } from '../config/env';
 import { cifrarArquivoEmFluxo, abrirBackupEmFluxo } from '../utils/crypto';
 import { planoRetencao, planoEspacoMega, RETENCAO_MEGA, RETENCAO_LOCAL } from './backupRegras';
+import { plural } from '../utils/plural';
 
 // megajs publica os tipos só via "exports"; sob moduleResolution "node" o TS não
 // os resolve, então carregamos via require (tipado como any) para evitar TS7016.
@@ -218,7 +219,7 @@ async function enviarParaMega(caminho: string, filename: string): Promise<Destin
       for (const f of (folder.children || []).filter((x: any) => apagar.includes(x.name))) await f.delete(true);
     } catch { /* rotação é best-effort */ }
 
-    return { ok: true, file: filename, sizeKB: Math.round(tamanho / 1024), ...(liberadas ? { message: `${liberadas} cópia(s) antiga(s) apagada(s) no MEGA para abrir espaço` } : {}) };
+    return { ok: true, file: filename, sizeKB: Math.round(tamanho / 1024), ...(liberadas ? { message: `${liberadas} ${plural(liberadas, 'cópia(s) antiga(s) apagada(s)', { semNumero: true })} no MEGA para abrir espaço` } : {}) };
   } catch (e: any) {
     return { ok: false, message: 'Falha ao enviar para o MEGA: ' + (e?.message || String(e)) };
   } finally {

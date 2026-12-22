@@ -1,4 +1,5 @@
 import { ExecutiveReportData } from './executiveReport';
+import { plural } from '../utils/plural';
 
 /** Mês anterior de um "AAAA-MM" qualquer (não só o mês corrente). */
 export function prevMonthOf(ym: string): string {
@@ -43,10 +44,10 @@ export function buildNarrative(cur: ExecutiveReportData, prev: ExecutiveReportDa
     `fechando com resultado de ${money(cur.resultado)}${cur.resultado >= 0 ? '' : ' (negativo)'}${variacao(dRes)}.`;
 
   const destaques: string[] = [
-    `${cur.processos.total_protocolados} processo(s) protocolado(s) — ${cur.processos.proprios} próprio(s) · ${cur.processos.parcerias} de parceria`,
-    `${cur.processos.movimentacoes_total} movimentação(ões) processual(is) recebida(s), em ${cur.processos.processos_com_movimentacao} processo(s)`,
-    `${cur.agenda.compromissos_total} compromisso(s) na agenda`,
-    `${cur.funil.leads_novos} lead(s) novo(s) · ${cur.funil.propostas_aceitas} proposta(s) aceita(s) (${cur.funil.conversao_pct}% de conversão)`,
+    `${cur.processos.total_protocolados} ${plural(cur.processos.total_protocolados, 'processo(s) protocolado(s)', { semNumero: true })} — ${cur.processos.proprios} ${plural(cur.processos.proprios, 'próprio(s)', { semNumero: true })} · ${cur.processos.parcerias} de parceria`,
+    `${cur.processos.movimentacoes_total} ${plural(cur.processos.movimentacoes_total, 'movimentação(ões) processual(is) recebida(s)', { semNumero: true })}, em ${cur.processos.processos_com_movimentacao} ${plural(cur.processos.processos_com_movimentacao, 'processo(s)', { semNumero: true })}`,
+    `${cur.agenda.compromissos_total} ${plural(cur.agenda.compromissos_total, 'compromisso(s)', { semNumero: true })} na agenda`,
+    `${cur.funil.leads_novos} ${plural(cur.funil.leads_novos, 'lead(s) novo(s)', { semNumero: true })} · ${cur.funil.propostas_aceitas} ${plural(cur.funil.propostas_aceitas, 'proposta(s) aceita(s)', { semNumero: true })} (${cur.funil.conversao_pct}% de conversão)`,
   ];
 
   const dicas: string[] = [];

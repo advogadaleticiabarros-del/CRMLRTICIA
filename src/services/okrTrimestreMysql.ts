@@ -11,6 +11,7 @@ import { COMANDANTES_PADRAO, parseNumerosComandantes } from './assistenteRegras'
 import {
   Trimestre, ValorKr, KRS, montarOkr, contarMesesBatidos, mediana, primeiraResposta,
 } from './okrTrimestre';
+import { plural } from '../utils/plural';
 
 const N = (v: any) => Number(v) || 0;
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -50,7 +51,7 @@ export async function calcularValoresOkr(t: Trimestre): Promise<Record<string, V
       for (const g of metas) meses.push({ mes: g.month, meta: N(g.target_value), recebido: await recebido(g.month) });
       if (!meses.some((m) => m.mes <= mesAtual)) return { atual: null };
       const { batidos, contados } = contarMesesBatidos(meses, mesAtual);
-      return { atual: batidos, detalhe: `${batidos} de ${contados} mês(es) avaliado(s)` };
+      return { atual: batidos, detalhe: `${batidos} de ${contados} ${plural(contados, 'mês(es) avaliado(s)', { semNumero: true })}` };
     }),
     seguro(async () => {
       const vencido = N((await getFinanceSummary()).inadimplencia);
@@ -83,7 +84,7 @@ export async function calcularValoresOkr(t: Trimestre): Promise<Record<string, V
       // Caso cadastrado depois do protocolo (processo antigo importado) dá dias negativos: fica fora.
       const dias = rows.map((r: any) => N(r.dias)).filter((d: number) => d >= 0);
       const med = mediana(dias);
-      return { atual: med == null ? null : r1(med), detalhe: `${dias.length} caso(s) protocolado(s) no trimestre` };
+      return { atual: med == null ? null : r1(med), detalhe: `${dias.length} ${plural(dias.length, 'caso(s) protocolado(s)', { semNumero: true })} no trimestre` };
     }),
     seguro(async () => {
       const [[r]] = await db.query(pecasAtrasadasSql()) as any;
@@ -103,15 +104,15 @@ export async function calcularValoresOkr(t: Trimestre): Promise<Record<string, V
       const r = primeiraResposta(msgs, { ignorarFones });
       if (r.pct_no_prazo == null) return { atual: null };
       const total = r.respondidas + r.sem_resposta;
-      return { atual: r.pct_no_prazo, detalhe: `${r.no_prazo} de ${total} atendimento(s) · mediana de ${r.mediana_min ?? '—'} min${r.sem_resposta ? ` · ${r.sem_resposta} sem resposta` : ''}` };
+      return { atual: r.pct_no_prazo, detalhe: `${r.no_prazo} de ${total} ${plural(total, 'atendimento(s)', { semNumero: true })} · mediana de ${r.mediana_min ?? '—'} min${r.sem_resposta ? ` · ${r.sem_resposta} sem resposta` : ''}` };
     }),
   ]);
 
   const pct = (n: number, d: number) => (d > 0 ? r1((n / d) * 100) : null);
   return {
     meses_meta_batida, inadimplencia_pct, prazos_vencidos_sem_baixa, dias_contrato_protocolo, pecas_atrasadas, resposta_30min_pct,
-    conversao_leads_pct: leads ? { atual: pct(leads.fechados, leads.total), detalhe: `${leads.fechados} de ${leads.total} lead(s)` } : { atual: null },
-    indicacao_pct: leads ? { atual: pct(leads.indicacao, leads.total), detalhe: `${leads.indicacao} de ${leads.total} lead(s)` } : { atual: null },
+    conversao_leads_pct: leads ? { atual: pct(leads.fechados, leads.total), detalhe: `${leads.fechados} de ${leads.total} ${plural(leads.total, 'lead(s)', { semNumero: true })}` } : { atual: null },
+    indicacao_pct: leads ? { atual: pct(leads.indicacao, leads.total), detalhe: `${leads.indicacao} de ${leads.total} ${plural(leads.total, 'lead(s)', { semNumero: true })}` } : { atual: null },
   };
 }
 

@@ -9,6 +9,7 @@
  * Regras puras — tests/negociadorAnalista.test.mjs.
  */
 import { cpfCnpjValido, normalizarDigitos } from '../utils/cpfCnpj';
+import { plural } from '../utils/plural';
 
 export const TIPOS_DOCUMENTO = [
   'rg', 'cnh', 'cpf', 'ctps', 'contrato_trabalho', 'extrato_fgts', 'holerite', 'trct', 'comprovante_endereco', 'atestado', 'exame_gravidez',
@@ -413,7 +414,7 @@ export function mensagemAnaliseDra(nome: string, achados: Achado[]): string {
   }
   return [
     `🔎 *Análise dos documentos — ${nome}*`,
-    `${g.length} grave(s) · ${at.length} de atenção · ${fav.length} a favor`, '',
+    `${g.length} ${plural(g.length, 'grave(s)', { semNumero: true })} · ${at.length} de atenção · ${fav.length} a favor`, '',
     ...g.slice(0, 6).map((a) => `🔴 *${a.tema}*: ${a.texto}`),
     ...at.slice(0, 4).map((a) => `🟡 *${a.tema}*: ${a.texto}`),
     ...fav.slice(0, 3).map((a) => `🟢 *${a.tema}*: ${a.texto}`),

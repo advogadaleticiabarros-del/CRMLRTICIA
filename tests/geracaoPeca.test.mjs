@@ -65,7 +65,7 @@ test('pela etapa "Criação inicial": não força versão nova e já revisa', as
   await g.ocioso();
   assert.strictEqual(f.gerados[0].force, false);
   assert.deepStrictEqual(f.revisados, [110]);
-  assert.match(f.avisos[0].mensagem, /8\/10 itens OK, 1 pendência\(s\) crítica\(s\)/);
+  assert.match(f.avisos[0].mensagem, /8\/10 itens OK, 1 pendência crítica/);
 });
 
 test('"gerar nova versão" também revisa a versão nova (31/10/2026: a revisão do caso Valmirio era de uma versão antiga)', async () => {

@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { aiComplete } from './aiAssistant';
+import { plural } from '../utils/plural';
 
 /**
  * REVISÃO da petição na esteira de produção (port do Revisar_peticao.py).
@@ -199,7 +200,7 @@ export async function revisarPeticaoDoCaso(caseId: number, actorId: number): Pro
        VALUES (?, ?, 'Revisor IA', 'atualizacao', ?)`,
       [caseId, actorId,
        `Revisão automática da petição: ${itensOk}/${checks.length} itens estruturais OK` +
-       (criticas ? ` · ${criticas} pendência(s) CRÍTICA(s)` : ' · sem pendências críticas') +
+       (criticas ? ` · ${criticas} ${plural(criticas, 'pendência(s) CRÍTICA(s)', { semNumero: true })}` : ' · sem pendências críticas') +
        (vera?.contagem.total ? ` · citações: ${vera.contagem.confere}/${vera.contagem.total} conferem${vera.contagem.problemas ? ` (${vera.contagem.problemas} com problema)` : ''}${vera.contagem.sentido ? `, ${vera.contagem.sentido} a rever o sentido` : ''}` : '') +
        (iaTexto ? ' · análise de mérito no documento de revisão.' : ' · IA de mérito indisponível.')]
     );

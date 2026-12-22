@@ -3,6 +3,7 @@ import { sendText } from './uazapiInstance';
 import { destinoWhatsappPessoal } from './destinoWhatsappPessoal';
 import { prepararParaAprovacao } from './aprovacaoMensagens';
 import { calcularEncargos, regraDoCliente, serieIpca, type RegraEncargos, type SerieIpca, type Encargos } from './encargosContrato';
+import { plural } from '../utils/plural';
 
 /**
  * Vencimentos de clientes: aviso ao ESCRITÓRIO e cobrança só com autorização.
@@ -169,7 +170,7 @@ export async function prepararCobranca(i: ItemVencimento, hoje: string, ipca: Se
       `${e.ipcaEstimado ? ' (mês sem IPCA publicado: usado o último índice)' : ''}${e.ipcaIndisponivel ? ' (IPCA indisponível hoje: correção fora)' : ''}` +
       ` + multa ${money(e.multa)} + juros ${money(e.juros)} = ${money(e.total)}. `
     : `ATENÇÃO: ${i.contratoId ? `o contrato nº ${i.contratoId} não tem cláusula de atraso` : 'não há contrato deste cliente no CRM'}; a mensagem vai sem multa e juros. Confira antes de enviar. `;
-  const contexto = `${marca(i)} Parcela vencida em ${br(i.vencimento)} (${i.descricao}), ${e.diasAtraso} dia(s) de atraso. ` +
+  const contexto = `${marca(i)} Parcela vencida em ${br(i.vencimento)} (${i.descricao}), ${e.diasAtraso} ${plural(e.diasAtraso, 'dia(s)', { semNumero: true })} de atraso. ` +
     regraTxt + 'Enquanto este rascunho estiver aqui, o valor é atualizado todo dia. Só sai se alguém da equipe enviar.';
   const [[pend]] = await db.query(
     "SELECT id FROM atendente_rascunhos WHERE agente = 'cobranca' AND status = 'pendente' AND mensagem_cliente LIKE ? LIMIT 1",

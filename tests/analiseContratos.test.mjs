@@ -31,7 +31,7 @@ test('contrato antigo ainda ativo: só os últimos 5 anos entram; o resto vai pa
   assert.equal(r.prescricao.corte, '2022-01');
   assert.equal(r.prescricao.meses, 34); // 03/2019 a 12/2021
   assert.ok(r.descontos.every((d) => d.competencia >= '2022-01'));
-  assert.ok(r.avisos.some((a) => /34 desconto\(s\) anteriores a 01\/2022/.test(a)));
+  assert.ok(r.avisos.some((a) => /34 descontos anteriores a 01\/2022/.test(a)));
   const a = r.analise.contratos[0];
   assert.equal(a.situacao, 'ativo');
   assert.equal(a.prescricao, 'parcial');
@@ -88,7 +88,7 @@ test('refinanciamento sem o contrato de origem nos documentos pede o HISCON comp
 test('conferências críticas: desconto depois do fim, desconto antes do contrato e valor liberado', () => {
   const c = { numero: 'D1', banco: 'Banco Sigma', data: '10/06/2023', valor_liberado: 3000, parcela: 90, inicio_desconto: '2023-03', fim_desconto: '2024-02', n_parcelas: 12, situacao: 'excluido' };
   const r = analisarContratos({ contratos: [c], descontos: descontos('D1', '2023-03', '2024-06', 90), hoje: HOJE });
-  assert.ok(r.alertas.some((a) => /4 desconto\(s\) depois do fim do contrato \(02\/2024\)/.test(a)));
+  assert.ok(r.alertas.some((a) => /4 descontos depois do fim do contrato \(02\/2024\)/.test(a)));
   assert.ok(r.alertas.some((a) => /começou \(03\/2023\) antes da data do contrato \(06\/2023\)/.test(a)));
   assert.ok(r.alertas.some((a) => /D1: crédito de R\$ 3\.000,00 sem a conta de destino.*dados de identificação do empréstimo \(Meu INSS\)/.test(a)));
 });

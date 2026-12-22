@@ -436,7 +436,7 @@
       <polyline points="${pts(up(iso(0, 2.2), 118), up(iso(0, 2.2), 50))}" stroke="#fff" stroke-width="4"/>
       <g><polygon points="${pts(a, b, c, e)}" fill="#1e293b"/>
         <text x="${r1(cx)}" y="${r1(cy)}" fill="#e7c77d" font-size="14" font-weight="900" text-anchor="middle" letter-spacing="2" transform="rotate(${ANG} ${r1(cx)} ${r1(cy - 5)})">LETÍCIA BARROS · ADVOCACIA</text></g>
-      ${placa('📚 BIBLIOTECA JURÍDICA', 11.8)}${placa('☕ COPA', 14.4)}${placa('🤝 SALA DE REUNIÃO', 18.7)}
+      ${placa('Biblioteca jurídica', 11.8)}${placa('Copa', 14.4)}${placa('Sala de reunião', 18.7)}
       <g id="ev-relogio"></g>
       <polygon points="${pts(...cantos)}" fill="#fde7c4"/>
       ${Array.from({ length: W + 1 }, (_, i) => `<polyline points="${pts(iso(i, 0), iso(i, D))}" stroke="#f3d3a1" stroke-width="1.2" fill="none"/>`).join('')}
@@ -480,7 +480,7 @@
   // não sumir atrás das mesas).
   function placasDosSetores(zonas) {
     return zonas.map((z) => {
-      const t = iso(z.x0 + 0.12, z.y1 - 0.15), texto = `${z.emoji} ${String(z.nome).toUpperCase()}`, w = texto.length * 7 + 16;
+      const t = iso(z.x0 + 0.12, z.y1 - 0.15), texto = String(z.nome), w = texto.length * 7 + 16;
       return `<g transform="translate(${r1(t.x)} ${r1(t.y)}) rotate(${-ANG})"><rect x="0" y="-13" width="${w}" height="18" rx="9" fill="#fff" fill-opacity=".93" stroke="${z.cor}" stroke-width="1.5"/>
         <text x="${r1(w / 2)}" y="0" font-size="10.5" font-weight="900" fill="${z.cor}" text-anchor="middle" letter-spacing=".4">${esc(texto)}</text></g>`;
     }).join('');
@@ -583,7 +583,7 @@
     .ev-setor h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:15px}
     .ev-setor h3 small{font-size:12px;font-weight:600;color:var(--text-muted)}
     .ev-setor .ev-cartoes{margin-top:8px}
-    .ev-cartao.ceo{border:2px solid #e7c77d;background:linear-gradient(135deg,rgba(231,199,125,.18),transparent 60%)}
+    .ev-cartao.ceo{border:1px solid #e7c77d;background:rgba(231,199,125,.10)}
     .ev-barra label.ev-tema{display:inline-flex;flex-direction:row;align-items:center;gap:4px;margin:0;border:1.5px solid var(--border);border-radius:999px;padding:3px 6px 3px 12px;font-weight:700;font-size:13px;color:var(--text);background:var(--surface);white-space:nowrap}
     .ev-barra label.ev-tema select{width:auto;min-width:0;margin:0;border:0;background:transparent;color:var(--text);font:inherit;font-weight:700;padding:4px;cursor:pointer;box-shadow:none}
     .ch-frase{font-size:16px;font-weight:800;margin:0 0 4px;color:var(--navy)}
@@ -926,7 +926,7 @@
         if (!assPerto) gPerto.innerHTML = '';
         else {
           const { a, p } = perto, c = iso(p.x, p.y), bx = c.x + 34, by = c.y - 150;
-          const botoes = [['ver', '👀 Ver trabalho'], chamados[a.id] ? ['liberar', '✅ Liberar'] : ['chamar', '📞 Chamar ao gabinete']];
+          const botoes = [['ver', 'Ver trabalho'], chamados[a.id] ? ['liberar', 'Liberar'] : ['chamar', 'Chamar ao gabinete']];
           gPerto.innerHTML = `<g class="balao"><rect x="${r1(bx)}" y="${r1(by)}" width="176" height="78" rx="12" fill="#fff" stroke="${a.cor}" stroke-width="2"/>
             <text x="${r1(bx + 12)}" y="${r1(by + 20)}" font-size="12" font-weight="800" fill="#0f172a">${esc(a.nome)} · ${esc(a.cargo)}</text>
             ${botoes.map(([acao, t], k) => `<g data-acao="${acao}" data-id="${a.id}" style="cursor:pointer"><rect x="${r1(bx + 10)}" y="${r1(by + 28 + k * 24)}" width="156" height="20" rx="6" fill="${k === 0 ? a.cor : '#0f172a'}"/><text x="${r1(bx + 88)}" y="${r1(by + 42 + k * 24)}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></g>`).join('')}</g>`;
@@ -1041,10 +1041,10 @@
   // ── Cérebro: perguntar, atualizar do Obsidian e organizar o cofre ─────────
   async function abrirCerebro() {
     const corpo = el(`<div>
-      <div class="pi-abas"><button data-aba="perguntar" class="on">🧠 Perguntar</button><button data-aba="importar">⬆️ Atualizar do Obsidian</button><button data-aba="organizar">🗂️ Organizar o cofre</button></div>
+      <div class="pi-abas"><button data-aba="perguntar" class="on">Perguntar</button><button data-aba="importar">Atualizar do Obsidian</button><button data-aba="organizar">Organizar o cofre</button></div>
       <div id="cb-resumo" style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px"></div>
       <div id="cb-aba"></div></div>`);
-    openModal('🧠 Cérebro · Biblioteca do escritório', corpo, { wide: true });
+    openModal('Cérebro · Biblioteca do escritório', corpo, { wide: true });
     const resumo = async () => {
       try {
         const r = await api('/api/cerebro/resumo');
@@ -1091,7 +1091,7 @@
             prog.textContent = `Lendo… ${Math.min(i + 40, arquivos.length)} de ${arquivos.length} notas`;
           }
           const fim = await api('/api/cerebro/concluir', { method: 'POST', body: JSON.stringify({ caminhos: arquivos.map((x) => x.caminho) }) });
-          prog.innerHTML = `✅ Pronto: ${soma.novas} novas, ${soma.atualizadas} atualizadas, ${soma.iguais} sem mudança, ${fim.apagadas} removidas. O Cérebro termina de entender o sentido dos trechos nos próximos minutos.`;
+          prog.innerHTML = `Pronto: ${soma.novas} novas, ${soma.atualizadas} atualizadas, ${soma.iguais} sem mudança, ${fim.apagadas} removidas. O Cérebro termina de entender o sentido dos trechos nos próximos minutos.`;
           resumo();
         };
       },
@@ -1099,16 +1099,16 @@
         box.innerHTML = '<div class="spinner"></div>';
         try {
           const r = await api('/api/cerebro/organizacao');
-          const lista = (titulo, itens, fmt) => `<div class="pi-card"><h4>${titulo} (${itens.length})</h4>${itens.length ? `<ul class="ev-hist" style="max-height:180px">${itens.slice(0, 40).map((x) => `<li><span>${fmt(x)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">Nada a corrigir. 👍</p>'}</div>`;
-          box.innerHTML = `<p style="font-size:13.5px">${r.totalNotas} notas em ${r.pastas.length} pasta(s). Sugestões do Cérebro para deixar o cofre organizado:</p>
+          const lista = (titulo, itens, fmt) => `<div class="pi-card"><h4>${titulo} (${itens.length})</h4>${itens.length ? `<ul class="ev-hist" style="max-height:180px">${itens.slice(0, 40).map((x) => `<li><span>${fmt(x)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">Nada a corrigir. </p>'}</div>`;
+          box.innerHTML = `<p style="font-size:13.5px">${r.totalNotas} notas em ${r.pastas.length} ${plural(r.pastas.length, 'pasta(s)', { semNumero: true })}. Sugestões do Cérebro para deixar o cofre organizado:</p>
             <div class="pi-grade">
-              ${lista('🔗 Links quebrados', r.linksQuebrados, (x) => `${esc(x.nota)} → <b>[[${esc(x.link)}]]</b>`)}
-              ${lista('👯 Títulos repetidos', r.titulosRepetidos, (x) => `<b>${esc(x.titulo)}</b>: ${x.caminhos.map(esc).join(' · ')}`)}
-              ${lista('🏝️ Notas soltas (sem link)', r.orfas, esc)}
-              ${lista('🏷️ Sem etiqueta', r.semTags, esc)}
-              ${lista('📭 Vazias', r.vazias, esc)}
+              ${lista('Links quebrados', r.linksQuebrados, (x) => `${esc(x.nota)} → <b>[[${esc(x.link)}]]</b>`)}
+              ${lista('Títulos repetidos', r.titulosRepetidos, (x) => `<b>${esc(x.titulo)}</b>: ${x.caminhos.map(esc).join(' · ')}`)}
+              ${lista('Notas soltas (sem link)', r.orfas, esc)}
+              ${lista('Sem etiqueta', r.semTags, esc)}
+              ${lista('Vazias', r.vazias, esc)}
             </div>
-            <button class="btn-primary" id="cb-mapa" style="margin-top:12px">⬇️ Baixar "Mapa do cofre.md" (índice para colocar no Obsidian)</button>`;
+            <button class="btn-primary" id="cb-mapa" style="margin-top:12px">Baixar "Mapa do cofre.md" (índice para colocar no Obsidian)</button>`;
           box.querySelector('#cb-mapa').onclick = () => {
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([r.mapaDoCofre], { type: 'text/markdown' }));
@@ -1132,20 +1132,20 @@
   const lerJson = (v, padrao) => { try { return (typeof v === 'string' ? JSON.parse(v || 'null') : v) || padrao; } catch { return padrao; } };
   async function abrirAtendente() {
     const corpo = el(`<div>
-      <div class="pi-abas"><button data-aba="pendente" class="on">💬 Para aprovar</button><button data-aba="enviada">✅ Enviadas</button><button data-aba="tom">🗣️ Tom de voz</button></div>
+      <div class="pi-abas"><button data-aba="pendente" class="on">Para aprovar</button><button data-aba="enviada">Enviadas</button><button data-aba="tom">Tom de voz</button></div>
       <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px"><b>Nenhum agente manda mensagem ao cliente sozinho.</b> Tudo o que eles preparam (respostas, pedidos e cobranças de documentos, lembretes de assinatura, pedidos de dados) fica aqui, com o contexto, até alguém da equipe enviar, editar ou descartar. Quando você ajusta o texto, o agente aprende.</p>
       <div id="at-aba"></div></div>`);
-    openModal('✉️ Mensagens para aprovar', corpo, { wide: true });
+    openModal('Mensagens para aprovar', corpo, { wide: true });
     const box = () => corpo.querySelector('#at-aba');
     const abas = {
       async pendente() {
         box().innerHTML = '<div class="spinner"></div>';
         const lista = await api('/api/atendente/rascunhos?status=pendente');
-        if (!lista.length) { box().innerHTML = '<p class="pi-vazio">Nenhuma resposta esperando aprovação. 👍</p>'; return; }
+        if (!lista.length) { box().innerHTML = '<p class="pi-vazio">Nenhuma resposta esperando aprovação. </p>'; return; }
         box().innerHTML = lista.map((r) => {
           const alertas = lerJson(r.alertas, []);
           const rafael = r.agente === 'negociador';
-          const NOMES = { atendente: '💬 Dra. Lívia', negociador: '🤝 Dr. Rafael', coletor: '📁 Dra. Camila', fechador: '✍️ Dr. Felipe', produtor: '📝 Dra. Bianca', analista: '🔎 Dra. Helena', automacao: '⚙️ Automação do CRM' };
+          const NOMES = { atendente: 'Dra. Lívia', negociador: 'Dr. Rafael', coletor: 'Dra. Camila', fechador: 'Dr. Felipe', produtor: 'Dra. Bianca', analista: 'Dra. Helena', automacao: 'Automação do CRM' };
           // Como a mensagem sai depois de aprovada (automações com botões ou PIX, desde 20/10/2026).
           const envio = lerJson(r.envio, null);
           const comoSai = envio?.tipo === 'botoes' ? `Sai com os botões: ${(envio.botoes || []).map((b) => esc(String(b).split('|')[0])).join(' · ')}`
@@ -1153,17 +1153,17 @@
           const ehContexto = r.intencao === 'aprovacao';
           const objecoes = lerJson(r.objecoes, []);
           return `<div class="pi-card" style="margin-bottom:10px" data-rasc="${r.id}">
-            <h4 style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${r.urgente ? '<span style="color:var(--red)">🚨 URGENTE</span>' : ''}${esc(r.nome || '+' + r.phone)}
-              <small style="font-weight:600;color:var(--text-muted)">· ${NOMES[r.agente] || '💬 Dra. Lívia'} · ${INTENCAO_PT[r.intencao] || r.intencao}${r.area ? ' · ' + esc(r.area) : ''} · ${quando(r.created_at)}</small></h4>
+            <h4 style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${r.urgente ? '<span class="etiqueta alerta">Urgente</span>' : ''}${esc(r.nome || '+' + r.phone)}
+              <small style="font-weight:600;color:var(--text-muted)">· ${NOMES[r.agente] || 'Dra. Lívia'} · ${INTENCAO_PT[r.intencao] || r.intencao}${r.area ? ' · ' + esc(r.area) : ''} · ${quando(r.created_at)}</small></h4>
             ${rafael ? `<p style="margin:0 0 6px;font-size:13px"><b>Proposta nº ${esc(r.proposta_id || '')}</b> · objeção: ${objecoes.map((o) => esc(OBJECAO_PT[o] || o)).join(', ') || '—'}</p>` : ''}
-            ${rafael && r.encaminhar === 'dra' ? `<p style="margin:0 0 6px;color:#b45309;font-size:13px">💲 A Dra. foi avisada no WhatsApp: ${esc(r.motivo_urgencia || 'pediu outra condição')}</p>` : ''}
+            ${rafael && r.encaminhar === 'dra' ? `<p style="margin:0 0 6px;color:#b45309;font-size:13px">A Dra. foi avisada no WhatsApp: ${esc(r.motivo_urgencia || 'pediu outra condição')}</p>` : ''}
             ${r.urgente && r.motivo_urgencia ? `<p style="margin:0 0 6px;color:var(--red);font-size:13px">${esc(r.motivo_urgencia)}</p>` : ''}
             <p style="margin:0 0 6px;font-size:13px;background:var(--bg);padding:8px;border-radius:8px">${ehContexto ? `<b>Por que esta mensagem:</b> ${esc(String(r.mensagem_cliente).replace(/^CONTEXTO:\s*/, '').slice(0, 600))}` : `<b>Cliente:</b> ${esc(String(r.mensagem_cliente).slice(0, 600))}`}</p>
-            ${alertas.length ? `<p style="margin:0 0 6px;color:#b45309;font-size:12.5px">⚠️ Confira antes de enviar: ${alertas.map(esc).join(', ')}</p>` : ''}
+            ${alertas.length ? `<p style="margin:0 0 6px;color:#b45309;font-size:12.5px">Confira antes de enviar: ${alertas.map(esc).join(', ')}</p>` : ''}
             <textarea rows="4" style="width:100%;font-family:inherit;font-size:13.5px">${esc(r.resposta)}</textarea>
-            ${comoSai ? `<p style="margin:4px 0 0;font-size:12.5px;color:var(--text-muted)">🔘 ${comoSai}</p>` : ''}
+            ${comoSai ? `<p style="margin:4px 0 0;font-size:12.5px;color:var(--text-muted)">${comoSai}</p>` : ''}
             <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-              <button type="button" class="btn-gold" data-enviar="${r.id}">📲 Enviar</button>
+              <button type="button" class="btn-gold" data-enviar="${r.id}">Enviar</button>
               <button type="button" class="btn-ghost" data-descartar="${r.id}">Descartar</button>
             </div></div>`;
         }).join('');
@@ -1172,7 +1172,7 @@
           try {
             await api(`/api/atendente/rascunhos/${b.dataset.enviar}/enviar`, { method: 'POST', body: JSON.stringify({ texto: card.querySelector('textarea').value }) });
             toast('Resposta enviada'); card.remove();
-          } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = '📲 Enviar'; }
+          } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Enviar'; }
         });
         box().querySelectorAll('[data-descartar]').forEach((b) => b.onclick = async () => {
           const motivo = prompt('Por que descartar? (opcional: o agente aprende com isso)') || '';
@@ -1190,7 +1190,7 @@
         box().innerHTML = '<div class="spinner"></div>';
         const g = await api('/api/atendente/guia');
         box().innerHTML = `${g.texto ? `<div class="pi-card"><div style="white-space:pre-wrap;font-size:13.5px;line-height:1.55">${esc(g.texto)}</div></div>` : '<p class="pi-vazio">O guia ainda não foi gerado.</p>'}
-          <button class="btn-primary" id="at-estudar" style="margin-top:10px">🔎 Estudar as conversas de novo</button>
+          <button class="btn-primary" id="at-estudar" style="margin-top:10px">Estudar as conversas de novo</button>
           <p style="font-size:12px;color:var(--text-muted)">Lê as mensagens dos últimos 90 dias que a equipe escreveu (sem as automáticas), tira CPF, telefone e e-mail e atualiza o guia. Também roda sozinho toda segunda às 7h30.</p>`;
         box().querySelector('#at-estudar').onclick = async (ev) => {
           ev.target.disabled = true; ev.target.textContent = 'Estudando…';
@@ -1212,20 +1212,20 @@
     const nome = (id) => (agentes.find((a) => a.id === id) || {}).nome || id;
     const cor = (id) => (agentes.find((a) => a.id === id) || {}).cor || '#64748b';
     const corpo = el('<div><div class="spinner"></div></div>');
-    openModal('💬 Mural da equipe', corpo, { wide: true });
+    openModal('Mural da equipe', corpo, { wide: true });
     const carregar = async () => {
       const m = await api('/api/escritorio/mural');
       const r = m.reuniao;
       corpo.innerHTML = `
-        <div class="pi-card" style="margin-bottom:10px"><h4>🤝 Reunião da equipe ${r ? `· ${new Date(r.dia).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : ''}</h4>
+        <div class="pi-card" style="margin-bottom:10px"><h4>Reunião da equipe ${r ? `· ${new Date(r.dia).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : ''}</h4>
           ${r ? `<p style="font-size:13.5px;line-height:1.55">${esc(r.ata)}</p>
             ${r.falas.length ? `<ul class="ev-hist" style="max-height:220px">${r.falas.map((f) => `<li><span><b style="color:${cor(f.agente)}">${esc(nome(f.agente))}:</b> ${esc(f.texto)}</span></li>`).join('')}</ul>` : ''}
-            ${r.ideias.length ? `<h4 style="margin-top:10px">💡 Ideias para a Dra.</h4><ul class="ev-hist">${r.ideias.map((i) => `<li><span><b style="color:${cor(i.agente)}">${esc(nome(i.agente))}:</b> ${esc(i.ideia)}</span></li>`).join('')}</ul>` : ''}`
+            ${r.ideias.length ? `<h4 style="margin-top:10px">Ideias para a Dra.</h4><ul class="ev-hist">${r.ideias.map((i) => `<li><span><b style="color:${cor(i.agente)}">${esc(nome(i.agente))}:</b> ${esc(i.ideia)}</span></li>`).join('')}</ul>` : ''}`
             : '<p class="pi-vazio">A primeira reunião acontece hoje às 18h15, ou agora pelo botão abaixo.</p>'}
-          <button class="btn-primary" id="mu-reuniao" style="margin-top:8px">🤝 Fazer a reunião agora</button></div>
+          <button class="btn-primary" id="mu-reuniao" style="margin-top:8px">Fazer a reunião agora</button></div>
         <div class="pi-grade">
-          <div class="pi-card"><h4>💬 Conversas entre a equipe</h4>${m.conversas.length ? `<ul class="ev-hist" style="max-height:340px">${m.conversas.map((c) => `<li><time>${quando(c.created_at)}</time><span><small style="color:var(--text-muted)">${esc(c.tema)}</small>${c.falas.map((f) => `<br><b style="color:${cor(f.quem)}">${esc(nome(f.quem))}:</b> ${esc(f.texto)}`).join('')}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">As conversas aparecem conforme a equipe trabalha.</p>'}</div>
-          <div class="pi-card"><h4>🧠 O que a equipe aprendeu</h4>${m.memorias.length ? `<ul class="ev-hist" style="max-height:340px">${m.memorias.map((x) => `<li><time>${quando(x.created_at)}</time><span><b style="color:${cor(x.agente)}">${esc(nome(x.agente))}:</b> ${esc(x.texto)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">As memórias nascem das reuniões e das suas correções.</p>'}</div>
+          <div class="pi-card"><h4>Conversas entre a equipe</h4>${m.conversas.length ? `<ul class="ev-hist" style="max-height:340px">${m.conversas.map((c) => `<li><time>${quando(c.created_at)}</time><span><small style="color:var(--text-muted)">${esc(c.tema)}</small>${c.falas.map((f) => `<br><b style="color:${cor(f.quem)}">${esc(nome(f.quem))}:</b> ${esc(f.texto)}`).join('')}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">As conversas aparecem conforme a equipe trabalha.</p>'}</div>
+          <div class="pi-card"><h4>O que a equipe aprendeu</h4>${m.memorias.length ? `<ul class="ev-hist" style="max-height:340px">${m.memorias.map((x) => `<li><time>${quando(x.created_at)}</time><span><b style="color:${cor(x.agente)}">${esc(nome(x.agente))}:</b> ${esc(x.texto)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">As memórias nascem das reuniões e das suas correções.</p>'}</div>
         </div>`;
       corpo.querySelector('#mu-reuniao').onclick = async (ev) => {
         ev.target.disabled = true; ev.target.textContent = 'A equipe está reunida…';
@@ -1237,10 +1237,10 @@
   }
 
   // ── Dra. Helena: análise dos documentos x história contada ────────────────
-  const NIVEL_ACHADO = { grave: ['🔴', 'var(--red)'], atencao: ['🟡', '#b45309'], favoravel: ['🟢', 'var(--green)'], info: ['ℹ️', 'var(--text-muted)'] };
+  const NIVEL_ACHADO = { grave: ['', 'var(--red)'], atencao: ['', '#b45309'], favoravel: ['', 'var(--green)'], info: ['', 'var(--text-muted)'] };
   async function abrirAnalista() {
     const corpo = el('<div><div class="spinner"></div></div>');
-    openModal('🔎 Dra. Helena · Analista de documentos', corpo, { wide: true });
+    openModal('Dra. Helena · Analista de documentos', corpo, { wide: true });
     const carregar = async () => {
       const r = await api('/api/escritorio/analista');
       corpo.innerHTML = `
@@ -1249,14 +1249,14 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <select id="an-caso" style="flex:1;min-width:220px">${r.casos.map((c) => `<option value="${c.id}">${esc(c.cliente)} · ${esc(c.title)}</option>`).join('')}</select>
             <label style="font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="an-avisar"> avisar a Dra. no WhatsApp</label>
-            <button class="btn-primary" id="an-rodar">🔎 Analisar</button>
+            <button class="btn-primary" id="an-rodar">Analisar</button>
           </div></div>
         ${r.analises.length ? r.analises.map((a) => {
           const achados = lerJson(a.achados, []);
           return `<details class="pi-card" style="margin-bottom:8px"${a === r.analises[0] ? ' open' : ''}>
-            <summary style="cursor:pointer;font-weight:700">${esc(a.cliente)} <small style="color:var(--text-muted);font-weight:600">· ${a.documentos} documento(s) · ${a.graves} grave(s) · ${a.atencao} de atenção · ${quando(a.created_at)}</small></summary>
+            <summary style="cursor:pointer;font-weight:700">${esc(a.cliente)} <small style="color:var(--text-muted);font-weight:600">· ${a.documentos} ${plural(a.documentos, 'documento(s)', { semNumero: true })} · ${a.graves} ${plural(a.graves, 'grave(s)', { semNumero: true })} · ${a.atencao} de atenção · ${quando(a.created_at)}</small></summary>
             ${achados.length ? `<ul class="ev-hist" style="margin-top:8px">${achados.map((x) => `<li><span><b style="color:${(NIVEL_ACHADO[x.nivel] || NIVEL_ACHADO.info)[1]}">${(NIVEL_ACHADO[x.nivel] || NIVEL_ACHADO.info)[0]} ${esc(x.tema)}:</b> ${esc(x.texto)}${x.fontes && x.fontes.length ? ` <small style="color:var(--text-muted)">(${x.fontes.map(esc).join(', ')})</small>` : ''}</span></li>`).join('')}</ul>`
-              : '<p style="margin:8px 0 0;color:var(--green)">✅ Documentos coerentes com a história contada.</p>'}
+              : '<p style="margin:8px 0 0;color:var(--green)">Documentos coerentes com a história contada.</p>'}
           </details>`;
         }).join('') : '<p class="pi-vazio">Nenhuma análise ainda.</p>'}`;
       corpo.querySelector('#an-rodar').onclick = async (ev) => {
@@ -1265,9 +1265,9 @@
         ev.target.disabled = true; ev.target.textContent = 'Lendo os documentos…';
         try {
           const x = await api(`/api/escritorio/analista/${caso}`, { method: 'POST', body: JSON.stringify({ avisar: corpo.querySelector('#an-avisar').checked }) });
-          toast(`${x.documentos} documento(s) lidos: ${x.graves} grave(s), ${x.atencao} de atenção`);
+          toast(`${x.documentos} ${plural(x.documentos, 'documento(s)', { semNumero: true })} lidos: ${x.graves} ${plural(x.graves, 'grave(s)', { semNumero: true })}, ${x.atencao} de atenção`);
           await carregar();
-        } catch (e) { toast(e.message, 'error'); ev.target.disabled = false; ev.target.textContent = '🔎 Analisar'; }
+        } catch (e) { toast(e.message, 'error'); ev.target.disabled = false; ev.target.textContent = 'Analisar'; }
       };
     };
     try { await carregar(); } catch (e) { corpo.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
@@ -1278,7 +1278,7 @@
   const corPct = (n) => (n >= 70 ? 'var(--green)' : n >= 40 ? '#b45309' : 'var(--red)');
   async function abrirCopiloto() {
     const corpo = el('<div><div class="spinner"></div></div>');
-    openModal('🧭 Dr. Otávio · Copiloto comercial da Dra.', corpo, { wide: true });
+    openModal('Dr. Otávio · Copiloto comercial da Dra.', corpo, { wide: true });
     try {
       const lista = await api('/api/escritorio/copiloto');
       corpo.innerHTML = `
@@ -1307,18 +1307,18 @@
   }
   async function abrirChefe() {
     const corpo = el('<div><div class="spinner"></div></div>');
-    openModal('👑 Mesa da Chefe · Dra. Letícia (CEO)', corpo, { wide: true });
+    openModal('Mesa da Chefe · Dra. Letícia', corpo, { wide: true });
     try {
       const m = await api('/api/escritorio/chefe');
       const item = (i) => `<button type="button" class="ch-item${i.emDia ? ' em-dia' : ''}" data-destino="${esc(i.abrir)}">
           <b>${i.emDia ? '✓' : i.n}</b><span><strong>${esc(i.titulo)}</strong><small>${esc(i.detalhe)} · por ${esc(i.nomeAgente)}</small></span></button>`;
       corpo.innerHTML = `
-        <p class="ch-frase${m.urgentes ? ' urgente' : ''}">${m.urgentes ? '🚨 ' : m.total ? '📥 ' : '✅ '}${esc(m.frase)}</p>
+        <p class="ch-frase${m.urgentes ? ' urgente' : ''}">${m.urgentes ? '' : m.total ? '' : ''}${esc(m.frase)}</p>
         <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 12px">Todo o trabalho da equipe chega aqui: o que espera a sua decisão, o que os agentes avaliaram, as ideias da reunião e os recados do dia. Clique num item para abrir.</p>
-        ${m.grupos.map((g) => `<h4 class="ch-tit">${g.id === 'conferir' ? '✍️' : '⭐'} ${esc(g.titulo)}</h4><div class="ch-grade">${g.itens.map(item).join('')}</div>`).join('')}
+        ${m.grupos.map((g) => `<h4 class="ch-tit">${g.id === 'conferir' ? '' : ''} ${esc(g.titulo)}</h4><div class="ch-grade">${g.itens.map(item).join('')}</div>`).join('')}
         <div class="pi-grade" style="margin-top:14px">
-          <div class="pi-card"><h4>💡 Ideias da última reunião</h4>${m.ideias.length ? `<ul class="ev-hist" style="max-height:260px">${m.ideias.map((i) => `<li><span><b>${esc(i.nome)}:</b> ${esc(i.ideia)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">Nenhuma ideia registrada ainda. A reunião da equipe acontece às 18h15.</p>'}</div>
-          <div class="pi-card"><h4>📨 Recados da equipe (últimas 24h)</h4>${m.recados.length ? `<ul class="ev-hist" style="max-height:260px">${m.recados.map((r) => `<li><time>${quando(r.em)}</time><span><b style="color:${r.cor}">${esc(r.nome)}:</b> ${esc(r.texto)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">Nenhum recado nas últimas 24 horas.</p>'}</div>
+          <div class="pi-card"><h4>Ideias da última reunião</h4>${m.ideias.length ? `<ul class="ev-hist" style="max-height:260px">${m.ideias.map((i) => `<li><span><b>${esc(i.nome)}:</b> ${esc(i.ideia)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">Nenhuma ideia registrada ainda. A reunião da equipe acontece às 18h15.</p>'}</div>
+          <div class="pi-card"><h4>Recados da equipe (últimas 24h)</h4>${m.recados.length ? `<ul class="ev-hist" style="max-height:260px">${m.recados.map((r) => `<li><time>${quando(r.em)}</time><span><b style="color:${r.cor}">${esc(r.nome)}:</b> ${esc(r.texto)}</span></li>`).join('')}</ul>` : '<p class="pi-vazio">Nenhum recado nas últimas 24 horas.</p>'}</div>
         </div>`;
       corpo.querySelectorAll('[data-destino]').forEach((b) => b.onclick = () => abrirDestino(b.dataset.destino));
     } catch (e) { corpo.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
@@ -1337,12 +1337,12 @@
       $('#modal-title').textContent = `${a.nome} · ${a.cargo}`;
       corpo.innerHTML = `
         <p style="margin:0 0 8px"><span class="ev-chip" style="cursor:default"><span class="bola" style="background:${COR_STATUS[a.status]}"></span>${ROTULO_STATUS[a.status]}</span>
-          <span style="color:var(--text-muted);font-size:13px;margin-left:8px">${a.depto} · ${a.execucoes24h} ação(ões) nas últimas 24h</span></p>
+          <span style="color:var(--text-muted);font-size:13px;margin-left:8px">${a.depto} · ${a.execucoes24h} ${plural(a.execucoes24h, 'ação(ões)', { semNumero: true })} nas últimas 24h</span></p>
         <p style="font-size:14.5px;line-height:1.55">${esc(a.descricao)}</p>
         ${a.ultima ? `<p style="font-size:13.5px"><b>Última ação:</b> ${esc(a.ultima.texto)} ${a.ultima.em ? `<small style="color:var(--text-muted)">(${quando(a.ultima.em)})</small>` : ''}</p>` : ''}
         ${r.rotinas.length ? `<p style="font-size:12px;color:var(--text-muted)">Rotinas: ${r.rotinas.map(esc).join(', ')}</p>` : ''}
         <h4 style="margin:14px 0 0;color:var(--navy)">Trabalho recente</h4>
-        ${r.historico.length ? `<ul class="ev-hist">${r.historico.map((h) => `<li><time>${quando(h.em)}</time><span class="${h.erro ? 'erro' : ''}">${h.erro ? '❌ ' : ''}${esc(h.texto)}</span></li>`).join('')}</ul>`
+        ${r.historico.length ? `<ul class="ev-hist">${r.historico.map((h) => `<li><time>${quando(h.em)}</time><span class="${h.erro ? 'erro' : ''}">${h.erro ? '' : ''}${esc(h.texto)}</span></li>`).join('')}</ul>`
           : `<p class="pi-vazio">${a.emConstrucao ? 'Este agente ainda está em construção.' : 'Nada registrado nos últimos dias.'}</p>`}`;
       if (id === 'guardiao') corpo.appendChild(await secaoErros());
       if (id === 'coletor') corpo.prepend(await secaoFicha());
@@ -1351,26 +1351,26 @@
   }
 
   // ── Dr. Vítor: raio-x da carteira (pauta do dia, por gravidade e por colega) ──
-  const GRAV_CARTEIRA = { critica: ['🚨', 'Crítica'], alta: ['🔴', 'Alta'], media: ['🟠', 'Média'], baixa: ['⚪', 'Ajuste'] };
+  const GRAV_CARTEIRA = { critica: ['', 'Crítica'], alta: ['', 'Alta'], media: ['', 'Média'], baixa: ['', 'Ajuste'] };
   async function secaoCarteira() {
     const box = el('<div class="pi-card" style="margin-bottom:12px"></div>');
     let r;
     try { r = await api('/api/escritorio/carteira'); } catch (e) { box.innerHTML = `<p class="pi-vazio">${esc(e.message)}</p>`; return box; }
-    if (!r) { box.innerHTML = '<h4 style="margin:0 0 4px">📋 Raio-x da carteira</h4><p class="pi-vazio">O primeiro raio-x sai amanhã às 6h45.</p>'; return box; }
+    if (!r) { box.innerHTML = '<h4 style="margin:0 0 4px">Raio-x da carteira</h4><p class="pi-vazio">O primeiro raio-x sai amanhã às 6h45.</p>'; return box; }
     let filtro = { grav: '', colega: '' };
     const colegas = [...new Map(r.pendencias.map((p) => [p.colega, p.nomeColega])).entries()];
     const desenhar = () => {
       const lista = r.pendencias.filter((p) => (!filtro.grav || p.gravidade === filtro.grav) && (!filtro.colega || p.colega === filtro.colega));
       const chip = (k, v, rot, n) => `<button type="button" class="${filtro[k] === v ? 'btn-sm' : 'btn-ghost'}" data-f="${k}" data-v="${esc(v)}" aria-pressed="${filtro[k] === v}">${rot}${n !== undefined ? ` (${n})` : ''}</button>`;
       box.innerHTML = `
-        <h4 style="margin:0 0 4px">📋 Raio-x da carteira · ${esc(r.dia.split('-').reverse().join('/'))}</h4>
-        <p style="font-size:13px;margin:0 0 6px"><b>Saúde ${r.saude}%</b> · ${r.emDia} de ${r.conferidos.processos} processos em dia · ${r.conferidos.casos} casos conferidos${r.novas || r.resolvidas ? ` · desde a foto anterior: ${r.novas} nova(s), ${r.resolvidas} resolvida(s)` : ''}</p>
+        <h4 style="margin:0 0 4px">Raio-x da carteira · ${esc(r.dia.split('-').reverse().join('/'))}</h4>
+        <p style="font-size:13px;margin:0 0 6px"><b>Saúde ${r.saude}%</b> · ${r.emDia} de ${r.conferidos.processos} processos em dia · ${r.conferidos.casos} casos conferidos${r.novas || r.resolvidas ? ` · desde a foto anterior: ${r.novas} ${plural(r.novas, 'nova(s)', { semNumero: true })}, ${r.resolvidas} ${plural(r.resolvidas, 'resolvida(s)', { semNumero: true })}` : ''}</p>
         <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px">O Dr. Vítor confere tudo às 6h45 e repassa cada pendência ao colega que cuida dela. Nada aqui é alterado sozinho: a decisão é sempre da Dra.</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${chip('grav', '', 'Todas', r.pendencias.length)}${Object.entries(GRAV_CARTEIRA).filter(([g]) => r.contagem[g]).map(([g, [ic, rot]]) => chip('grav', g, `${ic} ${rot}`, r.contagem[g])).join('')}</div>
         ${colegas.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chip('colega', '', 'Todos os colegas')}${colegas.map(([id, nome]) => chip('colega', id, esc(nome), r.pendencias.filter((p) => p.colega === id).length)).join('')}</div>` : ''}
         ${lista.length ? `<div class="table-wrap" style="max-height:380px;overflow:auto"><table><thead><tr><th></th><th>Processo / caso</th><th>O que está acontecendo</th><th>O que fazer</th><th>Quem cuida</th></tr></thead><tbody>
           ${lista.map((p) => `<tr><td title="${GRAV_CARTEIRA[p.gravidade][1]}">${GRAV_CARTEIRA[p.gravidade][0]}</td><td>${esc(p.titulo)}</td><td><small>${esc(p.motivo)}</small></td><td><small>${esc(p.oQueFazer)}</small></td><td style="white-space:nowrap">${esc(p.nomeColega)}</td></tr>`).join('')}
-          </tbody></table></div>` : `<p class="pi-vazio">${r.pendencias.length ? 'Nada com este filtro.' : 'Carteira em dia. 👍'}</p>`}`;
+          </tbody></table></div>` : `<p class="pi-vazio">${r.pendencias.length ? 'Nada com este filtro.' : 'Carteira em dia. '}</p>`}`;
       box.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filtro = { ...filtro, [b.dataset.f]: b.dataset.v }; desenhar(); });
     };
     desenhar();
@@ -1383,14 +1383,14 @@
     const box = el('<div class="pi-card" style="margin-bottom:12px"></div>');
     const carregar = async () => {
       const lista = await api('/api/escritorio/ficha-pendencias');
-      box.innerHTML = `<h4 style="margin:0 0 4px">📇 Ficha automática: dados para conferir ${lista.length ? `(${lista.length})` : ''}</h4>
+      box.innerHTML = `<h4 style="margin:0 0 4px">Ficha automática: dados para conferir ${lista.length ? `(${lista.length})` : ''}</h4>
         <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px">O que o lead ou o cliente manda (texto, foto, PDF) entra sozinho na ficha quando o campo está vazio. Aqui fica só o que precisa de você: o cadastro já tinha outro valor, a leitura ficou incerta ou o CPF não confere.</p>
         ${lista.length ? `<div class="table-wrap"><table><thead><tr><th>Quem</th><th>Campo</th><th>Hoje</th><th>Sugerido</th><th>Por quê</th><th></th></tr></thead><tbody>
           ${lista.map((p) => `<tr data-pend="${p.id}"><td>${esc(p.nome || p.phone)}<br><small style="color:var(--text-muted)">${p.alvo === 'lead' ? 'possível cliente' : 'cliente'}</small></td>
             <td>${esc(CAMPO_FICHA_PT[p.campo] || p.campo)}</td><td>${esc(p.valor_atual || '—')}</td><td><b>${esc(p.sugerido)}</b><br><small style="color:var(--text-muted)">${esc(p.fontes || '')}</small></td>
             <td><small>${esc(p.motivo)}</small></td>
-            <td style="white-space:nowrap"><button class="btn-sm" data-acao="aplicar">✅ Aplicar</button> <button class="btn-ghost" data-acao="ignorar">Ignorar</button></td></tr>`).join('')}
-          </tbody></table></div>` : '<p class="pi-vazio">Nada para conferir. 👍</p>'}`;
+            <td style="white-space:nowrap"><button class="btn-sm" data-acao="aplicar">Aplicar</button> <button class="btn-ghost" data-acao="ignorar">Ignorar</button></td></tr>`).join('')}
+          </tbody></table></div>` : '<p class="pi-vazio">Nada para conferir. </p>'}`;
       box.querySelectorAll('[data-acao]').forEach((b) => b.onclick = async () => {
         const id = b.closest('[data-pend]').dataset.pend;
         b.disabled = true;
@@ -1408,17 +1408,17 @@
     const carregar = async (todos = false) => {
       const lista = await api(`/api/erros${todos ? '?todos=1' : ''}`);
       box.innerHTML = `
-        <h4 style="margin:0 0 4px;color:var(--navy);display:flex;gap:8px;align-items:center;flex-wrap:wrap">🐞 Erros do sistema
+        <h4 style="margin:0 0 4px;color:var(--navy);display:flex;gap:8px;align-items:center;flex-wrap:wrap">Erros do sistema
           <small style="font-weight:600;color:var(--text-muted)">${lista.length ? `${lista.filter((x) => !x.resolvido).length} em aberto` : ''}</small>
           <button class="btn-ghost" style="margin-left:auto;font-size:12px" data-todos>${todos ? 'Só os em aberto' : 'Ver também os resolvidos'}</button></h4>
         <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px">Erros do servidor e das telas, agrupados (o mesmo erro soma as vezes). CPF, telefone, e-mail e processo já chegam mascarados. A equipe é avisada na 1ª vez e, se continuar, a cada 6 h.</p>
         ${lista.length ? lista.map((x) => `<details class="pi-card" style="margin-bottom:6px;${x.resolvido ? 'opacity:.6' : ''}">
-          <summary style="cursor:pointer"><b>${x.origem === 'tela' ? '🖥️' : '⚙️'} ${esc(x.mensagem)}</b>
+          <summary style="cursor:pointer"><b>${x.origem === 'tela' ? '' : ''} ${esc(x.mensagem)}</b>
             <small style="color:var(--text-muted)"> · ${x.vezes}x · último ${quando(x.ultimo_em)}${x.local ? ` · ${esc(x.local)}` : ''}${x.resolvido ? ' · resolvido' : ''}</small></summary>
           ${x.usuario ? `<p style="font-size:12.5px;margin:6px 0">Com quem: ${esc(x.usuario)} · desde ${quando(x.primeiro_em)}</p>` : ''}
           ${x.detalhe ? `<pre style="white-space:pre-wrap;font-size:11.5px;max-height:220px;overflow:auto;background:var(--bg);padding:8px;border-radius:8px">${esc(x.detalhe)}</pre>` : ''}
-          ${x.resolvido ? '' : `<button class="btn-ghost" style="font-size:12px" data-resolver="${x.id}">✅ Marcar como resolvido</button>`}
-        </details>`).join('') : '<p class="pi-vazio">Nenhum erro registrado. 👍</p>'}`;
+          ${x.resolvido ? '' : `<button class="btn-ghost" style="font-size:12px" data-resolver="${x.id}">Marcar como resolvido</button>`}
+        </details>`).join('') : '<p class="pi-vazio">Nenhum erro registrado. </p>'}`;
       box.querySelector('[data-todos]').onclick = () => carregar(!todos).catch((e) => toast(e.message, 'error'));
       box.querySelectorAll('[data-resolver]').forEach((b) => b.onclick = async () => {
         try { await api(`/api/erros/${b.dataset.resolver}/resolvido`, { method: 'POST', body: '{}' }); await carregar(todos); }
@@ -1430,8 +1430,8 @@
   }
 
   // ── Métricas da IA ────────────────────────────────────────────────────────
-  const ROT_PRAZO = { confirmado: '✅ Confirmados', descartado: '🗑️ Descartados (já tratados)', a_confirmar: '⏳ A confirmar' };
-  const ROT_DECISAO = { sim: '✅ Favoráveis', parcial: '🟡 Em parte', nao: '❌ Desfavoráveis', indefinido: '⚪ Sem cliente vinculado' };
+  const ROT_PRAZO = { confirmado: 'Confirmados', descartado: 'Descartados (já tratados)', a_confirmar: 'A confirmar' };
+  const ROT_DECISAO = { sim: 'Favoráveis', parcial: 'Em parte', nao: 'Desfavoráveis', indefinido: 'Sem cliente vinculado' };
   const ROT_PROPOSTA = { rascunho: 'Rascunho', enviada: 'Enviada', em_negociacao: 'Em negociação', aceita: 'Aceita', recusada: 'Recusada', expirada: 'Expirada' };
   const barras = (itens, cor, rotulos = {}) => {
     const max = Math.max(1, ...itens.map((x) => x.n));
@@ -1450,7 +1450,7 @@
 
   async function abrirPainelIa(dias = 30) {
     const corpo = el('<div><div class="spinner"></div></div>');
-    openModal('📊 Métricas da IA', corpo, { wide: true });
+    openModal('Métricas da IA', corpo, { wide: true });
     const carregar = async (d) => {
       corpo.innerHTML = '<div class="spinner"></div>';
       try {
@@ -1465,7 +1465,7 @@
             ${tile('Decisões lidas', k.decisoesLidas, 'sentenças e acórdãos resumidos à Dra.')}
             ${tile('Movimentações analisadas', k.movimentacoesAnalisadas, `de ${k.movimentacoesRecebidas} recebidas dos tribunais`)}
             ${tile('Suas intervenções', k.intervencoes, `${k.prazosConfirmados} prazos confirmados · ${k.prazosDescartados} descartados`)}
-            ${tile('Laya acionada', k.layaAcionada, `${k.layaDecidiuSozinha} decisão(ões) sozinha, sem IA paga`)}
+            ${tile('Laya acionada', k.layaAcionada, `${k.layaDecidiuSozinha} ${plural(k.layaDecidiuSozinha, 'decisão(ões)', { semNumero: true })} sozinha, sem IA paga`)}
             ${tile('IA sem custo', k.percentualSemCusto + '%', `${k.iaPaga} chamadas à OpenAI (paga) de ${k.iaTotal}`)}
           </div>
           <div class="pi-grade">
@@ -1514,19 +1514,19 @@
         const trab = agentes.filter((a) => a.status === 'trabalhando').length;
         const erros = agentes.filter((a) => a.status === 'erro').length;
         $('#ev-barra').innerHTML = `
-          <span class="ev-resumo">👥 ${agentes.length} agentes em ${setores.length || '—'} setores · <span style="color:var(--green)">${trab} trabalhando</span>${erros ? ` · <span style="color:var(--red)">${erros} com erro</span>` : ''}</span>
+          <span class="ev-resumo">${agentes.length} agentes em ${setores.length || '—'} setores · <span style="color:var(--green)">${trab} trabalhando</span>${erros ? ` · <span style="color:var(--red)">${erros} com erro</span>` : ''}</span>
           <small style="color:var(--text-muted)">atualizado ${quandoAtualizou}</small>
-          <button type="button" class="ev-chip cheio" id="ev-chefe" style="background:#0f172a;color:#e7c77d">👑 Mesa da Chefe${chefe.total ? ` · <span style="color:${chefe.urgentes ? '#fca5a5' : '#fff'}">${chefe.total} para conferir</span>` : ' · em dia'}</button>
-          <label class="ev-tema">🎉 Tema <select id="ev-tema" aria-label="Tema festivo da sala">
+          <button type="button" class="ev-chip cheio" id="ev-chefe" style="background:#0f172a;color:#e7c77d">Mesa da Chefe${chefe.total ? ` · <span style="color:${chefe.urgentes ? '#fca5a5' : '#fff'}">${chefe.total} para conferir</span>` : ' · em dia'}</button>
+          <label class="ev-tema">Tema <select id="ev-tema" aria-label="Tema festivo da sala">
             <option value="auto"${escolhaTema === 'auto' ? ' selected' : ''}>Automático${temaDoDia(new Date()) ? ` (${temaDoDia(new Date()).nome})` : ' (pela data)'}</option>
             <option value="nenhum"${escolhaTema === 'nenhum' ? ' selected' : ''}>Sem tema</option>
-            ${Object.values(TEMAS).map((t) => `<option value="${t.id}"${escolhaTema === t.id ? ' selected' : ''}>${t.emoji} ${esc(t.nome)}</option>`).join('')}
+            ${Object.values(TEMAS).map((t) => `<option value="${t.id}"${escolhaTema === t.id ? ' selected' : ''}>${esc(t.nome)}</option>`).join('')}
           </select></label>
           ${DESTAQUES.map((id) => agentes.find((a) => a.id === id)).filter(Boolean).map((a) => `<button type="button" class="ev-chip" data-agente="${a.id}" style="border-color:${a.cor};color:${a.cor}"><span class="bola" style="background:${COR_STATUS[a.status]}"></span>${esc(a.nome)} · ${esc(a.cargo)}</button>`).join('')}
-          <button type="button" class="ev-chip cheio" id="ev-metricas" style="background:#2563eb">📊 Métricas da IA</button>
-          <button type="button" class="ev-chip cheio" id="ev-aprovar" style="background:#b45309">✉️ Mensagens para aprovar</button>
-          <button type="button" class="ev-chip cheio" id="ev-mural" style="background:#7c3aed">💬 Mural da equipe</button>
-          <button type="button" class="ev-chip cheio" id="ev-reunir" style="background:#b45309">🤝 ${reunidos ? 'Encerrar reunião' : 'Reunir a equipe'}</button>`;
+          <button type="button" class="ev-chip cheio" id="ev-metricas" style="background:#2563eb">Métricas da IA</button>
+          <button type="button" class="ev-chip cheio" id="ev-aprovar" style="background:#b45309">Mensagens para aprovar</button>
+          <button type="button" class="ev-chip cheio" id="ev-mural" style="background:#7c3aed">Mural da equipe</button>
+          <button type="button" class="ev-chip cheio" id="ev-reunir" style="background:#b45309">${reunidos ? 'Encerrar reunião' : 'Reunir a equipe'}</button>`;
         $('#ev-barra').querySelectorAll('[data-agente]').forEach((b) => b.onclick = () => abrirAgente(b.dataset.agente));
         $('#ev-chefe').onclick = () => abrirChefe();
         $('#ev-tema').onchange = (ev) => { escolhaTema = ev.target.value; gravarEscolhaTema(escolhaTema); sala.aplicarTema(resolverTema(escolhaTema)); };
@@ -1551,12 +1551,12 @@
           .map((s) => ({ s, lista: agentes.filter((a) => (s.id === '_outros' ? !conhecidos.has(a.setor) : a.setor === s.id)) }))
           .filter((g) => g.lista.length);
         caixa.innerHTML = `
-          <section class="ev-setor"><h3>👑 Diretoria <small>quem confere tudo o que a equipe entrega</small></h3>
+          <section class="ev-setor"><h3>Diretoria <small>quem confere tudo o que a equipe entrega</small></h3>
             <div class="ev-cartoes"><button type="button" class="ev-cartao ceo" id="ev-cartao-ceo" aria-label="Dra. Letícia, CEO: abrir a Mesa da Chefe">
               <header><span class="bola" style="background:#e7c77d"></span><b>Dra. Letícia Barros</b><small style="color:${chefe.urgentes ? '#dc2626' : chefe.total ? '#b45309' : '#16a34a'}">● ${chefe.total ? `${chefe.total} para conferir` : 'Em dia'}</small></header>
               <div class="faz">CEO · Advogada chefe · recebe os fluxos, recados e avaliações de todos os agentes</div>
               <div class="ult">${esc(chefe.frase || '')}</div></button></div></section>
-          ${grupos.map((g) => `<section class="ev-setor"><h3 style="color:${g.s.cor}">${g.s.emoji} ${esc(g.s.nome)} <small>${g.lista.length} agente${g.lista.length > 1 ? 's' : ''}</small></h3>
+          ${grupos.map((g) => `<section class="ev-setor"><h3 style="color:${g.s.cor}">${esc(g.s.nome)} <small>${plural(g.lista.length, 'agente(s)')}</small></h3>
             <div class="ev-cartoes">${g.lista.map(cartao).join('')}</div></section>`).join('')}`;
         caixa.querySelectorAll('[data-agente]').forEach((b) => b.onclick = () => abrirAgente(b.dataset.agente));
         $('#ev-cartao-ceo').onclick = () => abrirChefe();

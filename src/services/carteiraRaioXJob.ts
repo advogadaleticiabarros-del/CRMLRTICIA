@@ -12,6 +12,7 @@ import {
   montarRaioX, compararComOntem, repassesPorColega, textoDoRepasse, textoDoRaioX, avisoParaDra,
   type CasoCarteira, type Pendencia, type ProcessoCarteira, type RaioX,
 } from './carteiraRaioX';
+import { plural } from '../utils/plural';
 
 const hojeSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const iso = (d: any) => (d ? (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10) : null);
@@ -73,7 +74,7 @@ export async function runRaioXCarteira(agora = new Date()) {
     const segunda = agora.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }) === 'Mon';
     const paraRepassar = (d.primeiraVez || segunda ? r.pendencias : [...d.novas, ...d.pioraram]).filter((p) => p.gravidade !== 'baixa');
     for (const g of repassesPorColega(paraRepassar)) registrarAcaoAgente('carteira', textoDoRepasse(g.colega, g.pendencias));
-    if (d.resolvidas.length) registrarAcaoAgente('carteira', `tirou ${d.resolvidas.length} pendência(s) da lista: resolvidas desde ontem`);
+    if (d.resolvidas.length) registrarAcaoAgente('carteira', `tirou ${d.resolvidas.length} ${plural(d.resolvidas.length, 'pendência(s)', { semNumero: true })} da lista: resolvidas desde ontem`);
     const aviso = avisoParaDra(r, d, agora);
     if (aviso) await avisarAdmins(aviso.titulo, aviso.mensagem);
   }

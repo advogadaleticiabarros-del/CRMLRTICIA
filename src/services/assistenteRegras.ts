@@ -1,3 +1,4 @@
+import { plural } from '../utils/plural';
 /**
  * Regras puras do assistente pessoal do CRM pelo WhatsApp (desde 08/10/2026).
  * Sem banco e sem IA aqui: quem conversa com o mundo é assistenteWhatsapp.ts.
@@ -470,7 +471,7 @@ export function textoConfirmacao(p: any): string {
       const cab = p.existente
         ? `👤 *Já existe a ficha de ${p.existente.name}* — vou só completar o que estiver faltando (nada é apagado).`
         : '👤 *Nova ficha de cliente*';
-      const docs = p.midias && p.midias.length ? `\n📎 ${p.midias.length} documento(s) vão para a ficha (Documentos pessoais).` : '';
+      const docs = p.midias && p.midias.length ? `\n📎 ${p.midias.length} ${plural(p.midias.length, 'documento(s)', { semNumero: true })} vão para a ficha (Documentos pessoais).` : '';
       return `${cab}\n${linhas}${docs}\n\nMandou mais algum documento dela? Pode enviar antes de confirmar.${RODAPE}`;
     }
     case 'mensagem_cliente':
@@ -518,7 +519,7 @@ export function formatarPrazos(prazos: { data: string; descricao: string; proces
 
 export function formatarClienteDados(c: { name: string; phone: string | null; email: string | null; cpf_cnpj: string | null; address: string | null; birth_date: string | null; processos: number }): string {
   return `👤 *${c.name}*\n📞 ${foneBR(c.phone)}\n✉️ ${c.email || '—'}\n🪪 CPF: ${c.cpf_cnpj || '—'}\n🏠 ${c.address || '—'}`
-    + `\n🎂 ${c.birth_date ? dataBR(c.birth_date) : '—'}\n📄 ${c.processos} processo(s) no CRM`;
+    + `\n🎂 ${c.birth_date ? dataBR(c.birth_date) : '—'}\n📄 ${c.processos} ${plural(c.processos, 'processo(s)', { semNumero: true })} no CRM`;
 }
 
 export function formatarAndamento(lista: { processo: string | null; cliente: string; movimentos: { data: string | null; titulo: string | null; resumo: string | null }[] }[]): string {
@@ -557,7 +558,7 @@ export function textoFeito(p: any, r: { id?: number | null; criado?: boolean; ok
         ['Estado civil', d.estado_civil], ['Profissão', d.profissao], ['Nacionalidade', d.nacionalidade],
       ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
       const cab = r.criado ? `✅ Ficha criada${r.id ? ` (nº ${r.id})` : ''}` : `✅ Ficha completada${r.id ? ` (nº ${r.id})` : ''} — ${p.existente?.name || d.nome} (só o que faltava; nada foi apagado)`;
-      const docs = p.midias && p.midias.length ? `\n📎 ${p.midias.length} documento(s) na ficha (Documentos pessoais).` : '';
+      const docs = p.midias && p.midias.length ? `\n📎 ${p.midias.length} ${plural(p.midias.length, 'documento(s)', { semNumero: true })} na ficha (Documentos pessoais).` : '';
       return `${cab}\n${linhas}${docs}`;
     }
     case 'mensagem_cliente':
@@ -594,7 +595,7 @@ export function formatarAcordos(itens: ItemAcordo[], hoje: string): string {
     const c = l[0];
     const linhas = l.slice(0, 4).map((i) => `• ${quandoTxt(i.vencimento, hoje)} — ${i.parcela || 'parcela'} — honorários ${moedaBR(i.valor)}`);
     return `🤝 *${c.cliente}*${c.empresa ? ` — ${c.empresa}` : ''}${c.processo ? `\n📄 ${numeroCNJ(c.processo)}` : ''}\n${linhas.join('\n')}`
-      + `${l.length > 4 ? `\n…e mais ${l.length - 4} parcela(s) até ${dataBR(l[l.length - 1].vencimento)}` : ''}`;
+      + `${l.length > 4 ? `\n…e mais ${l.length - 4} ${plural(l.length - 4, 'parcela(s)', { semNumero: true })} até ${dataBR(l[l.length - 1].vencimento)}` : ''}`;
   });
   return blocos.join('\n\n');
 }
