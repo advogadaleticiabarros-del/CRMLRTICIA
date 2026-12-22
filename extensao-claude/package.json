@@ -1,6 +1,6 @@
 {
   "name": "crm-juridico-extensao-claude",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Extensão do CRM jurídico para o Claude Desktop (servidor MCP local).",
   "type": "module",

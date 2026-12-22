@@ -36,6 +36,8 @@ Consulte antes de mexer em qualquer integração externa, pra saber o que depend
 - **Aprendizado:** `crm_registrar_licao`, que vira lição pendente em `peca_licoes` pela rota `POST /api/claude/licoes`.
 - **Tempo:** `crm_meu_desempenho` e `crm_lancar_tempo`.
 
+Desde 22/12/2026 (extensão 0.7.0 e conector), o escritório pelo Claude: `crm_ficha_do_cliente`, `crm_conversa_whatsapp`, `crm_preparar_mensagem` (só deixa pronta; a equipe envia), `crm_prazos`, `crm_tratar_prazos` (mais de um item pede o "sim"), `crm_financeiro`, `crm_dados_whatsapp` e `crm_cofre_de_respostas`. Código em `extensao-claude/server/escritorio.js` e `src/services/claudeEscritorioMysql.ts`. A ficha não leva CPF, telefone, e-mail nem endereço.
+
 Desde 17/12/2026 (extensão 0.5.0), a Fase 2 trata das peças do meio do processo:
 - **`crm_dossie_da_proxima_peca`** (`GET /api/claude/casos/:id/proxima-peca`): o CRM prepara, sem IA, a próxima peça do caso. Traz o ato e o prazo pela análise da intimação, o tipo de peça com a estrutura e os cuidados (`src/services/pecasIntermediarias.ts`), o documento a responder, as defesas do réu, os modelos e as regras da Dra.
 - **`crm_defesas_do_reu`** (`POST /api/claude/defesas/detectar`): reconhece as defesas do banco no texto da contestação e devolve a resposta do escritório. São 13 defesas de base, sugeridas; a Dra. aprova cada uma.
