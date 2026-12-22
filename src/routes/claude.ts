@@ -1,4 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { requireWhatsappAccess } from '../middleware/auth';
+import { CABECALHO_CONFIRMADO } from '../services/acessoClaude';
 import { autenticarCredencialClaude } from '../services/conectorClaudeMysql';
 
 /**
@@ -223,6 +225,51 @@ router.patch('/defesas/:chave', async (req: Request, res: Response) => {
   const { decidirDefesa } = await import('../services/pecasIntermediariasMysql');
   const ok = await decidirDefesa(String(req.params.chave).slice(0, 60), status as any, req.user!.id);
   res.status(ok ? 200 : 404).json(ok ? { success: true, chave: req.params.chave, status } : { error: 'Defesa não encontrada.' });
+});
+
+// ── O escritório pelo Claude (22/12/2026): WhatsApp, prazos e financeiro ────────────────────
+
+router.get('/whatsapp/conversa', requireWhatsappAccess, async (req: Request, res: Response) => {
+  const { acharConversa, conversaWhatsapp } = await import('../services/claudeEscritorioMysql');
+  const alvo = await acharConversa({ clientId: Number(req.query.client_id) || undefined, telefone: String(req.query.telefone || '') });
+  if (!alvo) { res.status(404).json({ error: 'Não achei conversa de WhatsApp com esse contato.' }); return; }
+  import('../services/accessLog') // LGPD: mesma trilha de quem abre a conversa na tela
+    .then(({ logAccess }) => logAccess({ userId: req.user!.id, userName: req.user!.name, clientId: alvo.clientId, action: 'conversa_whatsapp', ip: req.ip })).catch(() => {});
+  res.json(await conversaWhatsapp(alvo, Math.min(200, Math.max(1, Number(req.query.limite) || 40))));
+});
+
+/** Só prepara: entra na fila de aprovação, e quem envia é a equipe. */
+router.post('/whatsapp/rascunho', requireWhatsappAccess, async (req: Request, res: Response) => {
+  const texto = String(req.body?.texto || '').trim(), contexto = String(req.body?.contexto || '').trim();
+  if (!texto || !contexto) { res.status(400).json({ error: 'Informe o texto e o contexto da mensagem.' }); return; }
+  const { acharConversa } = await import('../services/claudeEscritorioMysql');
+  const alvo = await acharConversa({ clientId: Number(req.body?.client_id) || undefined, telefone: String(req.body?.telefone || '') });
+  if (!alvo) { res.status(404).json({ error: 'Não achei conversa de WhatsApp com esse contato. Para um primeiro contato, use a tela do WhatsApp.' }); return; }
+  const { prepararParaAprovacao } = await import('../services/aprovacaoMensagens');
+  const id = await prepararParaAprovacao({ agente: 'claude', phone: alvo.phone, clientId: alvo.clientId, nome: alvo.nome, texto, contexto: `${contexto} (pedido por ${req.user!.name})` });
+  res.status(201).json({ rascunho_id: id, enviado: false, contato: alvo.nome, mensagem: 'Pronta para conferir e enviar: WhatsApp, na conversa, ou Escritório virtual → Mensagens para aprovar.' });
+});
+
+router.get('/prazos', async (req: Request, res: Response) => {
+  const { prazosDoEscritorio } = await import('../services/claudeEscritorioMysql');
+  res.json(await prazosDoEscritorio(req.user!, Math.min(120, Math.max(1, Number(req.query.dias) || 15))));
+});
+
+router.post('/prazos/tratar', async (req: Request, res: Response) => {
+  const numeros = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 200);
+  const acao = req.body?.acao, prazos = numeros(req.body?.prazos), intimacoes = numeros(req.body?.intimacoes), n = prazos.length + intimacoes.length;
+  if (!['cumprir', 'confirmar', 'descartar'].includes(acao) || !n) { res.status(400).json({ error: 'Informe a ação (cumprir, confirmar ou descartar) e os ids.' }); return; }
+  if (n > 1 && String(req.headers[CABECALHO_CONFIRMADO] || '').toLowerCase() !== 'sim') {
+    res.status(428).json({ error: `São ${n} itens de uma vez. Mostre a lista à pessoa, espere o "sim" e repita com confirmado = true.`, code: 'CLAUDE_CONFIRMAR' });
+    return;
+  }
+  const { tratarPrazos } = await import('../services/claudeEscritorioMysql');
+  res.json(await tratarPrazos(req.user!, { acao, prazos, intimacoes }));
+});
+
+router.get('/financeiro', async (req: Request, res: Response) => {
+  const { financeiroDoEscritorio } = await import('../services/claudeEscritorioMysql');
+  res.json(await financeiroDoEscritorio(Math.min(12, Math.max(1, Number(req.query.meses) || 3)), req.query.escopo));
 });
 
 export default router;

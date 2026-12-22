@@ -6,6 +6,7 @@ import { COMANDANTES_PADRAO, parseNumerosComandantes } from './assistenteRegras'
 import { trechosDeConversa, promptGuia, parseGuia, guiaEmTexto, ehMensagemHumana } from './tomDeVoz';
 import { PERGUNTAS_POR_AREA, deveResponder, montarPromptAtendente, parseRespostaAtendente, alertasDaResposta, type ContatoAtendente } from './atendente';
 import { comApresentacao, instrucoesAutomatico, lerConfig, origemDoContato, podeResponderSozinha, type ConfigAutomatico } from './atendimentoAutomatico';
+import { instrucaoConhecimento, numerosVieramDoCofre } from './cofreRespostas';
 import { calcularCapacidade, perguntasQueFaltam } from './copilotoComercial';
 
 /**
@@ -63,14 +64,20 @@ export async function salvarConfigAutomatico(c: unknown, quem: string): Promise<
 }
 
 /** Tenta responder sozinha o rascunho recém-criado. Na dúvida, deixa a sugestão com o motivo. */
-async function tentarSozinha(id: number, d: { phone: string; contato: ContatoAtendente; config: ConfigAutomatico; lista: any[]; resposta: string; urgente: boolean; encaminhar: string | null; alertas: string[]; ultimaHumanaHaMin: number | null }): Promise<boolean> {
+async function tentarSozinha(id: number, d: { phone: string; contato: ContatoAtendente; config: ConfigAutomatico; lista: any[]; resposta: string; urgente: boolean; encaminhar: string | null; alertas: string[]; duvida: { conhecimento: string | null; motivo: string } | null }): Promise<boolean> {
   const doCliente = d.lista.filter((m) => !m.from_me), ultima = doCliente[doCliente.length - 1];
   const [[l]] = await db.query("SELECT source, utm_source FROM leads WHERE RIGHT(REGEXP_REPLACE(COALESCE(phone,''), '[^0-9]', ''), 8) = ? ORDER BY id DESC LIMIT 1", [fim8(d.phone)]).catch(() => [[null]]) as any;
   const [[n]] = await db.query("SELECT COUNT(*) AS total, SUM(decidido_em >= NOW() - INTERVAL 24 HOUR) AS hoje FROM atendente_rascunhos WHERE phone = ? AND decidido_por = 'automático' AND status = 'enviada'", [d.phone]) as any;
+  const [escreveram] = await db.query('SELECT DISTINCT sent_by FROM whatsapp_messages WHERE phone = ? AND from_me = 1', [d.phone]) as any;
+  const [[m]] = await db.query(
+    `SELECT m.triagem_categoria, m.blocked, s.name AS etapa, w.tipo FROM (SELECT ? AS phone) p LEFT JOIN whatsapp_chat_meta m ON m.phone = p.phone
+       LEFT JOIN whatsapp_stages s ON s.id = m.stage_id LEFT JOIN whatsapp_conversa_dados w ON w.phone = p.phone`, [d.phone]) as any;
   const r = podeResponderSozinha({
     config: d.config, tipoContato: d.contato.tipo, origem: origemDoContato(l?.utm_source || l?.source || null, doCliente.map((m) => String(m.body || ''))),
     ultimaDoCliente: String(ultima?.body || ''), temMidia: !!ultima?.media_id, resposta: d.resposta, urgente: d.urgente, encaminhar: d.encaminhar,
-    alertas: d.alertas, jaRespondeu: Number(n?.hoje) || 0, ultimaHumanaHaMin: d.ultimaHumanaHaMin, agora: new Date(),
+    alertas: d.alertas, jaRespondeu: Number(n?.hoje) || 0, duvida: d.duvida, agora: new Date(),
+    equipeJaConversou: escreveram.some((x: any) => ehMensagemHumana(x.sent_by)),
+    foraDoAtendimento: !!m?.blocked || [m?.triagem_categoria, m?.tipo].some((x) => ['pessoal', 'parceiro', 'parte_contraria', 'servico'].includes(x)) || /pessoal|parceir|parte contr|arquivad/i.test(m?.etapa || ''),
   });
   if (!r.pode) {
     if (d.config.ligado) await db.query('UPDATE atendente_rascunhos SET alertas = ? WHERE id = ?', [JSON.stringify([...d.alertas, `não respondi sozinha: ${r.motivo}`]), id]);
@@ -158,26 +165,46 @@ export async function gerarRascunho(phone: string, clientId: number | null, parc
   const area = String(contato.area || '').toLowerCase();
   const config = await configAutomatico();
   const automatico = config.ligado && contato.tipo !== 'cliente';
-  const prompt = montarPromptAtendente({
-    extra: automatico ? instrucoesAutomatico(config) : '',
+  const sutil = contato.tipo === 'cliente' ? null : await perguntaSutilDo(phone);
+  const montar = (conhecimento: string) => montarPromptAtendente({
+    extra: [automatico ? instrucoesAutomatico(config) : '', conhecimento].filter(Boolean).join('\n\n'),
     guia, correcoes: mem.map((m: any) => m.texto), contato,
     conversa: lista.map((m: any) => `${m.from_me ? 'Escritório' : 'Cliente'}: ${String(m.body || '').replace(/\s+/g, ' ').slice(0, 500)}`),
     perguntas: PERGUNTAS_POR_AREA[area] || PERGUNTAS_POR_AREA.geral,
-    perguntaSutil: contato.tipo === 'cliente' ? null : await perguntaSutilDo(phone),
+    perguntaSutil: sutil,
   });
-  const r = await aiComplete(prompt, 'openai');
-  const resp = r.ok && r.text ? parseRespostaAtendente(r.text) : null;
+  const perguntar = async (conhecimento: string) => {
+    const r = await aiComplete(montar(conhecimento), 'openai');
+    return r.ok && r.text ? parseRespostaAtendente(r.text) : null;
+  };
+  let resp = await perguntar('');
   if (!resp) return null;
+
+  // Dúvida jurídica: a resposta vem do cofre (ou de pesquisa em fonte oficial, que entra no cofre).
+  let duvida: { conhecimento: string | null; motivo: string } | null = null, doCofre: { id: number; reaproveitou: boolean } | null = null;
+  if (resp.duvida) {
+    const c = await import('./cofreRespostasServico').then((m) => m.consultarCofre(resp!.duvida!))
+      .catch((e) => { console.error('[cofre] falhou:', e?.message || e); return { achou: false as const, motivo: 'o cofre não respondeu' }; });
+    const nova = c.achou ? await perguntar(instrucaoConhecimento(c.item)) : null;
+    if (c.achou && nova) {
+      resp = { ...nova, urgente: nova.urgente || resp.urgente, motivo_urgencia: nova.motivo_urgencia || resp.motivo_urgencia };
+      duvida = { conhecimento: c.item.resposta, motivo: '' };
+      doCofre = { id: c.item.id, reaproveitou: c.reaproveitou };
+    } else duvida = { conhecimento: null, motivo: c.achou ? 'a IA não montou a resposta' : c.motivo };
+  }
 
   // Só substitui rascunhos de atendimento: os dos outros agentes (documentos, assinatura) ficam para aprovar.
   await db.query("UPDATE atendente_rascunhos SET status = 'substituida' WHERE phone = ? AND status = 'pendente' AND agente IN ('atendente','negociador')", [phone]);
-  const alertas = alertasDaResposta(resp.resposta);
+  // Percentual ou valor que está na resposta do cofre é informação da lei, não preço do escritório.
+  const alertas = alertasDaResposta(resp.resposta).filter((a) => !(a === 'fala de valores' && duvida?.conhecimento
+    && numerosVieramDoCofre(resp!.resposta, duvida.conhecimento) && !/honor[aá]rio|valor da consulta/i.test(resp!.resposta)));
   const [ins] = await db.query(
     `INSERT INTO atendente_rascunhos (phone, client_id, nome, mensagem_cliente, resposta, intencao, area, urgente, motivo_urgencia, encaminhar, alertas)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [phone, clientId, contato.nome, String(ultimaCliente.body).slice(0, 4000), resp.resposta, resp.intencao, resp.area, resp.urgente ? 1 : 0,
      resp.motivo_urgencia || null, resp.encaminhar, JSON.stringify(alertas)]) as any;
-  if (automatico && await tentarSozinha(ins.insertId, { phone, contato, config, lista, resposta: resp.resposta, urgente: resp.urgente, encaminhar: resp.encaminhar, alertas, ultimaHumanaHaMin })) return ins.insertId;
+  if (doCofre) await import('./cofreRespostasServico').then((m) => m.registrarUso(doCofre!.id, ins.insertId, doCofre!.reaproveitou)).catch((e) => console.error('[cofre] uso:', e?.message || e));
+  if (automatico && await tentarSozinha(ins.insertId, { phone, contato, config, lista, resposta: resp.resposta, urgente: resp.urgente, encaminhar: resp.encaminhar, alertas, duvida })) return ins.insertId;
   const nome = contato.nome || `+${phone}`;
   const [admins] = await db.query("SELECT id FROM users WHERE role IN ('admin','advogado','staff') AND active = 1").catch(() => [[]]) as any;
   for (const a of admins) {

@@ -8,7 +8,7 @@ const base = {
   config: { ligado: true, horario: 'sempre', maxPorContato: 6, informacoes: '' }, tipoContato: 'novo', origem: 'campanha',
   ultimaDoCliente: 'Oi, vi o artigo no blog. Quais documentos preciso separar?', temMidia: false,
   resposta: 'Costumamos pedir RG, CPF e comprovante de residência. Me conta o que aconteceu?', urgente: false, encaminhar: null, alertas: [],
-  jaRespondeu: 0, ultimaHumanaHaMin: null, agora: new Date('2026-12-22T15:00:00Z'),
+  jaRespondeu: 0, equipeJaConversou: false, foraDoAtendimento: false, duvida: null, agora: new Date('2026-12-22T15:00:00Z'),
 };
 const motivo = (x) => podeResponderSozinha({ ...base, ...x }).motivo;
 
@@ -22,7 +22,8 @@ test('nasce desligada, e configuração estranha continua desligada', () => {
 
 test('quem ela nunca atende sozinha: cliente, indicação, conversa em que a equipe já entrou, limite', () => {
   assert.match(motivo({ tipoContato: 'cliente' }), /cliente/); assert.match(motivo({ origem: 'indicacao' }), /indicação/);
-  assert.match(motivo({ ultimaHumanaHaMin: 300 }), /equipe/); assert.match(motivo({ jaRespondeu: 6 }), /limite/);
+  assert.match(motivo({ equipeJaConversou: true }), /equipe/); assert.match(motivo({ jaRespondeu: 6 }), /limite/);
+  assert.match(motivo({ foraDoAtendimento: true }), /parte contrária/);
   assert.match(motivo({ temMidia: true }), /foto/); assert.match(motivo({ urgente: true }), /urgente/); assert.match(motivo({ encaminhar: 'dra' }), /Dra/);
 });
 
@@ -33,6 +34,13 @@ test('assuntos que só gente trata', () => {
 test('resposta que opina, promete ou se passa pela Dra. não sai', () => {
   for (const r of ['Você tem direito ao FGTS.', 'Seu caso é forte!', 'Aqui é a Dra. Letícia, tudo bem?']) assert.equal(podeResponderSozinha({ ...base, resposta: r }).pode, false, r);
   assert.match(motivo({ alertas: ['promete resultado'] }), /promete/);
+});
+
+test('dúvida jurídica: só sai com resposta do cofre; regra geral pode, opinião sobre a pessoa não', () => {
+  assert.match(motivo({ duvida: { conhecimento: null, motivo: 'não achei resposta em fonte oficial' } }), /cofre: não achei/);
+  const comCofre = { duvida: { conhecimento: 'x', motivo: '' } };
+  for (const r of ['Quem é demitido sem justa causa tem direito à multa do FGTS.', 'A trabalhadora gestante, em regra, tem direito à estabilidade.']) assert.equal(podeResponderSozinha({ ...base, ...comCofre, resposta: r }).pode, true, r);
+  for (const r of ['Nesse caso tem direito sim.', 'Quem é demitido recebe multa. Você também tem direito.', 'Veja em https://exemplo.com']) assert.equal(podeResponderSozinha({ ...base, ...comCofre, resposta: r }).pode, false, r);
 });
 
 test('origem: cadastro manda; sem cadastro, o que a pessoa escreveu', () => {

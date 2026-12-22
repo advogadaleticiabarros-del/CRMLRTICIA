@@ -6,10 +6,17 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **22/12/2026: assistente ligada, cofre de respostas, dados do WhatsApp e MCP do escritório** (Jessica: "responder as dúvidas jurídicas básicas", "guardar num cofre com um índice", "quantos clientes vieram, de qual canal"; "MCP: [...] RESOLVA ISSO").
+  - Lívia responde contatos novos com resposta de fonte oficial, guardada e reaproveitada. Skill `assistente-e-dados-whatsapp`.
+  - MCP com 8 ferramentas novas: ficha, conversa, preparar mensagem, prazos, tratar prazos, financeiro, dados e cofre. Extensão 0.7.0; o conector por login recebe sozinho.
+  - **Atenção, outra sessão:** a pasta principal tem a extensão 0.6.0 (`crm_registrar_peticao`) sem commit. Ao juntar, use uma versão acima da 0.7.0 e mantenha a linha `...FERRAMENTAS_ESCRITORIO`.
+  - **Pendente (Dra.):** conferir as respostas novas em WhatsApp → Assistente → Cofre de respostas.
+  - Relatório: `docs/contexto/relatorios/2026-12-22-assistente-cofre-dados-mcp.md`.
+
 - **22/12/2026: fila de prazos detectados zerada** (Jessica: "todos cumpridos, vamos começar novamente do zero"). 96 intimações "a confirmar" baixadas com a nota de cumprido e 96 tarefas "Analisar" concluídas. Os 25 prazos pendentes da agenda (`deadlines`) não foram alterados: 10 vencidos, 15 futuros. Skill `zerar-prazos-detectados`. Ver `docs/contexto/relatorios/2026-12-22-prazos-detectados-zerados.md`.
 - **22/12/2026: WhatsApp, ficha do cliente e janelas** (Jessica: "quando a Dra. conversa essa resposta dela não vai para o WhatsApp"; "tudo na ficha"; "odeio janelas estreitas").
   - Espelho com o celular: mensagens recentes, ✓✓, recuperação do que se perde e motivo real da falha. Ver o runbook.
-  - Lívia sugere dentro da conversa. Atendimento automático pronto e **desligado**: Jessica liga em WhatsApp → Assistente, depois de preencher o que ela pode informar.
+  - Lívia sugere dentro da conversa. Atendimento automático: ver a entrega acima.
   - Ficha do cliente completa em janela grande; toda janela larga no computador, com campos em duas colunas.
   - Em produção (22/12): webhook com `messages_update`, espelho rodando a cada 3 min (2 mensagens recuperadas e 103 status na primeira rodada).
   - **Pendente (Jessica):** publicar o aplicativo no console do Google e depois reconectar (e-mails dos tribunais parados desde 06/11, Agenda desde 24/11); escolher as próximas melhorias em `docs/pesquisas/2026-12-22-revisao-dos-modulos-e-mcp.md`.

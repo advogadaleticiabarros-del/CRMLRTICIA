@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "crm-juridico",
   "display_name": "CRM Jurídico",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "description": "Liga o Claude ao CRM jurídico do escritório: lê e grava. Identifica o caso, traz prazos e andamento, registra protocolo, prazo cumprido, tarefas e envia as peças produzidas ao CRM.",
   "long_description": "Com a extensão ligada, o Claude trabalha no CRM enquanto você produz: reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos abertos e as últimas movimentações, e registra sozinho o que você faz (pasta para protocolo, protocolo, prazo cumprido, tarefas, peças e documentos). Ele usa as suas permissões do CRM. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu sim na conversa. Para usar, gere uma chave no CRM (Configurações → Claude) e cole aqui.",
   "author": {
@@ -122,6 +122,38 @@
     {
       "name": "crm_registrar_defesa",
       "description": "Registra a resposta da Dra. a uma defesa, para as próximas peças."
+    },
+    {
+      "name": "crm_ficha_do_cliente",
+      "description": "Ficha completa do cliente: casos, processos, prazos, financeiro, documentos."
+    },
+    {
+      "name": "crm_conversa_whatsapp",
+      "description": "Lê a conversa do WhatsApp com um cliente ou contato."
+    },
+    {
+      "name": "crm_preparar_mensagem",
+      "description": "Deixa uma mensagem pronta para a equipe conferir e enviar."
+    },
+    {
+      "name": "crm_prazos",
+      "description": "Prazos atrasados, próximos e intimações a confirmar."
+    },
+    {
+      "name": "crm_tratar_prazos",
+      "description": "Dá baixa, confirma ou descarta prazos em lote."
+    },
+    {
+      "name": "crm_financeiro",
+      "description": "Entradas, saídas e contas a receber."
+    },
+    {
+      "name": "crm_dados_whatsapp",
+      "description": "Pessoas novas, canais, assuntos e tempo de resposta."
+    },
+    {
+      "name": "crm_cofre_de_respostas",
+      "description": "Dúvidas jurídicas já respondidas, com a fonte."
     }
   ],
   "user_config": {

@@ -14,6 +14,16 @@ Consulte pra entender a estrutura das telas de conversa, o que o painel de saúd
 
 Toda página do CRM (tabelas, formulários) fica limitada a 1200px de largura — bom pra leitura, ruim pra uma tela de chat de 3 colunas, que sobrava espaço perdido nas laterais em monitor largo mesmo sem estar pequena de verdade. Desde 22/09/2026, só a tela do WhatsApp usa a largura livre da janela (não precisa mais abrir a aba de tela cheia só para "ganhar espaço" — ela continua existindo pra quando quiser esconder o menu lateral também).
 
+## Assistente que responde sozinha, cofre de respostas e dados (desde 22/12/2026)
+
+Botão **Assistente**, no topo da tela, com três abas.
+
+- **Atendimento:** liga ou desliga (só admin), horário, limite por contato e o que ela pode informar. Ligada, a Lívia responde contatos novos e se apresenta como assistente virtual. Ela deixa para a equipe: clientes, indicações, contatos pessoais, parceiros, parte contrária, conversa em que alguém da equipe já escreveu, prazo, audiência, violência, valores, foto, áudio, documento, reclamação e pedido para falar com uma pessoa. O motivo aparece na sugestão.
+- **Cofre de respostas:** cada dúvida jurídica geral fica guardada com a resposta, a fonte e o número de usos, por área e tema. Quando outra pessoa pergunta o mesmo, a resposta sai daqui. O que falta é pesquisado só em sites oficiais (gov.br, jus.br, leg.br); sem fonte oficial, ela não responde. A Dra. confere, corrige ou bloqueia. Depois de 180 dias, a resposta é pesquisada de novo. Nome, telefone e caso não entram no cofre. Há uma cópia com índice no Obsidian, pasta `Cofre de Respostas`.
+- **Dados do WhatsApp:** pessoas novas, quantas viraram clientes, canais, assuntos, áreas, cidades, horários, tempo da primeira resposta e o que a Lívia fez. De hora em hora, a IA classifica as conversas com CPF, telefone e nº de processo ocultos. O canal vem do cadastro do lead, do anúncio clicado ou do que a pessoa escreveu.
+
+Código: `atendimentoAutomatico.ts`, `cofreRespostas.ts`, `dadosWhatsapp.ts` (regras) e os `*Servico.ts`; tela em `public/assistente.js`. Skill: `assistente-e-dados-whatsapp`.
+
 ## Espelho com o WhatsApp do celular (desde 22/12/2026)
 
 O CRM mostra o mesmo que o celular, nos dois sentidos:
@@ -337,6 +347,7 @@ Código: regras em `negociador.ts`, banco e envio em `negociadorServico.ts`. A c
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Assistente responde dúvida jurídica com o cofre de respostas (fonte oficial, reaproveitada), dados do WhatsApp por canal e assunto; não entra em conversa que a equipe já atende |
 | 22/12/2026 | Claude | Espelho completo com o celular, falha de envio visível, sugestão da Lívia na conversa e atendimento automático (desligado) |
 | 26/11/2026 | Claude | Conversa de quem já é cliente: Vínculos no CRM mostra as propostas (nº e status); Enviar proposta e selo de leitura liberados; proposta achada também pela ficha do cliente |
 | 23/11/2026 | Claude | Mídia com legenda que falha ao baixar guarda a marca "falhou ao baixar" junto da legenda e é recuperada pela varredura (antes ficava perdida); na recuperação, a legenda volta |
