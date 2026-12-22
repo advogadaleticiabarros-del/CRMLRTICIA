@@ -10,7 +10,7 @@
   - 846 linhas do extrato (01/01 a 17/12) no CRM pelo importador, com a classificação da planilha. O gasto do cartão entrou num lançamento por mês, e o Jusbrasil, como despesa do escritório. O lançamento nº 77 (fatura de ago) passou de escritório para pessoal.
   - Pix entre a Dra. e a cônjuge virou transferência dentro da casa.
   - Defeito corrigido: estorno de Pix descartado na importação.
-  - Reserva: novo cartão "Reserva (RDB)" em Financeiro → Extrato consolidado, com saldos informados (fim de 2025 e hoje), curva mês a mês, meta e supermeta. Tabela `reserva_registros` (migration 203).
+  - Reserva: novo cartão "Reserva (RDB)" em Financeiro → Extrato consolidado, com saldos informados (fim de 2025 e hoje), curva mês a mês, meta e supermeta. Tabela `reserva_registros` (migration 203). Meta (3 meses do custo da casa e do escritório) e supermeta (4 meses) gravadas para 31/12/2027 com o "sim" da Jessica; os valores ficam só no CRM.
 - **21/12/2026: faturas do cartão de 2026 no CRM** (Jessica: "lançar as faturas dos cartões [...] onde ainda podemos economizar"). Skill `lancar-fatura-cartao`.
   - As faturas foram baixadas do e-mail da Dra. pela ligação `email_integration`, só leitura e só as de fatura, com autorização da Jessica. Os programas estão em `scripts/fatura-cartao/`.
   - Os pagamentos do cartão saídos do banco em 2026 batem um a um com as faturas.
@@ -600,7 +600,6 @@
   - A fatura de jan/2026 não estava no e-mail; tem que sair do app.
   - Claude Code da Dra.: valor mensal e desde quando, para lançar como IA para trabalho. É pago no cartão da Jessica.
   - 19 linhas do extrato marcadas "a revisar" (pagamentos a pessoas, serviços digitais e plataforma).
-  - Meta e supermeta da reserva: valores a confirmar com a Jessica.
   - Renda da casa de jan a jun (salário da cônjuge) não está no CRM; o lançamento mensal começa em jul.
   - Extrato de 18 a 31/12 e o saldo da reserva no fechamento de dezembro.
 - **E-mail dos tribunais:** a ligação `court_email_integration` está sem autorização desde 06/11/2026 (Google recusa o token). A Dra. precisa reconectar em Configurações.

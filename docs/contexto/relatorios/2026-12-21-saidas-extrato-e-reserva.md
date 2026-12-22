@@ -26,12 +26,15 @@ A Jessica pediu para lançar as saídas dos extratos, cadastrar a reserva, criar
 ## Decisões
 - Ver `docs/manual/17-decision-log.md` (21/12/2026): saldo por pontos informados; cartão e Pix da casa só para conferência.
 
+## Meta e supermeta
+- Gravadas em 21/12 com o "sim" da Jessica, para 31/12/2027: meta de 3 meses e supermeta de 4 meses do custo da casa e do escritório. Base: custo médio do 2º semestre de 2026 e Selic esperada de 12,75% para o fim de 2027 (Focus do Banco Central). A meta mantém o ritmo de aplicação de 2026; a supermeta pede o dobro. Os valores ficam só no CRM.
+- Conferido pela leitura da evolução no servidor: as duas metas aparecem com quanto falta.
+
 ## Pendente
-- Meta e supermeta: valores a confirmar.
 - 19 linhas a revisar no extrato.
 - Renda da casa de jan a jun.
 - Extrato de 18 a 31/12 e o saldo da reserva no fechamento.
 - Claude Code: separar das faturas do Itaú quando a Jessica mandar as que faltam.
 
 ## Próxima sessão
-Gravar meta e supermeta; no fechamento de dezembro, importar o extrato de 18 a 31/12 e informar o saldo da reserva.
+No fechamento de dezembro, importar o extrato de 18 a 31/12 e informar o saldo da reserva.
