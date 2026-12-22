@@ -15,7 +15,7 @@ Jessica, depois de aprovar a primeira parte: "SIM PUBLICA - E DEPOIS REVISE AS D
 - Testes das páginas e de texto: 26 passaram.
 
 ## Pendente
-- Publicar esta segunda parte (aguarda o "sim" da Jessica).
+- Publicada em 22/12 (commit `393a147`, testes e deploy com sucesso; produção conferida: CSS da Lívia, proposta e assinatura servidos).
 - Página da TV: letra pequena só em tela em pé; é feita para televisão deitada, ficou como estava.
 - "audiência(s)" no modelo de contrato: linguagem jurídica do modelo, mantida.
 
