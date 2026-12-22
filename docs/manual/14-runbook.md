@@ -1306,6 +1306,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** ordem invertida, `messages_update`, espelho a cada 3 minutos (`espelhoWhatsapp.ts`) e motivo real da falha.
 - **Como reconhecer e resolver:** compare com o celular. Se faltar mensagem, veja se a rotina `whatsapp:espelhar` está rodando (Configurações, rotinas) e se `GET /webhook` da Uazapi lista `messages_update`.
 
+## Incidente: conexão Google cai 7 dias depois de cada reconexão (identificado em 22/12/2026)
+
+- **Sintoma:** `invalid_grant` em `agenda:sync-*`, `parceria:sync-gmail`, `producao:pastas-drive` e `monitoramento:processos-email`.
+- **Causa:** o histórico de `job_runs` mostra a queda 7 dias depois de cada reconexão (13→20/11, 17→24/11, 08→15/12). É a regra do Google para aplicativo OAuth em modo de teste ("Testing"). Falta confirmar no console do Google.
+- **Correção (Jessica, no console do Google):** projeto do CRM → tela de consentimento OAuth → Publicar aplicativo. **Só depois** reconectar cada conta.
+- **Como reconhecer:** agrupe `job_runs` por dia; se a queda vier 7 dias depois da volta, é isto.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1347,6 +1354,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | +1 incidente: conexão Google cai a cada 7 dias (aplicativo em modo de teste) |
 | 22/12/2026 | Claude | +1 incidente: WhatsApp sem as mensagens novas em conversa longa, sem entrega e com perda no deploy |
 | 21/12/2026 | Claude | +1 incidente: estorno de Pix descartado como duplicado na importação do extrato |
 | 21/12/2026 | Claude | +1 incidente: importação da fatura do cartão parava com "Duplicate entry" em compras idênticas no mesmo dia |

@@ -10,6 +10,8 @@
   - Espelho com o celular: mensagens recentes, ✓✓, recuperação do que se perde e motivo real da falha. Ver o runbook.
   - Lívia sugere dentro da conversa. Atendimento automático pronto e **desligado**: Jessica liga em WhatsApp → Assistente, depois de preencher o que ela pode informar.
   - Ficha do cliente completa em janela grande; toda janela larga no computador, com campos em duas colunas.
+  - Em produção (22/12): webhook com `messages_update`, espelho rodando a cada 3 min (2 mensagens recuperadas e 103 status na primeira rodada).
+  - **Pendente (Jessica):** publicar o aplicativo no console do Google e depois reconectar (e-mails dos tribunais parados desde 06/11, Agenda desde 24/11); conferir os 96 prazos detectados sem data; escolher as próximas melhorias em `docs/pesquisas/2026-12-22-revisao-dos-modulos-e-mcp.md`.
   - Relatório: `docs/contexto/relatorios/2026-12-22-whatsapp-ficha-janelas.md`.
 
 - **22/12/2026: visual sem cara de IA e gráficos novos** (Jessica: "tirar toda a aparência de desenvolvimento de IA, mas sem tirar as cores padrão"; "melhore os gráficos [...] mais fluido"; "faça tudo isso, publique").
