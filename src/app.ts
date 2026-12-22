@@ -7,6 +7,8 @@ import path from 'path';
 import fs from 'fs';
 import { env } from './config/env';
 import { authenticate, requireStaff, requireWhatsappAccess, requireAdmin } from './middleware/auth';
+import { licencaSaas, exigirLicencaParaGravar } from './services/licencaSaasMysql';
+import { usoIaDoMes } from './services/usoIa';
 
 // Rotas já existentes
 import cockpitDashboard from './routes/dashboards/cockpit';
@@ -148,6 +150,14 @@ export function createApp() {
 
   // Contador de atividades e tempo (17/12/2026): grava depois da resposta, sem atrasar.
   app.use('/api', registrarAtividade);
+
+  // CRM vendido como assinatura (22/12/2026): em só leitura recusa gravações e expõe a
+  // situação para o aviso da tela. No CRM da Dra. (modo casa) não faz nada.
+  app.use('/api', exigirLicencaParaGravar);
+  app.get('/api/licenca', authenticate, (_req: Request, res: Response) => {
+    const l = licencaSaas.atual();
+    res.json({ ...l, uso_ia_mes: l.modo === 'casa' ? null : usoIaDoMes() });
+  });
 
   // Conector do Claude por login (30/11/2026): /mcp, OAuth e a tela de autorizar.
   // Público: cada rota confere o próprio token (routes/conectorClaude.ts).

@@ -1,6 +1,6 @@
 import { db } from '../config/database';
 import { parseMovimentacaoJson, PROMPT_MOVIMENTACAO_JSON } from './movimentacaoIa';
-import { registrarUsoIa, registrarAcaoAgente } from './usoIa';
+import { registrarUsoIa, registrarAcaoAgente, chaveIa, motivoIaBloqueada } from './usoIa';
 import { criarChamadaOpenAI } from './openaiModelos';
 import { PERGUNTAS_LEAD, lerQualificacaoLaya, perguntarLaya, depsLayaPadrao } from './laya';
 import { TEMPO_IA_MS, sinalIa, lerJsonIa, textoGemini, textoChat, mensagemErroIa } from './iaHttp';
@@ -25,7 +25,7 @@ import { TEMPO_IA_MS, sinalIa, lerJsonIa, textoGemini, textoChat, mensagemErroIa
 type Provider = 'gemini' | 'groq' | 'openai' | 'openai-smart' | 'openai-medio' | 'openai-alto' | 'openai-redacao';
 
 async function callGemini(prompt: string, json = false): Promise<{ ok: boolean; text?: string; message?: string }> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = chaveIa('GEMINI_API_KEY');
   if (!key) return { ok: false, message: 'sem_gemini' };
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
@@ -45,7 +45,7 @@ async function callGemini(prompt: string, json = false): Promise<{ ok: boolean; 
 }
 
 async function callGroq(prompt: string, json = false): Promise<{ ok: boolean; text?: string; message?: string }> {
-  const key = process.env.GROQ_API_KEY;
+  const key = chaveIa('GROQ_API_KEY');
   if (!key) return { ok: false, message: 'sem_groq' };
   // A família Llama saiu do catálogo da Groq (confirmado via GET /models —
   // "llama-3.3-70b-versatile" não existe mais na conta). openai/gpt-oss-120b
@@ -72,7 +72,7 @@ async function callGroq(prompt: string, json = false): Promise<{ ok: boolean; te
 // 'high' pra textos longos; GPT-6 Sol só na redação da peça ('redacao') ou quando alguém
 // pedir o nível mais forte. Modelo recusado cai sozinho no GPT-5.6 Luna/Sol de antes.
 const chamarOpenAI = criarChamadaOpenAI({
-  chave: () => process.env.OPENAI_API_KEY,
+  chave: () => chaveIa('OPENAI_API_KEY'),
   env: () => process.env,
   enviar: async (body) => {
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -95,6 +95,8 @@ export async function aiComplete(
   prompt: string,
   prefer: Provider = 'gemini'
 ): Promise<{ ok: boolean; text?: string; message?: string }> {
+  const cotaEsgotada = motivoIaBloqueada(); // limite de IA do plano (só nas cópias de assinantes)
+  if (cotaEsgotada) return { ok: false, message: cotaEsgotada };
   if (prefer === 'openai') return chamarOpenAI(prompt, 'baixo');
   if (prefer === 'openai-medio') return chamarOpenAI(prompt, 'medio');
   if (prefer === 'openai-alto') return chamarOpenAI(prompt, 'alto');
@@ -150,7 +152,7 @@ export function aiConfigured(): boolean {
 export async function aiExtractFromFile(
   base64: string, mimeType: string, instruction: string
 ): Promise<{ ok: boolean; text?: string; message?: string }> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = chaveIa('GEMINI_API_KEY');
   if (!key) return { ok: false, message: 'A leitura de documentos exige GEMINI_API_KEY' };
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   try {
@@ -178,7 +180,7 @@ export async function aiLerArquivo(
 ): Promise<{ ok: boolean; text?: string; message?: string }> {
   const g = await aiExtractFromFile(base64, mimeType, instruction).catch((e: any) => ({ ok: false, message: e?.message } as { ok: boolean; text?: string; message?: string }));
   if (g.ok && g.text) return g;
-  const key = process.env.OPENAI_API_KEY;
+  const key = chaveIa('OPENAI_API_KEY');
   if (!key) return g;
   try {
     const anexo = mimeType === 'application/pdf'
@@ -252,7 +254,7 @@ export interface PecaModelo { titulo: string; assunto: string | null; teses: str
  * chamador cai no matching por palavra-chave).
  */
 export async function aiEmbed(text: string, dimensoes?: number): Promise<number[] | null> {
-  const key = process.env.OPENAI_API_KEY;
+  const key = chaveIa('OPENAI_API_KEY');
   const teor = (text || '').trim();
   if (!key || !teor) return null;
   try {

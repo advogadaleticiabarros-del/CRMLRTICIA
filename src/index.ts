@@ -8,6 +8,8 @@ import { setIo } from './services/waSocket';
 import { WHATSAPP_ROLES } from './middleware/auth';
 import { sessoes } from './services/sessaoUsuario';
 import { plural } from './utils/plural';
+import { iniciarLicencaSaas } from './services/licencaSaasMysql';
+import { recarregarUsoIaDoMes } from './services/usoIa';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -107,6 +109,9 @@ async function bootstrap() {
   // Envio do vídeo-depoimento do fechamento da parceria (até 500 MB) pode levar mais
   // que os 5 min padrão do Node. O nginx na frente continua cortando conexão parada.
   server.requestTimeout = 20 * 60 * 1000;
+
+  // 4a. Licença da Satelis (só nas cópias de assinantes; no CRM da Dra. não liga).
+  iniciarLicencaSaas(() => { recarregarUsoIaDoMes().catch(() => {}); });
 
   // 4b. Tempo real (Socket.IO) — usado hoje só pela tela de WhatsApp, pra
   // avisar mensagem nova/status sem esperar o polling de 6s. Mesmo JWT da

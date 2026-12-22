@@ -4,7 +4,7 @@
 
 import { db } from '../config/database';
 import { aiExtractFromFile } from './aiAssistant';
-import { registrarUsoIa } from './usoIa';
+import { registrarUsoIa, chaveIa, motivoIaBloqueada } from './usoIa';
 import { TEMPO_IA_MS, sinalIa, lerJsonIa } from './iaHttp';
 
 export interface MediaRow {
@@ -18,7 +18,7 @@ export type TranscricaoResultado = { ok: true; texto: string } | { ok: false; er
 
 /** Chama o Whisper (Groq) para transcrever um áudio/vídeo. NÃO grava no banco. */
 export async function transcreverAudio(media: MediaRow): Promise<TranscricaoResultado> {
-  const key = process.env.GROQ_API_KEY;
+  const key = chaveIa('GROQ_API_KEY');
   if (!key) return { ok: false, erro: 'Transcrição requer GROQ_API_KEY configurada' };
   if (!String(media.mime).startsWith('audio/') && !String(media.mime).startsWith('video/')) {
     return { ok: false, erro: 'Este arquivo não é um áudio' };
@@ -50,7 +50,7 @@ const INSTRUCAO_IMAGEM = 'Descreva em português, de forma objetiva e factual, o
 
 /** Descreve uma imagem via Gemini Vision. NÃO grava no banco. */
 export async function descreverImagem(media: MediaRow): Promise<TranscricaoResultado> {
-  if (!process.env.GEMINI_API_KEY) return { ok: false, erro: 'A leitura de imagens exige GEMINI_API_KEY' };
+  if (!chaveIa('GEMINI_API_KEY')) return { ok: false, erro: motivoIaBloqueada() || 'A leitura de imagens exige GEMINI_API_KEY' };
   const r = await aiExtractFromFile(media.data.toString('base64'), media.mime, INSTRUCAO_IMAGEM);
   if (!r.ok) return { ok: false, erro: r.message || 'Falha ao descrever a imagem' };
   const texto = String(r.text || '').trim();
@@ -73,7 +73,7 @@ const INSTRUCAO_CLASSIFICACAO = 'Classifique este documento/foto enviado por um 
 export async function classificarTipoDocumento(media: MediaRow): Promise<string | null> {
   const mime = String(media.mime);
   if (!mime.startsWith('image/') && mime !== 'application/pdf') return null;
-  if (!process.env.GEMINI_API_KEY) return null;
+  if (!chaveIa('GEMINI_API_KEY')) return null;
   try {
     const r = await aiExtractFromFile(media.data.toString('base64'), mime, INSTRUCAO_CLASSIFICACAO);
     if (!r.ok) return null;

@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
+import { motivoSemVagaDeUsuario } from '../services/licencaSaasMysql';
 import { db } from '../config/database';
 import { sendNewPassword, sendCredentials, isEmailConfigured } from '../services/EmailService';
 import { problemaDaSenha, gerarSenhaTemporaria, BCRYPT_CUSTO } from '../services/senhaForte';
@@ -49,6 +50,8 @@ router.post('/', async (req: Request, res: Response) => {
 
   const [existing] = await db.query('SELECT id FROM users WHERE email = ?', [email]) as any;
   if (existing.length) { res.status(409).json({ error: 'E-mail já cadastrado' }); return; }
+  const semVaga = await motivoSemVagaDeUsuario(role); // limite de usuários do plano (só em assinantes)
+  if (semVaga) { res.status(403).json({ error: semVaga }); return; }
 
   // valida o cliente vinculado
   if (role === 'cliente') {

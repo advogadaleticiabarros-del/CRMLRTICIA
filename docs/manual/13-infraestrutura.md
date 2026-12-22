@@ -141,6 +141,22 @@ O programa "CRM Jurídico" (`desktop/`) abre o CRM do servidor numa janela próp
 - A pasta `/home/crmapp/programa-windows` na VPS (fora do git, `PROGRAMA_WINDOWS_DIR`) é servida pelo próprio CRM, sem login (o instalador não tem segredo nenhum). É preenchida por `desktop/publicar.mjs`: primeiro o instalador e o blockmap, por último o `latest.yml`.
 - Desde a 0.3.0 o programa instala **só para o usuário**, sem pedir administrador; é o que deixa a atualização acontecer sem a janela de permissão do Windows.
 
+## CRM vendido como assinatura (licença da Satelis), desde 22/12/2026
+
+O CRM é da Satelis, que o cede para o escritório da Dra. Letícia. Outros escritórios podem assinar: cada um roda **a sua cópia** (banco próprio, subdomínio próprio) e a cópia consulta a **Satelis Central** (aba Assinaturas) para saber se está liberada.
+
+- **CRM da Dra. Letícia = "modo casa".** Sem `SAAS_LICENCA_URL` e `SAAS_LICENCA_CHAVE` no `.env`, nada disto liga: sem limite de IA, sem limite de usuários, sem consulta à Central.
+- **Na cópia de um assinante** (`.env` com as duas variáveis):
+  - a cada 15 min o CRM envia à Central o uso de IA do mês, o número de usuários da equipe e a versão, e recebe a situação (em teste, ativo, em atraso, só leitura, cancelado), o plano, os limites e os recursos;
+  - **só leitura:** toda gravação pela tela, API ou Claude recebe 403 com o aviso. Continuam gravando: login, webhooks (`/api/public`), as pontes do tribunal e do Obsidian;
+  - **limite de IA:** ao chegar no limite do plano, `chaveIa()` (em `usoIa.ts`) deixa de entregar a chave e as telas mostram o aviso. A IA volta no dia 1º;
+  - **limite de usuários:** criar usuário da equipe além da vaga do plano é recusado (cliente e parceiro do portal não ocupam vaga);
+  - **Central fora do ar:** o CRM segue com a última licença por até 7 dias; depois fica só leitura;
+  - **aviso no topo da tela:** `public/licenca.js` (situação, atraso, IA perto do limite).
+- **Chave de IA:** cada escritório usa a própria (OpenAI, Gemini, Groq), no `.env` da cópia dele.
+- **Código:** regras em `src/services/licencaSaas.ts` (testes em `tests/licencaSaas.test.mjs`); banco, rede e trava em `src/services/licencaSaasMysql.ts`; rota `GET /api/licenca`.
+- **Na Central:** `licenca.js` (regras e preços iniciais) e `assinaturas.js` (rotas), no projeto `SATELITES ORGANIZACAO`. Processo: skill `assinaturas-saas`.
+
 ## Links relacionados
 - [Monitoramento automático](10-monitoramento.md) — rotinas que rodam nesse servidor
 - [Usuários e acesso](12-usuarios.md) — segurança de login
@@ -149,6 +165,7 @@ O programa "CRM Jurídico" (`desktop/`) abre o CRM do servidor numa janela próp
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | CRM vendido como assinatura: licença da Satelis Central, limite de IA e de usuários por plano, só leitura por falta de pagamento; CRM da Dra. em "modo casa" (sem mudança) |
 | 17/12/2026 | Claude | Deploy só de documentação não reinicia o CRM; tela repete leituras durante a reinicialização |
 | 23/11/2026 | Claude | Cabeçalhos de segurança, socket só para a equipe, SSH só por chave, .env 600, nginx sem versão e com TLS 1.2+ |
 | 23/11/2026 | Claude | MEGA lotado: o backup abre espaço antes do envio (`planoEspacoMega`, uso final de até 80%); rotação dos logs do PM2 com logrotate |

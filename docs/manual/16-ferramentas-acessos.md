@@ -14,6 +14,7 @@ Consulte antes de mexer em qualquer integração externa, pra saber o que depend
 
 | Ferramenta | Pra que serve | O que quebra se cair |
 |---|---|---|
+| **Satelis Central (licença)** | Só nas cópias de escritórios assinantes: diz se o CRM está liberado, o plano e os limites (`SAAS_LICENCA_URL`, `SAAS_LICENCA_CHAVE`). O CRM da Dra. não usa | Nada por 7 dias (o CRM segue com a última licença); depois disso a cópia do assinante fica só leitura |
 | **Uazapi** | WhatsApp real do escritório | Toda a central de atendimento e todos os avisos automáticos (ver [WhatsApp](03-whatsapp.md)) |
 | **MEGA** | Armazenamento de documentos e backup do banco | Upload/visualização de documento; backup diário (continua rodando local, só não sobe a cópia externa) |
 | **DJEN (Comunica CNJ)** | Descoberta de processo por OAB, movimentações, prazos; desde 17/11/2026 também a busca diária pelo **nome** de cada cliente ativo (`nomeParte`, pelo navegador) para achar ação nova | Descoberta automática de processo, nomeação dativa, alertas de marco processual |
@@ -125,6 +126,7 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Satelis Central como fonte da licença das cópias de assinantes |
 | 22/12/2026 | Claude | `mysql2` fixada em 3.25.0: não subir sem testar conexão e backup com o banco recém-reiniciado (as seguintes recusam a senha do MySQL 8 sem TLS) |
 | 17/12/2026 | Claude | Extensão 0.5.0: peças do meio do processo (`crm_dossie_da_proxima_peca`, `crm_defesas_do_reu`, `crm_registrar_defesa`) e biblioteca de defesas do réu (`defesas_reu`) |
 | 17/12/2026 | Claude | Extensão 0.4.0 e conector: 10 ferramentas novas (leis, Cérebro, modelos, intimações, prazo, agenda, lição, tempo) e cabeçalho `X-Claude-Ferramenta` para medir o desempenho |

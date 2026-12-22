@@ -4,6 +4,7 @@
  * do Claude); aqui ficam só as poucas que faltavam.
  */
 import { db } from '../config/database';
+import { chaveIa } from './usoIa';
 import { criarAssistenteVoz, promptClassificacao, lerClassificacao, type ReposVoz, type Usuario } from './assistenteVoz';
 
 const isoDia = (d: any) => (d ? (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10)) : null);
@@ -139,7 +140,7 @@ async function classificarComIa(pergunta: string, hoje: string) {
  * (openaiModelos.ts), caindo no modelo reserva se o principal for recusado.
  */
 async function chatOpenAI(body: { messages: any[]; tools: any[] }) {
-  const chave = process.env.OPENAI_API_KEY;
+  const chave = chaveIa('OPENAI_API_KEY');
   if (!chave) throw new Error('sem_openai');
   const { tentativasPara } = await import('./openaiModelos');
   const { registrarUsoIa } = await import('./usoIa');

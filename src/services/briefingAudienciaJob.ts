@@ -10,7 +10,7 @@
  */
 import { db } from '../config/database';
 import { agruparAudiencias } from './audienciaUnica';
-import { registrarUsoIa } from './usoIa';
+import { registrarUsoIa, chaveIa } from './usoIa';
 import { ehAudienciaTrabalhista, selecionarDocumentos, montarInstrucao, dividirMensagem, janelaDeAmanha } from './briefingAudienciaRegras';
 import { TEMPO_IA_MS, sinalIa, lerJsonIa } from './iaHttp';
 
@@ -18,7 +18,7 @@ const LIMITE_DOCS_BYTES = 14 * 1024 * 1024; // cabe num envio ao Gemini (base64 
 const fmtQuando = (d: Date) => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
 
 async function chamarGemini(instrucao: string, arquivos: { mime: string; data: Buffer }[]): Promise<string> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = chaveIa('GEMINI_API_KEY');
   if (!key) throw new Error('GEMINI_API_KEY não configurada');
   const model = process.env.GEMINI_MODEL_BRIEFING || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const parts: any[] = [{ text: instrucao }, ...arquivos.map((a) => ({ inline_data: { mime_type: a.mime, data: a.data.toString('base64') } }))];
@@ -40,7 +40,7 @@ async function chamarGemini(instrucao: string, arquivos: { mime: string; data: B
  * leituras/dia) e esgotou; o briefing da véspera não pode depender disso.
  */
 async function chamarOpenAI(instrucao: string, arquivos: { mime: string; data: Buffer }[]): Promise<string> {
-  const key = process.env.OPENAI_API_KEY;
+  const key = chaveIa('OPENAI_API_KEY');
   if (!key) throw new Error('OPENAI_API_KEY não configurada');
   const content: any[] = [{ type: 'text', text: instrucao }];
   arquivos.forEach((a, i) => {
