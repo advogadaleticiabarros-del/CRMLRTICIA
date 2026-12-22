@@ -270,6 +270,38 @@ function openModal(title, bodyEl, opts) {
 }
 function closeModal() { $('#modal').classList.add('hidden'); }
 
+// Substitui o prompt() do navegador, que o programa para Windows (Electron) não
+// tem: "prompt() is not supported" (22/12/2026). Abre uma janela própria por
+// cima de tudo (não usa o #modal, que pode já estar aberto por baixo) e devolve
+// o texto digitado, ou null se a pessoa cancelar, apertar Esc ou clicar fora.
+function pedirTexto(titulo, rotulo, valorInicial = '') {
+  return new Promise((resolve) => {
+    const fundo = document.createElement('div');
+    fundo.className = 'modal';
+    fundo.style.zIndex = '150';
+    fundo.innerHTML = `<form class="modal-card" role="dialog" aria-modal="true" style="max-width:460px">
+        <div class="modal-header"><h3></h3></div>
+        <div style="padding:18px 26px 22px">
+          <label style="display:block;white-space:pre-line;font-size:14px;margin-bottom:8px"></label>
+          <input name="t" autocomplete="off" style="width:100%">
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+            <button type="button" class="btn-ghost" data-cancelar>Cancelar</button>
+            <button type="submit" class="btn-primary" style="width:auto;min-width:96px">OK</button></div></div></form>`;
+    const form = fundo.querySelector('form');
+    fundo.querySelector('h3').textContent = titulo;
+    fundo.querySelector('label').textContent = rotulo;
+    form.elements.t.value = valorInicial;
+    const terminar = (v) => { document.removeEventListener('keydown', esc, true); fundo.remove(); resolve(v); };
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); terminar(null); } };
+    form.onsubmit = (e) => { e.preventDefault(); terminar(form.elements.t.value); };
+    form.querySelector('[data-cancelar]').onclick = () => terminar(null);
+    fundo.onclick = (e) => { if (e.target === fundo) terminar(null); };
+    document.addEventListener('keydown', esc, true);
+    document.body.appendChild(fundo);
+    setTimeout(() => form.elements.t.focus(), 30);
+  });
+}
+
 // ── Gesto de arrastar pra fechar (padrão iOS, só no celular) ─────────────────
 // Arrastar pela alça ou pelo cabeçalho do modal pra baixo fecha a "sheet" —
 // mesmo gesto de qualquer modal nativo do iOS. Só ativa em toque (pointer:

@@ -73,7 +73,7 @@ async function dashOkr(c, trimestre) {
   c.querySelectorAll('[data-okr-meta]').forEach((b) => {
     b.onclick = async () => {
       const k = dados.objetivos.flatMap((o) => o.krs).find((x) => x.chave === b.dataset.okrMeta);
-      const resp = prompt(`Nova meta para "${k.titulo}" no ${num}º trimestre de ${ano}.\nDeixe em branco para voltar à meta padrão.`, String(k.meta).replace('.', ','));
+      const resp = await pedirTexto('Nova meta', `Nova meta para "${k.titulo}" no ${num}º trimestre de ${ano}.\nDeixe em branco para voltar à meta padrão.`, String(k.meta).replace('.', ','));
       if (resp === null) return;
       const meta = resp.trim() === '' ? null : Number(resp.replace(/\./g, '').replace(',', '.'));
       if (meta !== null && !(meta >= 0)) { toast('Meta inválida', 'error'); return; }

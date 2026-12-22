@@ -1313,6 +1313,13 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção (Jessica, no console do Google):** projeto do CRM → tela de consentimento OAuth → Publicar aplicativo. **Só depois** reconectar cada conta.
 - **Como reconhecer:** agrupe `job_runs` por dia; se a queda vier 7 dias depois da volta, é isto.
 
+## Incidente: "prompt() is not supported" no programa para Windows (22/12/2026)
+
+- **Sintoma:** no programa para Windows (Electron), Escritório virtual → Mensagens para aprovar → **Descartar** não fazia nada e o CRM registrava `Error: prompt() is not supported` (tela `#escritorio`). Na aba Metas (OKR), "mudar meta" quebrava do mesmo jeito.
+- **Causa:** o Electron não implementa `window.prompt()` (o `confirm()` e o `alert()` funcionam). Dois botões usavam `prompt()`: o motivo do descarte (`public/escritorio.js`) e a meta do trimestre (`public/okr.js`).
+- **Correção:** ajudante `pedirTexto(titulo, rotulo, valorInicial)` em `public/app.js`, uma janela própria por cima do modal aberto, que devolve o texto ou `null` (Cancelar, Esc ou clique fora). Cancelar o motivo agora **não** descarta; antes, cancelar descartava sem motivo. O teste `tests/semPromptNoFrontend.test.mjs` barra `prompt(` em `public/*.js`.
+- **Como reconhecer e resolver:** erro com "prompt() is not supported" ou botão que não abre a pergunta só no programa: troque o `prompt()` por `await pedirTexto(...)`.
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1424,6 +1431,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 | 19/11/2026 | Claude | +1 incidente: Voltar do controle saía do painel da TV; histórico preso com popstate |
 | 19/11/2026 | Claude | Recaída do Voltar da TV (menu abria e fechava): trava de 1,2 s; Atualizar recarrega a página; TV se atualiza sozinha com versão nova |
 | 19/11/2026 | Claude | Menu da TV: Voltar não fecha menu recém-aberto; diagnóstico de teclas no log; versão no rodapé |
+| 22/12/2026 | Claude | +1 incidente: "prompt() is not supported" no programa para Windows (descartar mensagem e meta do OKR); ajudante `pedirTexto` |
 
 ---
 ◀ [Onde tudo roda](13-infraestrutura.md) · [Visão geral](00-visao-geral.md) · Próximo: [Onboarding](15-onboarding.md) ▶
