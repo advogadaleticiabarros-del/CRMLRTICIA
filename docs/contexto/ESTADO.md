@@ -8,10 +8,11 @@
 
 - **22/12/2026: erro "prompt() is not supported" no programa para Windows** (Jessica: "o crm está apontando alguns erros"). O Electron não tem `prompt()`: Descartar em Mensagens para aprovar e mudar meta do OKR quebravam. Agora usam `pedirTexto` (janela própria); cancelar o motivo não descarta mais. Teste-trava `semPromptNoFrontend`. Ver o runbook e `docs/contexto/relatorios/2026-12-22-prompt-no-programa-windows.md`.
 - **22/12/2026: assistente ligada, cofre de respostas, dados do WhatsApp e MCP do escritório** (Jessica: "responder as dúvidas jurídicas básicas", "guardar num cofre com um índice", "quantos clientes vieram, de qual canal"; "MCP: [...] RESOLVA ISSO").
+  - **Ligada em produção em 22/12**, a qualquer hora, até 6 respostas por contato, com endereço, horário e áreas do site oficial.
   - Lívia responde contatos novos com resposta de fonte oficial, guardada e reaproveitada. Skill `assistente-e-dados-whatsapp`.
   - MCP com 8 ferramentas novas: ficha, conversa, preparar mensagem, prazos, tratar prazos, financeiro, dados e cofre. Extensão 0.7.0; o conector por login recebe sozinho.
   - **Atenção, outra sessão:** a pasta principal tem a extensão 0.6.0 (`crm_registrar_peticao`) sem commit. Ao juntar, use uma versão acima da 0.7.0 e mantenha a linha `...FERRAMENTAS_ESCRITORIO`.
-  - Primeira leitura (180 dias): 51 pessoas novas; 35 conversas de clientes antigos sem telefone na ficha; 67 de 86 contatos sem canal conhecido; nenhuma das 269 sugestões da Lívia foi usada pela equipe.
+  - Primeira leitura (180 dias): 50 pessoas novas, 9 viraram clientes; 36 conversas de clientes antigos sem telefone na ficha; 32 das 50 sem canal conhecido; nenhuma das 269 sugestões da Lívia foi usada pela equipe.
   - **Defeito antigo achado, não corrigido:** `src/services/briefingAudienciaRegras.ts:30` tem caractere de controle no lugar de ``; RG, CPF e CNH não são reconhecidos como documento pessoal no briefing.
   - **Pendente (Dra.):** conferir as respostas novas em WhatsApp → Assistente → Cofre de respostas.
   - Relatório: `docs/contexto/relatorios/2026-12-22-assistente-cofre-dados-mcp.md`.
