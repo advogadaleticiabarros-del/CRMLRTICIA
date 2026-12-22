@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../../config/database';
 import { slaDiasEfetivosSql, pecasAtrasadasSql, SLA_PRODUCAO_DIAS } from '../../services/productionSla';
+import { diasPorEtapaDoBanco } from '../../services/graficosGestao';
 
 const router = Router();
 
@@ -102,6 +103,7 @@ router.get('/', async (_req: Request, res: Response) => {
       por_etapa: Object.keys(ETAPAS).map((k) => ({ etapa: ETAPAS[k], chave: k, total: mapa[k] || 0 })),
       produtividade,
       parados,
+      dias_por_etapa: await diasPorEtapaDoBanco().catch(() => []),
     });
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Erro ao carregar o dashboard de produção' });

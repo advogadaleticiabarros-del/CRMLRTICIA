@@ -268,6 +268,7 @@ Código: `src/services/fiscal/regrasFiscais.ts` (regras, testes em `tests/regras
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Dashboards → Financeiro: entrou/saiu/sobrou, origem, destino, a receber por mês e recebido por área, só do escritório (`graficosGestao.ts`); Fluxo de Caixa ganhou gráfico |
 | 21/12/2026 | Claude | **Reserva:** gráfico de evolução do saldo do RDB com meta e supermeta; saídas do extrato de 2026 lançadas e estorno de Pix corrigido na importação |
 | 21/12/2026 | Claude | **Fatura do cartão:** categorias novas saúde, casa e móveis, lazer e **IA para trabalho (escritório)** (Jusbrasil, Claude Code); faturas de fev/2026 a jan/2027 importadas |
 | 21/12/2026 | Claude | **Fechamento financeiro do mês:** dia 1º cria a tarefa e avisa no WhatsApp do escritório para lançar o extrato bancário e as faturas do cartão; dias 5 e 10 insistem se a tarefa seguir aberta |

@@ -1,10 +1,10 @@
-# Visual sem cara de IA (prévia para aprovação) — 21/12/2026
+# Visual sem cara de IA e gráficos novos — 21 e 22/12/2026
 
 ## Pedido
 Jessica: "Analise todas as telas do CRM, preciso tirar toda a aparência de desenvolvimento de IA, mas sem tirar as cores padrão" e "analise os gráficos e o que podemos implementar a mais".
 
 ## Feito
-Só na branch `visual/sem-cara-de-ia`, **não publicado**: o design system 3.0 foi revertido em 17/11 por mudar o uso, então mudança ampla passa por prévia aprovada.
+A prévia foi mostrada em 21/12 e a Jessica mandou publicar em 22/12 ("faça tudo isso, publique").
 - `public/styles.css`: saíram filetes, faixas laterais, degradês, maiúsculas espaçadas, entradas em cascata e cartões que sobem. Cantos numa escala só. Layout, larguras e cores iguais.
 - `public/app.js`, `whatsapp.js`, `visaoCliente.js`, `portal-parceiro.js`, `okr.js`: emojis viraram ícones (`svgIcon`); `rotulo()` traduz códigos do banco; `money()` com 2 casas e sinal antes do R$; seta do quadro só com coluna escondida.
 - Gráficos corrigidos: funil (dava "500%"), barra em valor zero, mês cortado na reserva, área e fase em barras.
@@ -25,3 +25,11 @@ Só na branch `visual/sem-cara-de-ia`, **não publicado**: o design system 3.0 f
 
 ## Próxima sessão
 Com o "sim", atualizar a branch com a `main`, rodar os testes e publicar. Skills: `impeccable`, `dataviz`, `tdd`, `verification-before-completion`.
+
+## Continuação de 22/12
+- **Motor `public/graficos.js`** em todos os gráficos e barras. Testes: `graficosMotor.test.mjs`.
+- **Seis gráficos novos**, com a regra em `src/services/graficosGestao.ts` e testes em `graficosGestao.test.mjs`. "Resultado por área" virou "Recebido por área jurídica", pela conta da rentabilidade.
+- **Correção do que este relatório dizia:** o extrato do banco não entra nos gráficos de propósito (só confere, decisão de 12/12). O defeito do "Fluxo mensal" era ler uma tabela só.
+- **`mysql2` 3.25.0 exata.** Conexão e backup testados com o banco recém-reiniciado.
+- **Verificado:** 2.082 testes sem falha; gráficos em computador, tablet, celular e tema escuro, sem erro e sem passar da largura.
+- **Achado, não corrigido:** acentos de campos JSON trocados na cópia de segurança (defeito da `mysqldump`, já existia).

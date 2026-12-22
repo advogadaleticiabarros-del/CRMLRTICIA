@@ -464,10 +464,24 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 **Alternativa descartada:** estimar o rendimento pelo CDI. Exige saber o saldo dia a dia; com os pontos informados, a conta fecha com o que o banco mostra.
 
+## 22/12/2026 — Gráficos num motor só, caixa pela regra única e `mysql2` fixada
+
+**Contexto:** a Jessica pediu tirar a aparência de IA, melhorar todos os gráficos e responsividade. No caminho, a checagem de segurança travou as publicações por causa da `mysql2`.
+
+**Decisão:**
+- Todo gráfico sai de `public/graficos.js`, desenhado no tamanho real da caixa, com movimento só na entrada e no destaque.
+- "Entrou, saiu e sobrou" usa `getMonthlyCashflow` com escopo do escritório. O "Fluxo mensal" antigo lia só `financial_records`. O extrato continua **só conferindo**, como decidido em 12/12.
+- `mysql2` fica em **3.25.0 exata**.
+
+**Por quê:** a 3.25.0 já corrige a falha (GHSA-f763-mv98-7rv9). As versões seguintes recusam a senha `caching_sha2_password` do MySQL 8 em conexão sem TLS, que é a da produção: o CRM poderia não subir depois de reiniciar o banco.
+
+**Alternativa descartada:** biblioteca de gráficos pronta. Traria peso e outro visual; o motor próprio usa as cores do CRM e tem menos de 300 linhas.
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Gráficos num motor só e caixa pela regra única; `mysql2` fixada em 3.25.0; visual sem enfeites |
 | 21/12/2026 | Claude | Reserva por pontos informados; cartão e Pix da casa só para conferência no extrato |
 | 21/12/2026 | Claude | Ficha errada inativada (não apagada); sugestão de cliente só pela demanda dativa |
 | 17/12/2026 | Claude | Deploy: leitura repete na reinicialização, ação não; só documentação não reinicia |

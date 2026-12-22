@@ -611,8 +611,8 @@ function sparkline(values, opts = {}) {
   const [lx, ly] = pts[pts.length - 1].split(',');
   const color = opts.color || 'var(--gold)';
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
-    <polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="${lx}" cy="${ly}" r="2.2" fill="${color}"/></svg>`;
+    <path class="spark-linha" pathLength="1" d="${graficoCurva(pts.map((p) => p.split(',').map(Number)))}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <path d="M${lx},${ly}h.01" stroke="${color}" stroke-width="5.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 // Variação vs ~7 dias atrás. goodUp=true → subir é bom (verde); false → subir é ruim (vermelho).
 function deltaBadge(values, goodUp = true) {
@@ -630,36 +630,24 @@ function deltaBadge(values, goodUp = true) {
 // Barras horizontais — comparar categorias (1 série, ordena desc, rótulos sempre)
 function chartHBars(items, opts = {}) {
   const fmt = opts.fmt || ((v) => v);
-  const list = (items || []).map((i) => ({ label: String(i.label ?? '—'), value: Number(i.value) || 0 }))
-    .sort((a, b) => b.value - a.value).slice(0, opts.limit || 12);
+  const todos = (items || []).map((i) => ({ label: String(i.label ?? '—'), value: Number(i.value) || 0 }));
+  const list = (opts.ordem === 'original' ? todos : [...todos].sort((a, b) => b.value - a.value)).slice(0, opts.limit || 12);
   if (!list.length) return '<div class="empty" style="padding:16px">Sem dados no período</div>';
-  const max = Math.max(1, ...list.map((i) => i.value));
+  const max = Math.max(1, ...list.map((i) => i.value)), total = todos.reduce((t, i) => t + i.value, 0);
   const color = opts.color || 'var(--gold)';
-  return `<div class="hbars">${list.map((i) => `
-    <div class="hbar-row" title="${esc(i.label)}: ${fmt(i.value)}">
+  return `<crm-barras class="hbars">${list.map((i) => `
+    <div class="hbar-row" data-dica="${esc(`${i.label}: ${fmt(i.value)}${total > 0 && !opts.semTotal ? ` (${Math.round(i.value / total * 100)}% do total)` : ''}`)}">
       <span class="hbar-lab">${esc(i.label)}</span>
-      <span class="hbar-track"><span class="hbar-fill" style="width:${i.value ? Math.max(2, Math.round(i.value / max * 100)) : 0}%;background:${color}"></span></span>
+      <span class="hbar-track"><span class="hbar-fill gr-cresce" style="width:${i.value ? Math.max(1.5, i.value / max * 100).toFixed(1) : 0}%;background:${color}"></span></span>
       <span class="hbar-val">${fmt(i.value)}</span>
-    </div>`).join('')}</div>`;
+    </div>`).join('')}</crm-barras>`;
 }
 // Colunas agrupadas — 2 séries por período (ex.: receitas x despesas por mês)
 function chartColumns(rows, opts = {}) {
-  const fmt = opts.fmt || ((v) => v);
-  const list = (rows || []).map((r) => ({ label: String(r.label ?? ''), a: Number(r.a) || 0, b: Number(r.b) || 0 }));
-  if (!list.length) return '<div class="empty" style="padding:16px">Sem dados</div>';
-  const max = Math.max(1, ...list.flatMap((r) => [r.a, r.b]));
-  const ca = opts.aColor || 'var(--green)', cb = opts.bColor || 'var(--red)';
-  const legend = `<div class="chart-legend">
-    <span class="lg"><span class="sw" style="background:${ca}"></span>${opts.aLabel || 'A'}</span>
-    <span class="lg"><span class="sw" style="background:${cb}"></span>${opts.bLabel || 'B'}</span></div>`;
-  return `${legend}<div class="cols">${list.map((r) => `
-    <div class="col">
-      <div class="col-bars">
-        <span class="col-bar" style="height:${Math.max(2, Math.round(r.a / max * 100))}%;background:${ca}" title="${opts.aLabel || ''}: ${fmt(r.a)}"></span>
-        <span class="col-bar" style="height:${Math.max(2, Math.round(r.b / max * 100))}%;background:${cb}" title="${opts.bLabel || ''}: ${fmt(r.b)}"></span>
-      </div>
-      <span class="col-lab">${esc(r.label)}</span>
-    </div>`).join('')}</div>`;
+  return graficoMeses((rows || []).map((r) => ({ label: String(r.label ?? ''), v: [Number(r.a) || 0, Number(r.b) || 0] })), {
+    dinheiro: opts.fmt === money,
+    series: [{ nome: opts.aLabel || 'A', cor: opts.aColor || 'var(--green)' }, { nome: opts.bLabel || 'B', cor: opts.bColor || 'var(--red)' }],
+  });
 }
 
 // ── Sistema de ícones SVG (linha fina, herdam a cor — substituem os emojis) ──
@@ -4134,7 +4122,7 @@ async function ctrlEquipe(c) {
         <tbody>${users.map((x, i) => `<tr>
           <td>${i + 1}º</td>
           <td><strong>${esc(x.usuario)}</strong>
-            <div style="height:5px;background:var(--surface-2,#eee);border-radius:3px;margin-top:4px;max-width:160px"><div style="height:100%;width:${Math.round((x.pontos / maxPts) * 100)}%;background:var(--gold);border-radius:3px"></div></div></td>
+            <div style="height:5px;background:var(--surface-2,#eee);border-radius:3px;margin-top:4px;max-width:160px"><div class="gr-cresce" style="height:100%;width:${Math.round((x.pontos / maxPts) * 100)}%;background:var(--gold);border-radius:3px"></div></div></td>
           <td><strong style="color:var(--navy-deep);font-size:15px">${x.pontos}</strong></td>
           <td>${x.protocolos ? `<strong style="color:var(--green)">${x.protocolos}</strong>` : 0}</td>
           <td>${x.prazos_cumpridos}</td><td>${x.movimentos_esteira}</td><td>${x.notas_producao}</td><td>${x.eventos_jornada}</td></tr>`).join('')}</tbody></table></div></div>`
@@ -4872,9 +4860,7 @@ async function andamentosTermometro(box) {
           <div style="font-size:34px;font-weight:700;color:${cor}">${t.temperatura}%</div>
           <div class="sub" style="font-size:12px">dos ${t.total_ativos} processos ativos andaram nos últimos 60 dias</div></div>
         <div style="flex:1;min-width:240px">
-          <div role="img" aria-label="Distribuição por dias parados" style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--border-soft)">
-            ${['em_dia', 'atencao', 'alerta', 'parado', 'sem_movimento'].map((f) => t.por_faixa[f] ? `<div title="${FAIXAS[f][0]}: ${t.por_faixa[f]}" style="width:${(t.por_faixa[f] / Math.max(t.total_ativos, 1)) * 100}%;background:${FAIXAS[f][1]}"></div>` : '').join('')}
-          </div>
+          <crm-barras>${barraPartes(['em_dia', 'atencao', 'alerta', 'parado', 'sem_movimento'].map((f) => ({ n: t.por_faixa[f] || 0, cor: FAIXAS[f][1], rotulo: FAIXAS[f][0] })))}</crm-barras>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px" id="term-faixas">
             ${['parado', 'sem_movimento', 'alerta', 'atencao', 'em_dia'].map((f) => `<button type="button" class="btn-sm" data-faixa="${f}">${FAIXAS[f][0]} · <strong>${t.por_faixa[f]}</strong></button>`).join('')}
           </div>
@@ -4961,7 +4947,6 @@ function graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE) {
   const DIM = { area: 'Área', tribunal: 'Tribunal', fase: 'Fase', instancia: 'Instância' };
   const pd = t.por_decisao || {};
   const de = t.desempenho || null;
-  const pct = (n, tot) => (tot ? `${((n / tot) * 100).toFixed(n / tot < 0.1 ? 1 : 0).replace('.', ',')}%` : '0%');
   const nomeGrupo = (g) => (g.dimensao === 'area' ? AREA_PT[g.chave] || 'Não classificada'
     : g.dimensao === 'fase' ? FASE[g.chave] || 'Sem fase'
       : g.dimensao === 'instancia' ? INSTANCIA_PT[g.chave] || 'Não informada' : g.nome);
@@ -4969,18 +4954,11 @@ function graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE) {
   const txtTaxa = (v) => (v == null ? '—' : `${v}%`);
 
   // partes: [{ n, cor, rotulo, attrs }]; extra = 4ª coluna (taxa de êxito)
-  const linha = (titulo, partes, total, extra = '') => {
-    const tot = partes.reduce((s, p) => s + p.n, 0);
-    return `<div class="tg-linha">
+  const linha = (titulo, partes, total, extra = '') => `<div class="tg-linha">
       <span class="tg-rot" title="${esc(titulo)}">${esc(titulo)}</span>
-      <span class="tg-barra" role="group" aria-label="${esc(titulo)}">
-        ${tot ? partes.filter((p) => p.n).map((p) => `<button type="button" class="tg-parte${p.attrs ? '' : ' tg-so-dica'}" ${p.attrs || ''}
-          style="flex:${p.n};background:${p.cor}" data-tip="${esc(`${titulo} · ${p.rotulo}: ${p.n} de ${tot} (${pct(p.n, tot)})`)}"
-          aria-label="${esc(`${titulo}, ${p.rotulo}: ${p.n} de ${tot}, ${pct(p.n, tot)}`)}"></button>`).join('') : ''}
-      </span>
-      <span class="tg-num">${total ?? tot}</span><span class="tg-tx">${extra}</span>
+      ${barraPartes(partes, { titulo })}
+      <span class="tg-num">${total ?? partes.reduce((s, p) => s + p.n, 0)}</span><span class="tg-tx">${extra}</span>
     </div>`;
-  };
   const partesDec = (g, attrs) => DEC.map(([k, r]) => ({ n: g[k] || 0, cor: TEMP_PROC[k][2], rotulo: r, attrs: attrs ? attrs(k) : '' }));
   const celTaxa = (g) => `<strong style="color:${corTaxa(g.taxa_exito)}" title="Taxa de êxito: a favor ÷ (a favor + contra)">${txtTaxa(g.taxa_exito)}</strong>`;
 
@@ -5025,13 +5003,8 @@ function graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE) {
     <style>
       .tg-card{padding:14px 20px;margin-bottom:14px}
       .tg-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-      .tg-linha{display:grid;grid-template-columns:minmax(80px,150px) 1fr 36px 44px;align-items:center;gap:10px;padding:3px 0}
+      .tg-linha{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr) 36px 44px;align-items:center;gap:10px;padding:4px 0}
       .tg-rot{font-size:13px;color:var(--text-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .tg-barra{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:var(--border-soft)}
-      .tg-parte{border:0;padding:0;margin:0;min-width:3px;cursor:pointer;transition:filter .15s}
-      .tg-parte.tg-so-dica{cursor:default}
-      .tg-parte:hover,.tg-parte:focus-visible{filter:brightness(1.18);outline:none}
-      .tg-parte:focus-visible{box-shadow:inset 0 0 0 2px #fff}
       .tg-num{font-size:12px;color:var(--text-muted);text-align:right;font-variant-numeric:tabular-nums}
       .tg-tx{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
       .tg-sep{border-top:1px solid var(--border-soft);margin:10px 0 6px;padding-top:8px;font-size:12px;color:var(--text-muted)}
@@ -5050,48 +5023,34 @@ function graficoGeralTermometro(t, FAIXAS, AREA_PT, FASE) {
       .tg-rank-n{font-size:11px;color:var(--text-muted);text-align:right;white-space:nowrap}
       .tg-leg{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:6px}
       .tg-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
-      #tg-tip{position:fixed;z-index:9999;pointer-events:none;background:#1b2433;color:#fff;font-size:12px;padding:5px 9px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;opacity:0;transition:opacity .1s}
-      @media (max-width:560px){.tg-linha{grid-template-columns:90px 1fr 30px 38px;gap:6px}}
+      @media (max-width:560px){.tg-linha{grid-template-columns:minmax(0,1fr) auto 40px;gap:3px 8px;padding:6px 0}.tg-linha .gr-partes{grid-column:1/-1;grid-row:2}}
     </style>
-    <div class="card tg-card">
+    <crm-barras class="card tg-card">
       <div class="tg-cab"><h4 style="margin:0">Visão geral</h4>
         <span class="sub" style="font-size:12px">${t.total_ativos} processos ativos · passe o mouse para ver a porcentagem</span></div>
       ${decisoes}${movim}
       <div class="tg-leg">${legDec}</div>
       <div class="tg-leg">${legFaixa}</div>
       ${desempenho}
-    </div>`;
+    </crm-barras>`;
 }
 
-// Liga a dica do mouse, a troca de agrupamento e o clique de filtro no gráfico geral.
+// Liga a troca de agrupamento e o clique de filtro no gráfico geral (a dica vem de graficos.js).
 function ligarGraficoGeralTermometro(box, aoClicar) {
   const card = box.querySelector('.tg-card');
   if (!card) return;
-  let tip = document.getElementById('tg-tip');
-  if (!tip) { tip = document.createElement('div'); tip.id = 'tg-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
-  const mostrar = (el, x, y) => {
-    tip.textContent = el.dataset.tip;
-    const w = tip.offsetWidth;
-    tip.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2))}px`;
-    tip.style.top = `${Math.max(8, y - 36)}px`;
-    tip.style.opacity = '1';
-  };
-  const esconder = () => { tip.style.opacity = '0'; };
-  const parte = (e) => e.target.closest && e.target.closest('.tg-parte');
-  card.addEventListener('pointermove', (e) => { const el = parte(e); if (el) mostrar(el, e.clientX, e.clientY); else esconder(); });
-  card.addEventListener('pointerleave', esconder);
-  card.addEventListener('focusin', (e) => { const el = parte(e); if (el) { const r = el.getBoundingClientRect(); mostrar(el, r.left + r.width / 2, r.top); } });
-  card.addEventListener('focusout', esconder);
   card.addEventListener('click', (e) => {
     const dim = e.target.closest('[data-tg-dim]');
     if (dim) {
       card.querySelectorAll('[data-tg-dim]').forEach((b) => b.setAttribute('aria-selected', b === dim ? 'true' : 'false'));
       card.querySelectorAll('[data-tg-painel]').forEach((p) => { p.hidden = p.dataset.tgPainel !== dim.dataset.tgDim; });
+      card.classList.add('aguarda');
+      requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove('aguarda')));
       try { localStorage.setItem('termometro.dim', dim.dataset.tgDim); } catch { /* sem armazenamento */ }
       return;
     }
-    const el = parte(e);
-    if (el && (el.dataset.gFaixa || el.dataset.gDecisao)) { esconder(); aoClicar(el.dataset); }
+    const el = e.target.closest('.gr-parte');
+    if (el && (el.dataset.gFaixa || el.dataset.gDecisao)) aoClicar(el.dataset);
   });
 }
 
@@ -5104,9 +5063,7 @@ async function andamentosPartesContrarias(box) {
   const corTaxa = (v) => (v == null ? 'var(--text-muted)' : v >= 60 ? '#1f6b3a' : v >= 40 ? '#9a5b00' : 'var(--red)');
   const badgeT = (k, n) => `<span class="badge" style="background:${TEMP_PROC[k][1]};color:${TEMP_PROC[k][2]};text-transform:none">${n}</span>`;
   const barra = (d) => {
-    const tot = d.quente + d.morno + d.frio || 1;
-    return `<div role="img" aria-label="${d.quente} a favor, ${d.morno} sem decisão, ${d.frio} contra" style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--border-soft);min-width:90px">
-      ${['quente', 'morno', 'frio'].map((k) => d[k] ? `<div style="width:${(d[k] / tot) * 100}%;background:${TEMP_PROC[k][2]}"></div>` : '').join('')}</div>`;
+    return `<crm-barras style="min-width:90px">${barraPartes([['quente', 'A favor'], ['morno', 'Sem decisão'], ['frio', 'Contra']].map(([k, r]) => ({ n: d[k], cor: TEMP_PROC[k][2], rotulo: r })), { mini: true })}</crm-barras>`;
   };
   const top = (lista, chave, n = 5) => [...lista].filter((p) => chave(p) > 0).sort((a, b) => chave(b) - chave(a) || b.processos - a.processos).slice(0, n);
   const decididas = r.partes.filter((p) => p.decisoes.quente + p.decisoes.frio >= 2);
@@ -6336,7 +6293,7 @@ async function dashComercial(c) {
     // porque o funil é uma foto de onde cada lead está agora.
     const taxaHTML = `<small class="funnel-taxa">${totalFunil ? Math.round((e.volume / totalFunil) * 100) : 0}% do total</small>`;
     return `<div class="funnel-row"><span class="funnel-label">${LEAD_STATUS_PT[e.status]}</span>
-      <div class="funnel-bar"><div class="funnel-fill" style="width:${Math.round((e.volume / maxFunnel) * 100)}%"></div></div>
+      <div class="funnel-bar"><div class="funnel-fill gr-cresce" style="width:${Math.round((e.volume / maxFunnel) * 100)}%"></div></div>
       <strong class="funnel-num">${e.volume}</strong>${taxaHTML}</div>`;
   }).join('');
   const desfechosHTML = `<div class="funnel-desfechos" style="margin-top:10px;font-size:12px;color:var(--text-muted)">
@@ -6352,7 +6309,7 @@ async function dashComercial(c) {
       ${kpi('Pipeline estimado', money(d.pipeline_estimado), 'money')}${kpi('Reuniões marcadas', d.reunioes_marcadas)}
     </div>
     <div class="card" style="margin-bottom:20px;padding:18px"><strong style="color:var(--navy)">Funil comercial</strong>
-      <div class="funnel" style="margin-top:12px">${funnelHTML}</div>${desfechosHTML}</div>
+      <crm-barras class="funnel" style="margin-top:12px">${funnelHTML}</crm-barras>${desfechosHTML}</div>
     <div class="dash-2col">
       ${chartCard('Leads por origem', chartHBars((d.por_origem || []).map((r) => ({ label: rotulo(r.origem), value: r.total }))))}
       ${chartCard('Leads por área jurídica', chartHBars((d.por_area || []).map((r) => ({ label: rotulo(r.area), value: r.total }))))}
@@ -6419,16 +6376,10 @@ async function dashMonitoramento(c) {
   const d = await api('/api/dashboards/monitoramento');
   const k = d.kpi || {};
   const meses = d.movimentacoes_por_mes || [];
-  const maxM = Math.max(1, ...meses.map((m) => Number(m.total)));
   const mesLabel = (ym) => { const [y, m] = ym.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(m) - 1] + '/' + y.slice(2); };
   const chart = meses.length ? `<div class="card" style="padding:14px 18px;margin-bottom:16px">
       <strong style="color:var(--navy)">Movimentações por mês</strong>
-      <div style="display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:14px">${meses.map((m) => `
-        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end;height:100%">
-          <strong style="font-size:12px">${m.total}</strong>
-          <div title="${m.total}" style="width:100%;max-width:46px;height:${Math.max(4, Math.round((m.total / maxM) * 86))}px;background:linear-gradient(180deg,var(--gold),#B8943F);border-radius:6px 6px 0 0"></div>
-          <small style="color:var(--text-muted)">${mesLabel(m.mes)}</small>
-        </div>`).join('')}</div></div>` : '';
+      <div style="margin-top:12px">${graficoMeses(meses.map((m) => ({ label: mesLabel(m.mes), v: [Number(m.total)] })), { titulo: 'Movimentações por mês', series: [{ nome: 'Movimentações', cor: 'var(--gold)' }] })}</div></div>` : '';
   c.innerHTML = `
     <div class="kpi-grid">
       ${kpi('Processos monitorados', k.total)}${kpi('Com movimentação (30d)', k.com_mov_30d)}
@@ -6533,11 +6484,35 @@ async function dashFinanceiro(c) {
       ${statF('Inadimplência', s.inadimplencia, 'inadimplencia', 'var(--red)', false)}
     </div>
     ${inteligencia}
-    ${chartCard('Fluxo mensal — receitas × despesas', chartColumns(
-      (d.previsao_mensal || []).slice(0, 8).map((m) => ({ label: monthShort(m.mes), a: m.receitas, b: m.despesas })),
-      { aLabel: 'Receitas', bLabel: 'Despesas', aColor: 'var(--green)', bColor: 'var(--red)', fmt: money }))}
-    ${chartCard('Resultado por área jurídica', chartHBars(
-      (d.resultado_por_area || []).map((a) => ({ label: a.legal_area, value: a.receitas })), { fmt: money }))}`;
+    <div id="fin-graf"><div class="spinner"></div></div>`;
+  graficosFinanceiro($('#fin-graf'));
+}
+
+// Gráficos do caixa (22/12/2026). Mesma regra do Fluxo de Caixa, só do escritório: o
+// "Fluxo mensal" antigo lia uma tabela só e o "Resultado por área" também.
+async function graficosFinanceiro(box) {
+  const g = await api('/api/dashboards/financeiro/graficos').catch(() => null);
+  if (!box?.isConnected) return;
+  if (!g) { box.innerHTML = '<div class="empty">Não foi possível carregar os gráficos agora. Atualize a página em alguns segundos.</div>'; return; }
+  const mes = (m) => monthShort(m.mes);
+  const temOrigem = g.origem.some((o) => o.clientes || o.parceria || o.dativo || o.correspondente);
+  box.innerHTML = `
+    ${chartCard('Entrou, saiu e sobrou por mês', graficoMeses(g.fluxo.map((m) => ({ label: mes(m), v: [m.entrou, m.saiu, m.sobrou] })), {
+      dinheiro: true, titulo: 'Entrou, saiu e sobrou por mês',
+      series: [{ nome: 'Entrou', cor: 'var(--green)' }, { nome: 'Saiu', cor: 'var(--red)' }, { nome: 'Sobrou', cor: 'var(--navy)', tipo: 'linha' }],
+    }))}
+    <div class="dash-2col">
+      ${chartCard('De onde vem o dinheiro', temOrigem ? graficoMeses(g.origem.map((o) => ({ label: mes(o), v: [o.clientes, o.parceria, o.dativo, o.correspondente] })), {
+        dinheiro: true, titulo: 'Recebido por frente de trabalho', empilhado: true,
+        series: [{ nome: 'Clientes', cor: 'var(--navy)' }, { nome: 'Parceria e acordos', cor: 'var(--gold)' }, { nome: 'Dativo', cor: 'var(--green)' }, { nome: 'Correspondente', cor: 'var(--text-muted)' }],
+      }) : '<div class="empty">Nada recebido nos últimos seis meses.</div>')}
+      ${chartCard('Para onde vai o dinheiro (6 meses)', chartHBars(g.destino.map((d) => ({ label: d.label, value: d.total })), { fmt: money, color: 'var(--red)' }))}
+      ${chartCard('A receber por mês de vencimento', graficoMeses(g.a_receber.map((m) => ({ label: mes(m), v: [m.valor] })), {
+        dinheiro: true, titulo: 'A receber por mês de vencimento', series: [{ nome: 'A receber', cor: 'var(--green)' }],
+      }))}
+      ${chartCard('Recebido por área jurídica', chartHBars((g.areas || []).map((a) => ({ label: rotulo(a.area), value: a.receita })), { fmt: money }))}
+    </div>
+    <p class="sub" style="font-size:12px">Só o escritório, sem gastos pessoais. O que já venceu e não foi pago fica em Inadimplência.</p>`;
 }
 
 async function dashProducao(c) {
@@ -6557,6 +6532,7 @@ async function dashProducao(c) {
       ${kpi('Concluídos', k.concluidos)}
     </div>
     ${chartCard('Casos por etapa da esteira', chartHBars(etapas.map((e) => ({ label: e.etapa, value: e.total }))))}
+    ${(d.dias_por_etapa || []).length ? chartCard('Média de dias em cada etapa (6 meses)', chartHBars(d.dias_por_etapa.map((e) => ({ label: `${e.etapa} (${e.casos} ${e.casos === 1 ? 'caso' : 'casos'})`, value: e.dias })), { fmt: (v) => `${v.toLocaleString('pt-BR')} ${v === 1 ? 'dia' : 'dias'}`, color: 'var(--navy)', semTotal: true })) : ''}
     ${chartCard('Produtividade — protocolados por responsável (90 dias)',
       (d.produtividade || []).length
         ? chartHBars(d.produtividade.map((r) => ({ label: r.responsavel, value: Number(r.protocolados) })))
@@ -7737,7 +7713,7 @@ async function finFluxoCaixa(c) {
       </div>
       <div id="ofx-out" style="padding:12px 16px;font-size:13px;color:var(--text-muted)">Exporte o extrato em formato <strong>OFX</strong> no site/app do banco e importe aqui. Nada é alterado — é só conferência.</div>
     </div>
-    <div class="card" style="margin-bottom:20px;overflow-x:auto"><div style="padding:14px 18px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">Projeção mensal (previsto / realizado)</strong></div><div id="cf-table"></div></div>
+    <div class="card" style="margin-bottom:20px;overflow-x:auto"><div style="padding:14px 18px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">Projeção mensal (previsto / realizado)</strong></div><div id="cf-graf" style="padding:14px 18px 4px"></div><div id="cf-table"></div></div>
     <div class="card"><div style="padding:14px 18px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">Por categoria</strong></div><div id="cf-cats"></div></div>`;
 
   // Conciliação OFX — cruza créditos do extrato com o A Receber
@@ -7780,6 +7756,10 @@ async function finFluxoCaixa(c) {
       kpi('Saldo previsto', money(t.saldo_previsto), 'money') +
       kpi('Saldo realizado', money(t.saldo_realizado), 'money');
 
+    $('#cf-graf').innerHTML = graficoMeses(d.meses.map((m) => ({ label: mesLabel(m.mes), v: [m.entrada_previsto, m.saida_previsto, m.acumulado_previsto] })), {
+      dinheiro: true, titulo: 'Entradas, saídas e saldo acumulado previstos',
+      series: [{ nome: 'Entradas', cor: 'var(--green)' }, { nome: 'Saídas', cor: 'var(--red)' }, { nome: 'Saldo acumulado', cor: 'var(--navy)', tipo: 'linha' }],
+    });
     $('#cf-table').innerHTML = `
       <table><thead><tr>
         <th>Mês</th><th>Entradas (prev)</th><th>Saídas (prev)</th><th>Saldo mês (prev)</th>
@@ -7953,7 +7933,7 @@ async function finExtratoConsolidado(c) {
     $('#ext-hbars').innerHTML = chartHBars(saidaCatsSorted.map((c) => ({ label: c.label, value: c.total })), { fmt: money, color: 'var(--red)' });
     document.querySelectorAll('#ext-hbars .hbar-row').forEach((row, i) => {
       row.style.cursor = 'pointer';
-      row.title += ' — clique pra filtrar a lista acima';
+      row.dataset.dica += '. Clique para filtrar a lista acima';
       row.onclick = () => { $('#ext-cat').value = saidaCatsSorted[i].category; load(); };
     });
 
@@ -7988,28 +7968,15 @@ async function finExtratoConsolidado(c) {
 // O saldo vem dos pontos informados (fim de 2025 e o do app hoje); entre eles,
 // a curva soma aplicações e resgates do extrato e espalha o rendimento.
 function graficoReserva(d) {
-  const W = 760, H = 260, P = { l: 64, r: 16, t: 16, b: 30 };
-  const metas = d.metas || [];
-  const vals = d.meses.map((m) => m.saldo).concat(metas.map((m) => m.valor));
-  const max = Math.max(...vals) * 1.08, min = 0;
-  const x = (i) => P.l + (i * (W - P.l - P.r)) / Math.max(1, d.meses.length - 1);
-  const y = (v) => P.t + (H - P.t - P.b) * (1 - (v - min) / (max - min));
-  const mesLbl = (ym) => ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][Number(ym.slice(5)) - 1] + '/' + ym.slice(2, 4);
-  const linha = d.meses.map((m, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(m.saldo).toFixed(1)}`).join(' ');
-  const area = `${linha} L${x(d.meses.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
-  const grade = [0, 0.25, 0.5, 0.75, 1].map((f) => {
-    const v = min + f * (max - min);
-    return `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)" stroke-width="1"/>
-      <text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${Math.round(v / 1000)} mil</text>`;
-  }).join('');
-  const cores = { meta: '#b8860b', supermeta: '#2e7d32' };
-  const nomes = { meta: 'Meta', supermeta: 'Supermeta' };
-  const linhasMeta = metas.map((m) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(m.valor)}" y2="${y(m.valor)}" stroke="${cores[m.tipo]}" stroke-width="1.5" stroke-dasharray="6 4"/>
-      <text x="${W - P.r}" y="${y(m.valor) - 6}" text-anchor="end" font-size="11.5" font-weight="600" fill="${cores[m.tipo]}">${nomes[m.tipo]} ${money(m.valor)} até ${m.data.split('-').reverse().join('/')}</text>`).join('');
-  const pontos = d.meses.map((m, i) => `<circle cx="${x(i)}" cy="${y(m.saldo)}" r="${m.informado ? 4.5 : 3}" fill="${m.informado ? 'var(--navy)' : '#fff'}" stroke="var(--navy)" stroke-width="1.5"><title>${mesLbl(m.mes)}: ${money(m.saldo)}${m.informado ? ' (saldo informado)' : ''}\nAplicado ${money(m.aplicado)} · Resgatado ${money(m.resgatado)} · Rendimento ${money(m.rendimento)}</title></circle>`).join('');
-  const rotulos = d.meses.map((m, i) => (i % 2 === 0 || i === d.meses.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === d.meses.length - 1 ? 'end' : 'middle'}" font-size="11" fill="var(--text-muted)">${mesLbl(m.mes)}</text>` : '').join('');
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Evolução da reserva">
-    ${grade}<path d="${area}" fill="var(--navy)" opacity=".08"/><path d="${linha}" fill="none" stroke="var(--navy)" stroke-width="2.2"/>${linhasMeta}${pontos}${rotulos}</svg>`;
+  const mesLbl = (ym) => MESES_PT[Number(ym.slice(5)) - 1] + '/' + ym.slice(2, 4);
+  const nomes = { meta: 'Meta', supermeta: 'Supermeta' }, cores = { meta: 'var(--gold-deep)', supermeta: 'var(--green)' };
+  return graficoMeses(d.meses.map((m) => ({
+    label: mesLbl(m.mes), v: [m.saldo], cheio: !!m.informado,
+    extra: `${m.informado ? 'Saldo informado. ' : ''}Aplicado ${money(m.aplicado)}, resgatado ${money(m.resgatado)}, rendeu ${money(m.rendimento)}`,
+  })), {
+    dinheiro: true, titulo: 'Evolução da reserva', series: [{ nome: 'Saldo', cor: 'var(--navy)', tipo: 'area' }],
+    metas: (d.metas || []).map((m) => ({ nome: nomes[m.tipo], valor: m.valor, cor: cores[m.tipo], detalhe: `${nomes[m.tipo]}: ${money(m.valor)} até ${m.data.split('-').reverse().join('/')}` })),
+  });
 }
 
 async function renderReserva(box) {
@@ -10957,10 +10924,11 @@ async function dativeDocsSection(dativeCaseId, clientId, onSave) {
 }
 
 async function datProjecao(c) {
-  const [s, ar90, fluxo] = await Promise.all([
+  const [s, ar90, fluxo, tempos] = await Promise.all([
     api('/api/dative/summary'),
     api('/api/dative/a-receber-90d').catch(() => ({ total_casos: 0, total_valor: 0, casos: [] })),
     api('/api/dative/fluxo-pagamento').catch(() => ({ etapas: [] })),
+    api('/api/dative/tempos').catch(() => []),
   ]);
   const colunas = (fluxo.etapas || []).map((e) => `
     <div class="dat-quadro-col${e.status === 'indeferida' ? ' negado' : ''}" data-etapa-col="${e.status}">
@@ -10992,6 +10960,7 @@ async function datProjecao(c) {
       <h3>Caminho do pagamento <small style="color:var(--text-muted);font-weight:400">· da certidão até o saque · arraste o card para mudar a etapa</small></h3>
       <div class="dat-quadro">${colunas || '<small>Nenhuma demanda depois da atuação</small>'}</div>
     </div>
+    ${tempos.length ? chartCard('Quanto demora o dativo, em média', chartHBars(tempos.map((t) => ({ label: `${t.passo} (${t.demandas})`, value: t.dias })), { fmt: (v) => `${v} ${v === 1 ? 'dia' : 'dias'}`, ordem: 'original', semTotal: true })) : ''}
     <div class="dash-section">
       <h3>Disponível para saque (na lista da Sefaz) <small style="color:var(--text-muted);font-weight:400">· ${ar90.total_casos} caso(s) · ${money(ar90.total_valor)}</small></h3>
       <div class="mini-list">${arRows ? arRows : '<div class="mini-row"><small>Nenhum caso na lista da Sefaz</small></div>'}</div>

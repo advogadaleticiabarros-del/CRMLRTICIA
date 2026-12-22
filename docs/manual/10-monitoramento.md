@@ -267,6 +267,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Termômetro: barras com a porcentagem escrita, destaque ao passar o mouse e linha inteira no celular (`barraPartes`) |
 | 21/12/2026 | Claude | Processos do e-mail sem cadastro: cliente sugerido só pela demanda dativa; aviso para conferir o cliente |
 | 18/12/2026 | Claude | Processos do e-mail sem cadastro: cadastro em lote com cliente e dativo, e "ignorado" para o que não é da Dra. (skill `cadastrar-processos-do-email`) |
 | 10/12/2026 | Claude | Audiência: formato de ficha e "comparecer no dia"; forma pelo trecho perto da audiência; link só de sala de vídeo |

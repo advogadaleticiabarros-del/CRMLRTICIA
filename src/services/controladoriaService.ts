@@ -85,6 +85,20 @@ export async function rentabilidadeProcessos() {
   }).sort((a, b) => b.lucro - a.lucro);
 }
 
+/** Receita, custo e lucro por área jurídica (mesma conta da rentabilidade por processo). */
+export async function rentabilidadeAreas() {
+  const casos = await rentabilidadeProcessos();
+  if (!casos.length) return [];
+  const [linhas] = await db.query(`SELECT id, legal_area FROM cases WHERE id IN (${casos.map(() => '?').join(',')})`, casos.map((c) => c.case_id)) as any;
+  const areaDe = new Map<number, string>(linhas.map((l: any) => [Number(l.id), l.legal_area]));
+  const soma: Record<string, { area: string; receita: number; custo: number; lucro: number }> = {};
+  for (const c of casos) {
+    const a = areaDe.get(c.case_id) || 'outro', s = soma[a] ||= { area: a, receita: 0, custo: 0, lucro: 0 };
+    s.receita = round2(s.receita + c.receita); s.custo = round2(s.custo + c.custo); s.lucro = round2(s.lucro + c.lucro);
+  }
+  return Object.values(soma).sort((x, y) => y.receita - x.receita);
+}
+
 // ── Centro de custo ─────────────────────────────────────────────────────────
 export async function centroCusto() {
   const map: Record<string, { centro: string; receita: number; despesa: number }> = {};

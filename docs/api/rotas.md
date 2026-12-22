@@ -4,7 +4,7 @@
 > Acesso: **público** (sem login), **logado** (qualquer usuário), **equipe** (admin, advogada, staff), **admin**.
 > Dentro de cada rota pode haver checagem extra (ex.: dono do registro, papel parceiro).
 
-**586 rotas em 92 grupos.**
+**588 rotas em 92 grupos.**
 
 ## `/api/access-logs` · admin · `src/routes/accessLogs.ts`
 
@@ -395,6 +395,7 @@
 | Método | Caminho |
 |---|---|
 | GET | `/api/dashboards/financeiro/projecao-mes` |
+| GET | `/api/dashboards/financeiro/graficos` |
 | GET | `/api/dashboards/financeiro/previsao-ponderada` |
 | GET | `/api/dashboards/financeiro` |
 
@@ -449,6 +450,7 @@
 | GET | `/api/dative/summary` |
 | GET | `/api/dative/fluxo-pagamento` |
 | GET | `/api/dative/cases` |
+| GET | `/api/dative/tempos` |
 | GET | `/api/dative/a-receber-90d` |
 | GET | `/api/dative/cases/:id` |
 | POST | `/api/dative/cases/:id/extrair-ia` |

@@ -44,8 +44,8 @@ async function dashOkr(c, trimestre) {
           ${ehAdmin ? `<button class="btn-ghost btn-sm" type="button" data-okr-meta="${k.chave}" style="margin-left:auto">Mudar meta</button>` : ''}
         </div>
         <div role="progressbar" aria-label="${esc(k.titulo)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${k.progresso ?? 0}"
-             style="background:var(--surface-2,#f1ede4);border-radius:6px;height:8px;overflow:hidden">
-          <span style="display:block;height:100%;width:${k.progresso ?? 0}%;background:${cor}"></span>
+             class="gr-trilho">
+          <span class="gr-cresce" style="display:block;height:100%;width:${k.progresso ?? 0}%;background:${cor}"></span>
         </div>
         <p class="sub" style="margin-top:6px;font-size:12px;line-height:1.45">${k.detalhe ? `${esc(k.detalhe)}. ` : ''}${esc(k.explicacao)}</p>
       </div>`;
@@ -59,13 +59,13 @@ async function dashOkr(c, trimestre) {
       <span class="spacer"></span>
       <span style="font-size:13px;color:var(--text-muted)"><strong style="color:var(--navy-deep)">${dados.resumo.atingidos} de ${dados.resumo.total}</strong> resultados atingidos${dados.resumo.com_dados < dados.resumo.total ? ` · ${dados.resumo.total - dados.resumo.com_dados} sem dados ainda` : ''}</span>
     </div>
-    <div class="cockpit-panels" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <crm-barras class="cockpit-panels" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
       ${dados.objetivos.map((o) => `
         <div class="card" style="padding:16px 18px">
           <h3 style="margin:0 0 4px;font-size:16px;color:var(--navy-deep)">${esc(o.titulo)}</h3>
           ${o.krs.map(linhaKr).join('')}
         </div>`).join('')}
-    </div>
+    </crm-barras>
     <p class="sub" style="margin-top:10px;font-size:12px">Verde: meta atingida · amarelo: 70% do caminho ou mais · vermelho: abaixo disso. "Contagem de agora" vale para o momento atual, não para o trimestre inteiro.</p>`;
 
   $('#okr-ant').onclick = () => dashOkr(c, okrTrimestreVizinho(t.id, -1));

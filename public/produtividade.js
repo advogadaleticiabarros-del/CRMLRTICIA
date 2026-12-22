@@ -65,14 +65,12 @@ async function dashProdutividade(c, estado = {}) {
     </select>` : '';
 
   const dias = Array.isArray(t.dias) ? t.dias : [];
-  const barrasDias = dias.length ? dias.map((x) => `
-      <div style="display:grid;grid-template-columns:52px 1fr 150px;gap:10px;align-items:center;font-size:13px;margin:4px 0">
-        <span style="color:var(--text-muted)">${prodDiaBr(x.dia)}</span>
-        <span style="background:var(--surface-2,#f1ede4);border-radius:5px;height:10px;overflow:hidden" role="img" aria-label="${prodHoras(x.minutos)} em ${prodDiaBr(x.dia)}">
-          <span style="display:block;height:100%;width:${Math.round((x.minutos / maxDia) * 100)}%;background:var(--gold)"></span>
-        </span>
-        <span><strong>${prodHoras(x.minutos)}</strong>${x.inicio ? ` <small style="color:var(--text-muted)">${x.inicio}–${x.fim}</small>` : ''}</span>
-      </div>`).join('') : '<div class="empty" style="padding:16px">Nenhum tempo registrado no período.</div>';
+  const barrasDias = dias.length ? `<crm-barras class="hbars">${dias.map((x) => `
+      <div class="hbar-row" data-dica="${prodDiaBr(x.dia)}: ${prodHoras(x.minutos)}${x.inicio ? `, das ${x.inicio} às ${x.fim}` : ''}">
+        <span class="hbar-lab">${prodDiaBr(x.dia)}</span>
+        <span class="hbar-track"><span class="hbar-fill gr-cresce" style="width:${Math.round((x.minutos / maxDia) * 100)}%;background:var(--gold)"></span></span>
+        <span class="hbar-val">${prodHoras(x.minutos)}${x.inicio ? ` <small style="color:var(--text-muted);font-weight:400">${x.inicio}–${x.fim}</small>` : ''}</span>
+      </div>`).join('')}</crm-barras>` : '<div class="empty" style="padding:16px">Nenhum tempo registrado no período.</div>';
 
   const porTipo = Object.entries(pr.porTipo || {}).map(([k, v]) => ({ label: rot[k] || k, value: v }));
   const casos = (t.porCaso || []).map((x) => `<div class="mini-row"${x.caseId ? ` style="cursor:pointer" data-caso="${x.caseId}"` : ''}>

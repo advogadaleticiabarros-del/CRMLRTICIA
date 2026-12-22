@@ -123,6 +123,7 @@ Nunca no código-fonte nem no Git — só em variáveis de ambiente na VPS (`.en
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | `mysql2` fixada em 3.25.0: não subir sem testar conexão e backup com o banco recém-reiniciado (as seguintes recusam a senha do MySQL 8 sem TLS) |
 | 17/12/2026 | Claude | Extensão 0.5.0: peças do meio do processo (`crm_dossie_da_proxima_peca`, `crm_defesas_do_reu`, `crm_registrar_defesa`) e biblioteca de defesas do réu (`defesas_reu`) |
 | 17/12/2026 | Claude | Extensão 0.4.0 e conector: 10 ferramentas novas (leis, Cérebro, modelos, intimações, prazo, agenda, lição, tempo) e cabeçalho `X-Claude-Ferramenta` para medir o desempenho |
 | 11/12/2026 | Claude | Extensão 0.3.1 e conector: `crm_regras_acao_bancaria` (regras do escritório para ação bancária) e kit em Downloads\Protocolo - … |

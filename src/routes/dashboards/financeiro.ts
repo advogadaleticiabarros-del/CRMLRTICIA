@@ -28,6 +28,14 @@ router.get('/projecao-mes', async (_req: Request, res: Response) => {
   }
 });
 
+// GET /api/dashboards/financeiro/graficos — entrou × saiu, origem, destino e a receber.
+router.get('/graficos', async (_req: Request, res: Response) => {
+  const { caixaDoBanco } = await import('../../services/graficosGestao');
+  const { rentabilidadeAreas } = await import('../../services/controladoriaService');
+  const [caixa, areas] = await Promise.all([caixaDoBanco(), rentabilidadeAreas()]);
+  res.json({ ...caixa, areas });
+});
+
 // GET /api/dashboards/financeiro/previsao-ponderada — quanto deve entrar de
 // verdade no mês (a receber × taxa histórica de recebimento) + pipeline de
 // propostas ponderado pela chance de fechar. Regras em previsaoPonderada.ts.

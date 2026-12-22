@@ -176,6 +176,12 @@ router.get('/cases', async (req: Request, res: Response) => {
 // O valor que a demanda "tem a receber": primeiro o arbitrado (decisão), senão
 // o estimado (preenchido à mão). O procedimento de recebimento já foi aberto
 // (status a_receber), mas o dinheiro ainda não caiu na conta.
+// Média de dias em cada passo, da nomeação à lista da Sefaz (22/12/2026).
+router.get('/tempos', async (_req: Request, res: Response) => {
+  const { temposDativoDoBanco } = await import('../services/graficosGestao');
+  res.json(await temposDativoDoBanco());
+});
+
 router.get('/a-receber-90d', async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const [rows] = await db.query(

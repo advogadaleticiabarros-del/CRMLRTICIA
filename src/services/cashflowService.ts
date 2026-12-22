@@ -82,6 +82,13 @@ export async function getMonthlyCashflow(fromYM: string, months: number, escopoI
   }
   const cats: Record<string, { categoria: string; label: string; type: string; previsto: number; realizado: number }> = {};
 
+  // Realizado de cada mês por categoria ("entrada:dativo"), para os gráficos de gestão.
+  const realizadoPorMes: Record<string, Record<string, number>> = {};
+  const addRealizado = (mes: string, type: string, cat: string, val: number) => {
+    if (!buckets[mes]) return;
+    const m = realizadoPorMes[mes] ||= {};
+    m[`${type}:${cat}`] = Math.round(((m[`${type}:${cat}`] || 0) + (Number(val) || 0)) * 100) / 100;
+  };
   const addBucket = (mes: string, field: keyof MonthBucket, val: number) => {
     if (buckets[mes]) (buckets[mes] as any)[field] += Number(val) || 0;
   };
@@ -107,7 +114,7 @@ export async function getMonthlyCashflow(fromYM: string, months: number, escopoI
     for (const r of await run(
       `SELECT DATE_FORMAT(${s.paidCol},'%Y-%m') mes, SUM(${s.amount}) total FROM ${s.table}
        WHERE ${s.realizedCond} AND ${s.paidCol} >= ? AND ${s.paidCol} < ?${extra} GROUP BY mes`, [start, end])) {
-      addBucket(r.mes, `${field}_realizado` as keyof MonthBucket, r.total); addCat(s.cat, s.type, 0, r.total);
+      addBucket(r.mes, `${field}_realizado` as keyof MonthBucket, r.total); addCat(s.cat, s.type, 0, r.total); addRealizado(r.mes, s.type, s.cat, r.total);
     }
   }
 
@@ -130,7 +137,7 @@ export async function getMonthlyCashflow(fromYM: string, months: number, escopoI
   const [cfReal] = await db.query(
     `SELECT DATE_FORMAT(COALESCE(paid_at,due_date),'%Y-%m') mes, type, category, SUM(amount) total FROM cashflow_entries
      WHERE status='realizado' AND COALESCE(paid_at,due_date) >= ? AND COALESCE(paid_at,due_date) < ? AND ${CONTA}${escCf} GROUP BY mes, type, category`, [start, end]) as any;
-  for (const r of cfReal) { addBucket(r.mes, `${r.type}_realizado` as keyof MonthBucket, r.total); addCat(r.category, r.type, 0, r.total); }
+  for (const r of cfReal) { addBucket(r.mes, `${r.type}_realizado` as keyof MonthBucket, r.total); addCat(r.category, r.type, 0, r.total); addRealizado(r.mes, r.type, r.category, r.total); }
 
   // Monta a série mensal com saldo e acumulado
   let accPrev = 0, accReal = 0;
@@ -157,6 +164,7 @@ export async function getMonthlyCashflow(fromYM: string, months: number, escopoI
   return {
     from: fromYM, months, escopo,
     meses,
+    realizado_por_mes: realizadoPorMes,
     categorias: Object.values(cats).map((c) => ({ ...c, previsto: round2(c.previsto), realizado: round2(c.realizado) }))
       .sort((a, b) => b.previsto - a.previsto),
     totais: {
