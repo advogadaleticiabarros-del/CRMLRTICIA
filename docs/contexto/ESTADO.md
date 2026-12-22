@@ -217,6 +217,7 @@
   - **Publicado** (11/12): servidor e 0.3.0 no ar em `/programa-windows/`. Versão nova: `npm run instalador` e `npm run publicar` em `desktop/` (ver README).
   - Respondido também: quais avisos sobem no Windows de cada pessoa (no relatório).
   - **Pendente (Jessica):** a 0.3.0 é a última instalação manual. Em cada computador: desinstalar a versão antiga se foi "para todos os usuários" e instalar a 0.3.0 (`desktop/dist/CRM-Juridico-Instalador-0.3.0.exe`). Substitui o pendente de instalar a 0.2.1.
+    - **22/12: computador do escritório (o da ponte) feito.** Saiu a 0.2.1 "para todos os usuários" e entrou a 0.3.0 só para o usuário (`%LOCALAPPDATA%\Programs\crm-juridico-desktop`); abriu normal. Daqui em diante ele se atualiza sozinho. Falta só nos outros computadores, se houver.
   - Relatório: `docs/contexto/relatorios/2026-12-11-programa-atualizacao-automatica.md`.
 - **10/12 (3):** **relatório de intimações refeito e prazos falsos corrigidos.**
   - A regra pegava o primeiro "N dias" do texto, de quem fosse; agora só vale prazo dirigido a nós.
