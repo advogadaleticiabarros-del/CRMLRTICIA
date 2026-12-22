@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lerDuvida, fonteOficial, lerPesquisa, responderDuvida, numerosVieramDoCofre, notasDoCofre, MAX_PESQUISAS_DIA } from '../dist/services/cofreRespostas.js';
-import { parseRespostaAtendente } from '../dist/services/atendente.js';
+import { parseRespostaAtendente, alertasDaResposta } from '../dist/services/atendente.js';
 
 const agora = new Date('2026-12-22T12:00:00Z');
 const item = (x = {}) => ({ id: 1, pergunta: 'Qual o prazo para a empresa pagar a rescisão?', area: 'trabalhista', tema: 'Rescisão', resposta: 'Dez dias.', fontes: [{ titulo: 'CLT', url: 'https://www.planalto.gov.br/clt' }], situacao: 'nova', pesquisadaEm: new Date('2026-12-01T12:00:00Z'), vetor: [1, 0], ...x });
@@ -73,4 +73,9 @@ test('índice e notas para o Obsidian: por área e tema, sem as bloqueadas', () 
   const notas = notasDoCofre([item(), item({ id: 2, area: 'familia', tema: 'Pensão', pergunta: 'Até quando se paga pensão?' }), item({ id: 3, pergunta: 'Bloqueada?', situacao: 'bloqueada' })], new Map([[1, 4]]));
   assert.deepEqual(notas.map((n) => n.caminho), ['Cofre de Respostas/Índice.md', 'Cofre de Respostas/Trabalhista.md', 'Cofre de Respostas/Família.md']);
   assert.match(notas[0].texto, /Rescisão:\*\* Qual o prazo.*4 usos/); assert.ok(!notas.some((n) => /Bloqueada\?/.test(n.texto))); assert.deepEqual(notasDoCofre([], new Map()), []);
+});
+
+test('"não garante" não é promessa; "garantimos" é', () => {
+  assert.deepEqual(alertasDaResposta('O diagnóstico, sozinho, não garante o benefício.'), []);
+  assert.deepEqual(alertasDaResposta('Não se preocupe, garantimos o resultado.'), ['promete resultado']);
 });

@@ -10,6 +10,8 @@
   - Lívia responde contatos novos com resposta de fonte oficial, guardada e reaproveitada. Skill `assistente-e-dados-whatsapp`.
   - MCP com 8 ferramentas novas: ficha, conversa, preparar mensagem, prazos, tratar prazos, financeiro, dados e cofre. Extensão 0.7.0; o conector por login recebe sozinho.
   - **Atenção, outra sessão:** a pasta principal tem a extensão 0.6.0 (`crm_registrar_peticao`) sem commit. Ao juntar, use uma versão acima da 0.7.0 e mantenha a linha `...FERRAMENTAS_ESCRITORIO`.
+  - Primeira leitura (180 dias): 51 pessoas novas; 35 conversas de clientes antigos sem telefone na ficha; 67 de 86 contatos sem canal conhecido; nenhuma das 269 sugestões da Lívia foi usada pela equipe.
+  - **Defeito antigo achado, não corrigido:** `src/services/briefingAudienciaRegras.ts:30` tem caractere de controle no lugar de ``; RG, CPF e CNH não são reconhecidos como documento pessoal no briefing.
   - **Pendente (Dra.):** conferir as respostas novas em WhatsApp → Assistente → Cofre de respostas.
   - Relatório: `docs/contexto/relatorios/2026-12-22-assistente-cofre-dados-mcp.md`.
 

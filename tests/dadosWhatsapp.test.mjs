@@ -22,9 +22,9 @@ test('classificação da IA: fora da lista vira nulo, lixo vira vazio', () => {
 
 const c = (x) => ({ phone: '1', tipo: 'interessado', canal: 'site', area: 'trabalhista', assunto: 'Horas extras', cidade: null, primeira: new Date('2026-12-01T12:00:00Z'), clienteDesde: null, ehCliente: false, respostaMin: 10, ...x });
 test('conta só quem chegou procurando o escritório', () => {
-  const r = resumirContatos([c({}), c({ canal: 'indicacao', ehCliente: true, tipo: 'cliente', clienteDesde: new Date('2026-12-05T12:00:00Z'), respostaMin: 30 }), c({ tipo: 'pessoal' }), c({ tipo: 'parceiro' }), c({ tipo: null }),
+  const r = resumirContatos([c({}), c({ canal: 'indicacao', ehCliente: true, tipo: 'cliente', clienteDesde: new Date('2026-12-05T12:00:00Z'), respostaMin: 30 }), c({ tipo: 'pessoal' }), c({ tipo: 'parceiro' }), c({ tipo: null }), c({ tipo: 'cliente' }),
     c({ ehCliente: true, tipo: 'cliente', clienteDesde: new Date('2026-01-05T12:00:00Z') }), c({ canal: null, primeira: new Date('2026-12-01T01:00:00Z'), respostaMin: null })]);
-  assert.equal(r.novos, 3); assert.equal(r.viraramCliente, 1); assert.equal(r.semClassificar, 1); assert.equal(r.respostaMin, 20);
+  assert.equal(r.novos, 3); assert.equal(r.viraramCliente, 1); assert.equal(r.clientesSemTelefone, 1); assert.equal(r.semClassificar, 1); assert.equal(r.respostaMin, 20);
   assert.deepEqual(r.porMes, [{ mes: '2026-11', novos: 1, clientes: 0 }, { mes: '2026-12', novos: 2, clientes: 1 }]);
   assert.deepEqual(r.canais.find((x) => x.canal === 'indicacao'), { canal: 'indicacao', nome: 'Indicação', novos: 1, clientes: 1 });
 });

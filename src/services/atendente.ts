@@ -114,7 +114,8 @@ export function parseRespostaAtendente(texto: string): RespostaAtendente | null 
 
 /** O que a Dra. precisa olhar antes de liberar: promessa de resultado ou valores na resposta. */
 export function alertasDaResposta(resposta: string): string[] {
-  const t = String(resposta || '').toLowerCase();
+  // "não garante o benefício" é o contrário de promessa.
+  const t = String(resposta || '').toLowerCase().replace(/(^|\s)n[aã]o (\S+ )?garant\w*/g, '');
   const out: string[] = [];
   if (/vai ganhar|garant|com certeza (vai|ganha)|causa ganha|100%|sem risco/.test(t)) out.push('promete resultado');
   if (/r\$|honor[aá]rio|\b\d+\s?%|valor da consulta/.test(t)) out.push('fala de valores');

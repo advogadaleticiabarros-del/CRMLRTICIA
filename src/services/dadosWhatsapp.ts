@@ -89,10 +89,9 @@ const mediana = (v: number[]) => { if (!v.length) return null; const s = [...v].
 
 /** Contatos novos que buscaram o escritório: nem família, nem parceiro, nem quem já era cliente antes. */
 export function resumirContatos(linhas: LinhaContato[]) {
-  const semInteresse = ['pessoal', 'parceiro', 'parte_contraria', 'servico', 'outro'];
   const novos = linhas.filter((l) => {
     if (l.ehCliente) return !l.clienteDesde || l.clienteDesde.getTime() >= l.primeira.getTime() - 86_400_000;
-    return !!l.tipo && !semInteresse.includes(l.tipo);
+    return l.tipo === 'interessado';
   });
   const mes = (d: Date) => new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 7);
   const meses = new Map<string, { novos: number; clientes: number }>();
@@ -101,7 +100,8 @@ export function resumirContatos(linhas: LinhaContato[]) {
     canal: c.label, nome: CANAIS[c.label] || c.label, novos: c.n, clientes: novos.filter((l) => (l.canal || 'nao_informado') === c.label && l.ehCliente).length,
   }));
   return {
-    novos: novos.length, viraramCliente: novos.filter((l) => l.ehCliente).length, semClassificar: linhas.filter((l) => !l.tipo && !l.ehCliente).length,
+    novos: novos.length, viraramCliente: novos.filter((l) => l.ehCliente).length, // A conversa é de cliente, mas o telefone não está na ficha: não é pessoa nova.
+    clientesSemTelefone: linhas.filter((l) => l.tipo === 'cliente' && !l.ehCliente).length, semClassificar: linhas.filter((l) => !l.tipo && !l.ehCliente).length,
     respostaMin: mediana(novos.map((l) => l.respostaMin).filter((n): n is number => n !== null)),
     porMes: [...meses].sort().map(([m, v]) => ({ mes: m, ...v })), canais,
     areas: contar(novos, (l) => l.area), assuntos: contar(novos, (l) => l.assunto), cidades: contar(novos, (l) => l.cidade).slice(0, 10),

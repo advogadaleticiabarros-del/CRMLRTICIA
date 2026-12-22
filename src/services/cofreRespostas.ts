@@ -81,8 +81,9 @@ DÚVIDA (${d.area}): ${d.pergunta}
 Regras:
 - De 3 a 6 frases curtas, em português simples, sem juridiquês e sem formatação.
 - Fale em geral ("quem é demitido sem justa causa..."), nunca sobre um caso.
+- Confira também as súmulas e teses dos tribunais superiores (TST, STJ, STF, TNU): se elas mudam a leitura da lei, valem elas.
 - Diga a lei ou súmula que sustenta a resposta.
-- Diga a principal exceção, se houver.
+- Diga a principal exceção só se for pacífica. Ponto em que os tribunais divergem fica de fora.
 - Se as fontes não respondem com segurança, escreva só: SEM_RESPOSTA`;
 }
 

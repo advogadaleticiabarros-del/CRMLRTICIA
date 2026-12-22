@@ -123,6 +123,7 @@ async function assistenteDados(caixa, dias = 90) {
       ${kpi('Respondidas pela Lívia', a.sozinha, `${a.preparadas} respostas preparadas`)}
       ${kpi('Dúvidas jurídicas', d.cofre.usos, `${d.cofre.reaproveitadas} respondidas pelo cofre, sem pesquisa nova`)}
     </div>
+    ${d.clientesSemTelefone ? `<p class="sub">Outras ${d.clientesSemTelefone} conversas parecem ser de quem já é cliente, mas o telefone não está na ficha. Não contam como pessoas novas: ligue cada conversa ao cliente na tela do WhatsApp.</p>` : ''}
     ${d.semClassificar ? `<p class="sub">${d.semClassificar} ${d.semClassificar === 1 ? 'conversa ainda está' : 'conversas ainda estão'} sem classificação. A rotina classifica de hora em hora.</p>` : ''}
     ${chartCard('Pessoas novas por mês', graficoMeses(d.porMes.map((m) => ({ label: `${NOMES_MES[Number(m.mes.slice(5)) - 1]}/${m.mes.slice(2, 4)}`, v: [m.novos, m.clientes] })), { titulo: 'Pessoas novas por mês', series: [{ nome: 'Novas', cor: 'var(--gold)' }, { nome: 'Viraram clientes', cor: 'var(--green)' }] }))}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px;align-items:start">

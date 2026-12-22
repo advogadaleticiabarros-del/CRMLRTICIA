@@ -282,7 +282,7 @@ export async function aiPesquisar(prompt: string, dominios: string[]): Promise<a
     const r = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-6-luna', reasoning: { effort: 'low' }, store: false, input: prompt, tool_choice: 'required',
+        model: process.env.OPENAI_MODEL || 'gpt-6-luna', reasoning: { effort: 'medium' }, store: false, input: prompt, tool_choice: 'required',
         tools: [{ type: 'web_search', filters: { allowed_domains: dominios }, user_location: { type: 'approximate', country: 'BR' } }],
       }),
       signal: sinalIa(TEMPO_IA_MS.normal),
