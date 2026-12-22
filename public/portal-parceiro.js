@@ -231,7 +231,7 @@ async function partnerCaseDetail(id) {
   const rep = (c.repasses || []).map((r) =>
     `<div class="mini-row"><span>${esc(r.tipo || 'repasse')} · venc. ${fmtDate(r.data_vencimento)}</span><span><strong style="color:var(--gold)">${money(r.valor)}</strong> ${r.status === 'repassado' ? '<span class="badge pago">recebido</span>' : r.status === 'cancelado' ? '<span class="badge cancelado">cancelado</span>' : '<span class="badge pendente">a receber</span>'}${r.comprovante_url ? ` <a class="btn-sm" style="text-decoration:none" href="${esc(r.comprovante_url)}" target="_blank" rel="noopener">Comprovante</a>` : ''}</span></div>`).join('') || '<small style="color:var(--text-muted)">Sem repasses ainda</small>';
   const pend = (c.pendencias || []).map((p) =>
-    `<div style="padding:7px 10px;border-left:3px solid var(--red);background:var(--surface);border-radius:6px;margin-top:6px;font-size:13px">⚠ ${esc(p.text)}<br><small style="color:var(--text-muted)">${fmtDate(p.created_at)}</small></div>`).join('');
+    `<div style="padding:7px 10px;border-left:3px solid var(--red);background:var(--surface);border-radius:6px;margin-top:6px;font-size:13px">${svgIcon('alert')} ${esc(p.text)}<br><small style="color:var(--text-muted)">${fmtDate(p.created_at)}</small></div>`).join('');
   const wrap = el(`<div>
     <div><strong style="font-size:18px;color:var(--navy-deep)">${esc(c.client_name || 'Cliente')}</strong>${c.title ? ` <span style="color:var(--text-muted);font-size:14px">· ${esc(c.title)}</span>` : ''}<br>
       <small style="color:var(--text-muted)">${esc(c.legal_area || '')}${c.case_number ? ' · Processo ' + esc(c.case_number) : ' · Em preparação'}${c.valor_causa ? ' · Valor da causa: ' + money(c.valor_causa) : ''}</small></div>

@@ -61,9 +61,8 @@ async function dashOkr(c, trimestre) {
     </div>
     <div class="cockpit-panels" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
       ${dados.objetivos.map((o) => `
-        <div class="card">
-          <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Objetivo</span>
-          <h3 style="margin:2px 0 4px;font-size:16px;color:var(--navy-deep)">${esc(o.titulo)}</h3>
+        <div class="card" style="padding:16px 18px">
+          <h3 style="margin:0 0 4px;font-size:16px;color:var(--navy-deep)">${esc(o.titulo)}</h3>
           ${o.krs.map(linhaKr).join('')}
         </div>`).join('')}
     </div>

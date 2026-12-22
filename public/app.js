@@ -129,7 +129,7 @@ async function mostrarAceiteTermos() {
   fundo.innerHTML = `<div style="background:var(--surface,#fff);color:var(--text,#1c2433);max-width:520px;width:100%;border-radius:12px;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
     <h3 id="termos-titulo" style="margin:0 0 10px">Termos de Uso e Política de Privacidade</h3>
     <p style="margin:0 0 12px;line-height:1.5">Para continuar usando o sistema, leia e aceite os documentos abaixo. Eles explicam as regras de uso, como tratamos os dados pessoais (LGPD) e as suas responsabilidades com a senha e o sigilo.</p>
-    <p style="margin:0 0 14px;line-height:1.8">📄 <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a><br>🔒 <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a></p>
+    <p style="margin:0 0 14px;line-height:1.8">${svgIcon('file')} <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a><br>${svgIcon('shield')} <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a></p>
     <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-bottom:14px;line-height:1.4">
       <input type="checkbox" id="termos-ok" style="width:auto;margin-top:3px"> <span>Li e aceito os Termos de Uso e a Política de Privacidade.</span>
     </label>
@@ -203,14 +203,15 @@ function waLink(phone) {
 }
 function waBtn(phone, label) {
   const l = waLink(phone); if (!l) return '';
-  return `<a href="${l}" target="_blank" rel="noopener" title="Chamar no WhatsApp" style="display:inline-flex;align-items:center;gap:4px;background:#25D366;color:#fff;padding:2px 9px;border-radius:12px;text-decoration:none;font-size:12px;font-weight:700;margin-left:6px">💬${label ? ' ' + label : ''}</a>`;
+  return `<a href="${l}" target="_blank" rel="noopener" title="Chamar no WhatsApp" style="display:inline-flex;align-items:center;gap:4px;background:#25D366;color:#fff;padding:2px 9px;border-radius:12px;text-decoration:none;font-size:12px;font-weight:700;margin-left:6px">${svgIcon('chat')}${label ? ' ' + label : ''}</a>`;
 }
 // Número do processo em destaque + botão de copiar (usa o handler global [data-copy]).
 function procNumHtml(num) {
   if (!num) return `<span style="color:var(--text-muted)">s/ número</span>`;
   return `<span style="font-weight:700;color:var(--gold);font-size:14px;letter-spacing:.3px">${esc(num)}</span><button type="button" class="btn-copy" data-copy="${esc(num)}" title="Copiar número do processo" style="margin-left:6px;background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:3px 6px;line-height:0">${svgIcon('clipboard')}</button>`;
 }
-const money = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+// Sinal antes do R$ e sempre 2 casas (21/12/2026): saía "R$ -337,00" e "R$ 4.716,667".
+const money = (v) => { const n = Math.round(Number(v || 0) * 100) / 100; return (n < 0 ? '-R$\u00A0' : 'R$\u00A0') + Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 // Interpreta valor em R$ digitado à mão no padrão brasileiro. "1.554" tem 3
 // dígitos após o ponto — não é decimal de centavo (seria "1.55") — então é
 // separador de milhar: 1554. "9555.50" (2 dígitos) já é decimal e fica como
@@ -236,7 +237,20 @@ function moneyField(label, name, value) {
   return `<label>${label}<input type="text" inputmode="decimal" name="${name}" placeholder="0,00" value="${value !== undefined && value !== null && value !== '' ? value : ''}"></label>`;
 }
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('pt-BR') : '—';
-const badge = (txt) => `<span class="badge ${txt}">${(txt || '').replace(/_/g, ' ')}</span>`;
+// Nome em português do que o banco guarda em código (21/12/2026): sem isso a tela
+// mostrava "previdenciario", "instrucao", "em_negociacao", "indicacao".
+const ROTULOS = {
+  ...AREA_LABELS, criminal: 'Criminal', infancia: 'Infância',
+  inicial: 'Inicial', instrucao: 'Instrução', sentenca: 'Sentença', recurso: 'Recurso', execucao: 'Execução', encerrado: 'Encerrado',
+  em_analise: 'Em análise', separacao_documentos: 'Separação de documentos', criacao_inicial: 'Criação da inicial', revisao_inicial: 'Revisão da inicial',
+  aguardando_protocolo: 'Aguardando protocolo', protocolado: 'Protocolado', concluido: 'Concluído', concluida: 'Concluída', recusado: 'Recusado',
+  em_negociacao: 'Em negociação', em_producao: 'Em produção', reuniao: 'Reunião', audiencia: 'Audiência',
+  media: 'Média', critica: 'Crítica', atencao: 'Atenção', estagiario: 'Estagiário', responsavel: 'Responsável',
+  indicacao: 'Indicação', whatsapp: 'WhatsApp', instagram: 'Instagram', google: 'Google', site: 'Site', telefone: 'Telefone', presencial: 'Presencial',
+  djen: 'DJEN', djen_oab: 'DJEN', datajud: 'DataJud', tjes: 'TJES', email: 'E-mail',
+};
+const rotulo = (k) => { const c = String(k ?? '').trim(); if (!c) return '—'; const t = ROTULOS[c.toLowerCase()] || c.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const badge = (txt) => `<span class="badge ${txt}">${txt ? rotulo(txt) : ''}</span>`;
 // Fica mais tempo na tela (era 3 s e sumia antes de dar para ler), e o erro mais ainda.
 // Um aviso novo não é apagado pelo prazo do anterior (30/10/2026).
 let toastTimer = null;
@@ -294,7 +308,7 @@ function initCompactTitleSync() {
     document.body.classList.remove('title-compact');
     if (!h2) return;
     tituloObserver = new IntersectionObserver(([entry]) => {
-      compactEl.textContent = h2.textContent || '';
+      compactEl.textContent = [...h2.childNodes].filter((n) => !(n.classList && n.classList.contains('ajuda-btn'))).map((n) => n.textContent).join('').trim(); // sem o "?" da ajuda
       document.body.classList.toggle('title-compact', !entry.isIntersecting);
     }, { rootMargin: '-64px 0px 0px 0px', threshold: 0 }); // -64px = altura da topbar
     tituloObserver.observe(h2);
@@ -624,7 +638,7 @@ function chartHBars(items, opts = {}) {
   return `<div class="hbars">${list.map((i) => `
     <div class="hbar-row" title="${esc(i.label)}: ${fmt(i.value)}">
       <span class="hbar-lab">${esc(i.label)}</span>
-      <span class="hbar-track"><span class="hbar-fill" style="width:${Math.max(2, Math.round(i.value / max * 100))}%;background:${color}"></span></span>
+      <span class="hbar-track"><span class="hbar-fill" style="width:${i.value ? Math.max(2, Math.round(i.value / max * 100)) : 0}%;background:${color}"></span></span>
       <span class="hbar-val">${fmt(i.value)}</span>
     </div>`).join('')}</div>`;
 }
@@ -726,6 +740,8 @@ Object.assign(ICONS, {
   more:        '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
 });
 
+// A API de "Hoje" manda um emoji por tipo de pendência; a tela mostra o ícone do CRM.
+const HOJE_ICONES = { '⚖': 'scale', '🏛': 'building', '⏰': 'clock', '💬': 'chat', '📥': 'leads', '💸': 'wallet', '🤝': 'swap', '📋': 'clipboard', '📄': 'file', '✅': 'check', '👤': 'users', '🗂': 'folder' };
 function svgIcon(name, extra) {
   const p = ICONS[name] || ICONS.dot;
   return `<svg class="ic${extra ? ' ' + extra : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -882,7 +898,7 @@ function renderQuickSearchResults(r) {
         <span class="qs-row-main">
           <span class="qs-row-title">${esc(c.title)}${c.case_number ? ` <small class="qs-row-num">${esc(c.case_number)}</small>` : ''}</span>
           <span class="qs-row-sub">${esc(c.client_name)}</span>
-          ${c.ultima_movimentacao ? `<span class="qs-row-mov">📌 ${esc(String(c.ultima_movimentacao).slice(0, 140))}${c.ultima_movimentacao_data ? ` <small>· ${fmtDate(c.ultima_movimentacao_data)}</small>` : ''}</span>` : '<span class="qs-row-mov qs-row-mov-vazio">Sem movimentação registrada</span>'}
+          ${c.ultima_movimentacao ? `<span class="qs-row-mov">${svgIcon('pin')} ${esc(String(c.ultima_movimentacao).slice(0, 140))}${c.ultima_movimentacao_data ? ` <small>· ${fmtDate(c.ultima_movimentacao_data)}</small>` : ''}</span>` : '<span class="qs-row-mov qs-row-mov-vazio">Sem movimentação registrada</span>'}
         </span>${chevron}
       </button>`).join('')}` : '';
   box.innerHTML = clientesHtml + casosHtml;
@@ -1405,7 +1421,7 @@ async function asaasConfigSection(container) {
   const status = await api('/api/financial/asaas-config').catch(() => ({ configured: false, environment: 'sandbox' }));
   const box = el(`<div class="card" style="padding:20px;margin-bottom:20px">
     <h3 style="color:var(--navy);margin-bottom:6px">${svgIcon('banknote', 'ic-title')} Boleto e cartão (Asaas)</h3>
-    <p class="sub" style="margin-bottom:12px">${status.configured ? '✅ Configurado — ambiente: ' + (status.environment === 'production' ? 'Produção' : 'Sandbox (teste)') : 'Não configurado — cole a chave de API do Asaas para liberar boleto e cartão nas propostas.'}</p>
+    <p class="sub" style="margin-bottom:12px">${status.configured ? svgIcon('check') + ' Configurado — ambiente: ' + (status.environment === 'production' ? 'Produção' : 'Sandbox (teste)') : 'Não configurado — cole a chave de API do Asaas para liberar boleto e cartão nas propostas.'}</p>
     <form id="asaas-form" class="form-grid">
       ${field('Chave de API (Asaas)', 'api_key', { type: 'password', value: '' })}
       ${field('Ambiente', 'environment', { value: status.environment, options: [{ v: 'sandbox', t: 'Sandbox (teste, sem dinheiro real)' }, { v: 'production', t: 'Produção' }] })}
@@ -1452,7 +1468,7 @@ function leadResponseBadge(createdAt, firstResponseAt) {
 // nulo — só chama atenção quando é alto ou médio, igual o resto do
 // sistema evita alarme constante.
 function leadUrgencyBadge(aiUrgency) {
-  if (aiUrgency === 'alta') return '<span class="badge-urgencia badge-urgencia-alta" title="Urgência sugerida pela IA">⚡ Urgente</span>';
+  if (aiUrgency === 'alta') return '<span class="badge-urgencia badge-urgencia-alta" title="Urgência sugerida pela IA">Urgente</span>';
   if (aiUrgency === 'media') return '<span class="badge-urgencia badge-urgencia-media" title="Urgência sugerida pela IA">Atenção</span>';
   return '';
 }
@@ -1608,7 +1624,7 @@ const ROUTES = {
       $('#board').innerHTML = Object.entries(cols).map(([k, label]) => `
         <div class="kanban-col" data-stage="${k}"><h4>${label}<span class="count">${(b[k] || []).length}</span></h4>
         ${(b[k] || []).map((l) => `<div class="kanban-card" draggable="true" data-lead="${l.id}" data-stage="${k}">
-          <strong>${esc(l.name)}</strong><small>${l.legal_area || ''} · ${l.source || ''}</small>
+          <strong>${esc(l.name)}</strong><small>${[l.legal_area, l.source].filter(Boolean).map(rotulo).join(' · ')}</small>
           ${leadResponseBadge(l.created_at, l.first_response_at)}${leadUrgencyBadge(l.ai_urgency)}${leadDadosProntoBadge(l.status, l.cpf_cnpj)}</div>`).join('')}</div>`).join('');
 
       const moveLead = async (leadId, stage, from) => {
@@ -1792,7 +1808,7 @@ const ROUTES = {
         <table><thead><tr><th>Processo</th><th>Cliente</th><th>Área</th><th>Fase</th><th>Valor da causa</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.data.map((c) => `<tr>
           <td><strong>${c.title}</strong><br><small style="color:var(--text-muted)">${c.case_number || 's/ número'}</small></td>
-          <td>${c.client_name || '—'}</td><td>${c.legal_area}</td><td>${badge(c.phase)}</td>
+          <td>${c.client_name || '—'}</td><td>${rotulo(c.legal_area)}</td><td>${badge(c.phase)}</td>
           <td>${Number(c.valor_causa) ? money(c.valor_causa) : '<small style="color:var(--text-muted)">—</small>'}</td>
           <td>${badge(c.status)}</td>
           <td><button class="btn-sm" data-case="${c.id}">Abrir</button></td></tr>`).join('')}</tbody></table>
@@ -1895,7 +1911,7 @@ const ROUTES = {
       $('#dd-card').innerHTML = rows.length ? `
         <div class="card" style="margin-bottom:20px;border:1px solid var(--gold)">
           <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
-            <div><strong style="color:var(--gold)">⚠ Prazos detectados no monitoramento (${rows.length})</strong>
+            <div><strong style="color:var(--gold)">${svgIcon('alert')} Prazos detectados no monitoramento (${rows.length})</strong>
             <p class="sub" style="margin:2px 0 0">Movimentações que podem iniciar prazo — confirme a data (o sistema não chuta).</p></div>
             ${rows.length > 3 ? `<button class="btn-gold btn-sm" id="dd-mutirao">Resolver em lote (mutirão)</button>` : ''}</div>
           <div class="dd-list">${rows.map((d) => { const full = d.movement_full || d.movement_text || ''; return `
@@ -1906,7 +1922,7 @@ const ROUTES = {
               </div>
               <p class="dd-item-text">${esc(full.slice(0, 110))}${full.length > 110 ? '…' : ''}</p>
               ${full.length > 110 ? `<button class="btn-sm" data-full-dd="${d.id}">${svgIcon('file')}Ver na íntegra</button>` : ''}
-              ${d.ai_summary ? `<div class="dd-item-ai"><strong>🧑‍🎓 Estagiário IA:</strong><br>${esc(d.ai_summary.slice(0, 400))}${d.ai_summary.length > 400 ? '…' : ''}</div>` : ''}
+              ${d.ai_summary ? `<div class="dd-item-ai"><strong>${svgIcon('cap')} Estagiário IA:</strong><br>${esc(d.ai_summary.slice(0, 400))}${d.ai_summary.length > 400 ? '…' : ''}</div>` : ''}
               ${ddPrazoHtml(d)}
               <div class="dd-item-actions">
                 <div class="dd-item-actions-ai">
@@ -2032,7 +2048,7 @@ const ROUTES = {
         catch (e) { toast(e.message, 'error'); }
       };
       if (st.connected && st.saudavel === false) {
-        area.innerHTML = `<small style="color:var(--red);font-weight:600">⚠ A conexão com o Google expirou — a agenda não está sincronizando</small>
+        area.innerHTML = `<small style="color:var(--red);font-weight:600">${svgIcon('alert')} A conexão com o Google expirou — a agenda não está sincronizando</small>
           <button class="btn-gold btn-sm" id="g-reconnect">Reconectar Google</button>`;
         $('#g-reconnect').onclick = reconectar;
       } else if (st.connected) {
@@ -2189,17 +2205,17 @@ const ROUTES = {
         <button class="btn-gold btn-sm" id="os-save" style="margin-top:12px">Salvar</button>
       </div>
       <div class="card" style="padding:20px;margin-bottom:20px">
-        <h3 style="color:var(--navy);margin-bottom:2px">⚖️ Ligação com os tribunais</h3>
+        <h3 style="color:var(--navy);margin-bottom:2px">${svgIcon('scale')} Ligação com os tribunais</h3>
         <p class="sub" style="margin:0 0 12px">O CRM consulta direto no sistema do tribunal, com o seu login, as <strong>intimações pendentes</strong> e as <strong>movimentações</strong> dos processos (4x por dia). Só lê: <strong>nunca abre a intimação</strong>, então não dá ciência nem começa prazo. O login é testado uma vez antes de salvar e fica guardado criptografado. Se o tribunal recusar a senha, o CRM para de tentar e avisa (alguns sistemas bloqueiam a senha depois de erros).</p>
         <div id="mni-panel"><div class="spinner"></div></div>
       </div>
       <div class="card" style="padding:20px;margin-bottom:20px">
-        <h3 style="color:var(--navy);margin-bottom:2px">🤖 Claude</h3>
+        <h3 style="color:var(--navy);margin-bottom:2px">Claude</h3>
         <p class="sub" style="margin:0 0 12px">Liga o Claude ao CRM: o Claude reconhece o caso pelo número do processo ou pelo nome do cliente, traz os prazos e as movimentações e <strong>registra no CRM o que você produz</strong> (protocolo, prazo cumprido, tarefas, peças e documentos). Ele age em seu nome, com as suas permissões. Excluir, mexer no financeiro e enviar mensagem a cliente só acontecem depois do seu "sim" na conversa.</p>
         <div id="claude-panel"><div class="spinner"></div></div>
       </div>
       <div class="card" style="padding:20px;margin-bottom:20px">
-        <h3 style="color:var(--navy);margin-bottom:2px">📧 Monitoramento processual por e-mail (plano B)</h3>
+        <h3 style="color:var(--navy);margin-bottom:2px">${svgIcon('mail')} Monitoramento processual por e-mail (plano B)</h3>
         <p class="sub" style="margin:0 0 12px">Além do monitoramento normal (DJEN, de hora em hora), o CRM pode conferir 2x por dia se alguma movimentação chegou por e-mail de tribunal/PJe — útil quando o DJEN não pega. <strong>Experimental:</strong> os critérios de "isso parece e-mail de tribunal" são uma heurística e vão precisar de ajuste com o tempo. Conecte a conta de e-mail que RECEBE notificação de tribunal (a sua ou uma dedicada — a escolha é sua).</p>
         <div id="court-email-panel"><div class="spinner"></div></div>
       </div>
@@ -2479,11 +2495,11 @@ const ROUTES = {
         box.innerHTML = `
           <div style="margin-bottom:10px">${s.protegido
             ? pill(true, '✓ PROTEGIDO')
-            : pill(false, '⚠ AÇÃO NECESSÁRIA')}</div>
+            : pill(false, svgIcon('alert') + ' AÇÃO NECESSÁRIA')}</div>
           ${linha('Chave de cifragem', s.chave.origem, s.chave.configurada)}
           ${linha('Tokens do Google/WhatsApp em texto puro', `${s.tokens_oauth.em_claro} em claro · ${s.tokens_oauth.cifrados} cifrados`, s.tokens_oauth.ok)}
           ${linha('Backup enviado ao MEGA', s.backup.sera_cifrado ? 'cifrado' : 'EM CLARO', s.backup.sera_cifrado)}
-          ${(s.alertas || []).map((a) => `<div style="margin-top:10px;font-size:12.5px;background:#fff4e5;border-left:3px solid var(--gold,#c9a227);padding:8px 10px;border-radius:4px">${esc(a)}</div>`).join('')}
+          ${(s.alertas || []).map((a) => `<div style="margin-top:10px;font-size:12.5px;background:var(--amber-bg);padding:8px 10px;border-radius:4px">${esc(a)}</div>`).join('')}
           <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
             <button class="btn-sm" id="lgpd-preview">${svgIcon('broom')} Ver o que o expurgo apagaria</button>
           </div>
@@ -2498,7 +2514,7 @@ const ROUTES = {
               <table class="tbl" style="width:100%"><thead><tr><th>O quê</th><th>Ação</th><th style="text-align:right">Linhas</th></tr></thead>
               <tbody>${r.itens.map((i) => `<tr title="${esc(i.porque)}">
                 <td>${esc(i.tabela)}<br><small style="color:var(--text-muted)">${esc(i.criterio)}</small></td>
-                <td>${i.acao === 'anonimizado' ? '🎭 anonimiza' : '🗑️ apaga'}</td>
+                <td>${i.acao === 'anonimizado' ? svgIcon('shield') + ' anonimiza' : svgIcon('trash') + ' apaga'}</td>
                 <td style="text-align:right"><strong>${i.linhas}</strong></td></tr>`).join('')}</tbody></table>
               <div class="sub" style="font-size:12px;margin-top:6px">Total: <strong>${r.total}</strong> linha(s). Roda sozinho todo dia 1º, às 4h.</div>`;
           } catch (e) { b.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
@@ -2582,7 +2598,7 @@ const ROUTES = {
       const pintar = () => { $('#pm-log').innerHTML = linhas.join(''); $('#pm-log').scrollTop = $('#pm-log').scrollHeight; };
       try {
         const resultado = await importarFichasObsidian(files, (p) => {
-          const icone = p.status === 'ok' ? '✔' : p.status === 'ok-sem-docx' ? '⚠' : p.status === 'falha' ? '✗' : '…';
+          const icone = p.status === 'ok' ? '✔' : p.status === 'ok-sem-docx' ? svgIcon('alert') : p.status === 'falha' ? '✗' : '…';
           const cor = p.status === 'falha' ? 'var(--red)' : p.status === 'ok-sem-docx' ? 'var(--amber,#a67626)' : 'var(--text-muted)';
           linhas[p.atual - 1] = `<div style="font-size:12px;color:${cor}">${icone} (${p.atual}/${p.total}) ${esc(p.titulo)}${p.erro ? ' — ' + esc(p.erro) : ''}</div>`;
           pintar();
@@ -2606,7 +2622,7 @@ const ROUTES = {
         box.innerHTML = `
           <div style="margin-bottom:10px;font-size:13px">${j.saudavel
             ? '<span style="color:var(--green,#1e8e5a);font-weight:600">✓ Todas as rotinas rodaram sem erro</span>'
-            : `<span style="color:var(--red,#c0392b);font-weight:600">⚠ ${j.com_erro} rotina(s) com erro</span>`}</div>
+            : `<span style="color:var(--red,#c0392b);font-weight:600">${svgIcon('alert')} ${j.com_erro} rotina(s) com erro</span>`}</div>
           <table class="tbl" style="width:100%"><thead><tr><th>Rotina</th><th>Última</th><th>Estado</th><th style="text-align:right">Falhas 24h</th></tr></thead>
           <tbody>${j.rotinas.map((r) => `<tr>
             <td>${esc(r.job)}${r.status === 'erro' && r.message ? `<br><small style="color:var(--red,#c0392b)">${esc(String(r.message).slice(0, 90))}</small>` : ''}</td>
@@ -3163,8 +3179,8 @@ const ROUTES = {
             menu = document.createElement('div');
             menu.className = 'prod-ctx-menu';
             menu.innerHTML = `
-              <div class="prod-ctx-item" data-action="edit">✎ Editar demanda</div>
-              <div class="prod-ctx-item" data-action="obs">📝 Observação</div>
+              <div class="prod-ctx-item" data-action="edit">${svgIcon('edit')} Editar demanda</div>
+              <div class="prod-ctx-item" data-action="obs">${svgIcon('note')} Observação</div>
               <div class="prod-ctx-item" data-action="dup">⧉ Duplicar</div>
               <div class="prod-ctx-item" data-action="move">→ Mover para...</div>
               <div class="prod-ctx-sep"></div>
@@ -3372,7 +3388,7 @@ const ROUTES = {
             const atras = !proto && Number(c.sla_days) > 10;
             return `<tr class="parc-main" data-open="${c.id}" style="cursor:pointer">
               <td><strong>${esc(c.client_name || '—')}</strong><br><span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)">Parceria: ${esc(p.name)}</span></td>
-              <td>${esc(c.title || '—')}${c.case_number ? `<br><small style="color:var(--text-muted)">nº ${esc(c.case_number)}</small>` : ''}<br><small style="color:var(--text-muted)">${esc(c.legal_area || '')}</small></td>
+              <td>${esc(c.title || '—')}${c.case_number ? `<br><small style="color:var(--text-muted)">nº ${esc(c.case_number)}</small>` : ''}<br><small style="color:var(--text-muted)">${esc(c.legal_area ? rotulo(c.legal_area) : '')}</small></td>
               <td>${c.fechamento_id
                 ? `<span class="badge" style="background:#e3f0e6;color:var(--green)">Finalizado</span>${[!c.fech_recibo && 'recibo', !c.fech_video && 'vídeo'].filter(Boolean).map((x) => `<br><small style="color:var(--gold-deep,#a67a34)">falta ${x}</small>`).join('')}`
                 : proto ? `<span class="badge protocolado" style="background:#e3f0e6;color:var(--green)">${STAGE_PT[c.production_stage]}</span>` : (STAGE_PT[c.production_stage] || '—')}</td>
@@ -3441,12 +3457,12 @@ const ROUTES = {
         : `<div class="hoje-saude"><span class="hoje-dot"></span>Tudo funcionando: ${r.saude.map((x) => esc(x.nome)).join(' · ')}</div>`) : '';
       $('#hoje-lista').innerHTML = r.itens.length ? `<div class="hoje-lista">${r.itens.map((i) => `
           <div class="hoje-item hoje-${i.nivel}">
-            <span class="hoje-ic" aria-hidden="true">${i.icone}</span>
+            <span class="hoje-ic" aria-hidden="true">${svgIcon(HOJE_ICONES[String(i.icone).replace(/\uFE0F/g, '')] || 'dot')}</span>
             <div class="hoje-txt"><strong>${esc(i.titulo)}</strong>${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ''}</div>
             <a class="${i.nivel === 'critico' ? 'btn-gold' : 'btn-sm'} hoje-btn" href="${i.acao.href}">${esc(i.acao.label)}</a>
           </div>`).join('')}</div>
           <p class="sub" style="margin-top:10px">${r.itens.length} ${r.itens.length === 1 ? 'pendência' : 'pendências'}. Resolva de cima para baixo — a lista diminui conforme você avança.</p>`
-        : `<div class="card hoje-vazio"><div style="font-size:40px">🎉</div><h3>Tudo em dia!</h3><p class="sub">Nenhuma pendência agora. Aproveite para atender um cliente novo ou adiantar uma peça.</p></div>`;
+        : `<div class="card hoje-vazio"><h3>Tudo em dia</h3><p class="sub">Nenhuma pendência agora. Aproveite para atender um cliente novo ou adiantar uma peça.</p></div>`;
     };
     $('#hoje-atualizar').onclick = () => carregar().catch((e) => toast(e.message, 'error'));
     await carregar();
@@ -3582,7 +3598,7 @@ const ROUTES = {
         <table><thead><tr><th>Contato</th><th>Área</th><th>Origem</th><th>Urgência</th><th>Status</th></tr></thead>
         <tbody>${r.data.map((i) => `<tr>
           <td><strong>${i.contact_name}</strong><br><small style="color:var(--text-muted)">${i.phone || ''}</small></td>
-          <td>${i.legal_area}</td><td>${i.source}</td><td>${badge(i.urgency)}</td><td>${badge(i.status)}</td></tr>`).join('')}</tbody></table>
+          <td>${rotulo(i.legal_area)}</td><td>${rotulo(i.source)}</td><td>${badge(i.urgency)}</td><td>${badge(i.status)}</td></tr>`).join('')}</tbody></table>
         <div class="list-foot"><span>${r.total} atendimento(s) · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
         : '<div class="empty">Nenhum atendimento ainda</div>';
       document.querySelectorAll('#int-table [data-page]').forEach((b) => b.onclick = () => {
@@ -3628,7 +3644,7 @@ async function renderIA(page) {
     <div class="page-header"><div><h2>IA Jurídica</h2><p class="sub">${cfg.auto ? 'Geração automática ativa' : 'Assistente — gera o prompt pronto para colar no ChatGPT/Claude'}</p></div>
       <button class="btn-gold" id="new-ia">+ Nova geração</button></div>
     ${cfg.auto ? '' : '<p class="sub" style="margin-bottom:14px">Sem custo de API: o sistema monta o texto pronto, você cola na IA que já assina (ChatGPT/Claude) e traz a resposta de volta. Para gerar automático, adicione uma chave grátis (Gemini/Groq) nas variáveis.</p>'}
-    <div class="card" style="margin-bottom:14px">
+    <div class="card" style="margin-bottom:14px;padding:16px 18px">
       <p class="sub" style="margin-bottom:8px">Teste da chave OpenAI (em avaliação, antes de créditos pagos)</p>
       <button class="btn-sm" id="btn-testar-openai">Testar OpenAI</button>
       <span id="resultado-testar-openai" style="margin-left:10px;font-size:13px"></span>
@@ -3858,7 +3874,7 @@ async function gedModelos(c) {
     $('#tpl-list').innerHTML = rows.length ? `
       <table><thead><tr><th>Modelo</th><th>Categoria</th><th>Peça (IA)</th><th></th></tr></thead>
       <tbody>${rows.map((t) => { const pt = (PIECE_TYPES.find((p) => p.v === t.piece_type) || {}).t; return `<tr><td><strong>${t.name}</strong></td><td>${FOLDER_PT[t.category] || t.category}</td>
-        <td>${t.piece_type ? `<span class="badge ativo">🧑‍🎓 ${pt}</span>` : '<span style="color:var(--muted,#8a8175)">—</span>'}</td>
+        <td>${t.piece_type ? `<span class="badge ativo">${svgIcon('cap')} ${pt}</span>` : '<span style="color:var(--muted,#8a8175)">—</span>'}</td>
         <td><button class="btn-sm" data-tpl="${t.id}">Editar</button> <button class="btn-sm" data-del-tpl="${t.id}">×</button></td></tr>`; }).join('')}</tbody></table>`
       : '<div class="empty">Nenhum modelo</div>';
     document.querySelectorAll('[data-tpl]').forEach((b) => b.onclick = async () => {
@@ -3912,7 +3928,7 @@ async function gerarDocForm(clientId, onSave) {
     const t = templates.find((x) => x.id == sel.value);
     const sugerido = !userPicked && t && t.applies_to === sugerir();
     if (!t || (!t.instructions && !t.legal_basis && !t.applies_to)) { info.innerHTML = ''; return; }
-    info.innerHTML = `<div style="font-size:12.5px;line-height:1.55;padding:10px 12px;border-left:3px solid var(--gold);background:var(--surface);border-radius:var(--radius);margin:-4px 0 4px">
+    info.innerHTML = `<div style="font-size:12.5px;line-height:1.55;padding:10px 12px;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);margin:-4px 0 4px">
       ${sugerido ? '<div style="color:var(--gold);font-weight:600;margin-bottom:2px">★ Sugerido para este cliente</div>' : ''}
       ${t.applies_to ? `<div><strong>Caso:</strong> ${esc(APPLIES[t.applies_to] || t.applies_to)}</div>` : ''}
       ${t.legal_basis ? `<div><strong>Fundamentação:</strong> ${esc(t.legal_basis)}</div>` : ''}
@@ -4111,13 +4127,12 @@ async function ctrlEquipe(c) {
   const load = async () => {
     const r = await api(`/api/controladoria/produtividade?month=${$('#eq-mes').value || mesAtual}`);
     const users = r.usuarios || [];
-    const medalha = (i) => i === 0 ? '<span title="1º lugar" style="font-size:15px">🥇</span>' : i === 1 ? '<span title="2º lugar" style="font-size:15px">🥈</span>' : i === 2 ? '<span title="3º lugar" style="font-size:15px">🥉</span>' : '';
     const maxPts = users.length ? Math.max(...users.map((x) => x.pontos), 1) : 1;
     $('#eq-out').innerHTML = `
       ${users.length ? `<div class="card"><div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px"><strong style="color:var(--navy)">Ranking do mês — ${r.month}</strong><small style="color:var(--text-muted)">protocolo ${r.pontuacao?.protocolo || 25} pts · prazo cumprido ${r.pontuacao?.prazo_cumprido || 15} · movimento ${r.pontuacao?.movimento || 5} · nota ${r.pontuacao?.nota || 3} · atividade ${r.pontuacao?.evento || 1}</small></div>
         <div class="table-scroll"><table><thead><tr><th>#</th><th>Usuário</th><th>Pontos</th><th>Protocolos</th><th>Prazos cumpridos</th><th>Movimentos</th><th>Notas</th><th>Atividades</th></tr></thead>
         <tbody>${users.map((x, i) => `<tr>
-          <td>${i + 1}º ${medalha(i)}</td>
+          <td>${i + 1}º</td>
           <td><strong>${esc(x.usuario)}</strong>
             <div style="height:5px;background:var(--surface-2,#eee);border-radius:3px;margin-top:4px;max-width:160px"><div style="height:100%;width:${Math.round((x.pontos / maxPts) * 100)}%;background:var(--gold);border-radius:3px"></div></div></td>
           <td><strong style="color:var(--navy-deep);font-size:15px">${x.pontos}</strong></td>
@@ -4127,8 +4142,8 @@ async function ctrlEquipe(c) {
       ${(r.gargalos || []).length ? `<div class="card" style="margin-top:14px"><div style="padding:12px 16px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">Gargalos da esteira (agora)</strong></div>
         <table><thead><tr><th>Etapa</th><th>Casos parados</th><th>Mais antigo</th></tr></thead>
         <tbody>${r.gargalos.map((g) => `<tr>
-          <td>${esc(g.etapa)}</td><td>${g.casos}</td>
-          <td style="color:${Number(g.mais_antigo_dias) > 10 ? 'var(--red)' : 'var(--text)'}">${g.mais_antigo_dias} dia(s)</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+          <td>${esc(rotulo(g.etapa))}</td><td>${g.casos}</td>
+          <td style="color:${Number(g.mais_antigo_dias) > 10 ? 'var(--red)' : 'var(--text)'}">${g.mais_antigo_dias == null ? '—' : `${g.mais_antigo_dias} ${Number(g.mais_antigo_dias) === 1 ? 'dia' : 'dias'}`}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
   };
   $('#eq-mes').onchange = load;
   await load();
@@ -4462,7 +4477,7 @@ function ddPrazoHtml(d) {
   }
   return `<div class="dd-item-suggest"><strong>${esc(a.ato)}</strong> · ${a.dias} dias ${a.diasUteis ? 'úteis' : 'corridos'}
     · data limite <strong>${ddDataBr(a.termoFinal)}</strong> · protocolar até <strong style="color:var(--danger, #b42318)">${ddDataBr(a.protocolarAte)}</strong>
-    ${(a.alertas || []).map((t) => `<br><span class="sub">⚠ ${esc(t)}</span>`).join('')}
+    ${(a.alertas || []).map((t) => `<br><span class="sub">${svgIcon('alert')} ${esc(t)}</span>`).join('')}
     <br><span class="sub">${esc(a.explicacao)}</span></div>`;
 }
 
@@ -4587,7 +4602,7 @@ async function correspondenteForm(onSave, prefill = {}) {
 }
 
 function correspondenteDetailModal(h) {
-  const linha = (label, valor) => valor ? `<div style="padding:8px 0;border-bottom:1px solid var(--border,#eee)"><small style="color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;font-size:11px">${label}</small><div>${valor}</div></div>` : '';
+  const linha = (label, valor) => valor ? `<div style="padding:8px 0;border-bottom:1px solid var(--border,#eee)"><small style="color:var(--text-muted);font-size:12px">${label}</small><div>${valor}</div></div>` : '';
   const body = el(`<div>
     ${linha('Data/hora da audiência', fmtDateTime(h.hearing_datetime))}
     ${linha('Atuação', h.role === 'preposto' ? 'Preposto' : 'Advogado')}
@@ -4626,7 +4641,7 @@ async function loadInboxPanel(onChange) {
   const st = await api('/api/email-intake/integration').catch(() => ({ connected: false }));
   if (!st.connected) {
     box.innerHTML = `<div class="card" style="margin-bottom:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div style="font-size:13px">📨 <strong>Busca automática por e-mail</strong> — conecte o Gmail que recebe os e-mails da Infinity para o CRM buscar sozinho e guardar os anexos no Drive.</div>
+      <div style="font-size:13px">${svgIcon('mail')} <strong>Busca automática por e-mail</strong> — conecte o Gmail que recebe os e-mails da Infinity para o CRM buscar sozinho e guardar os anexos no Drive.</div>
       <button class="btn-gold btn-sm" id="inbox-connect">Conectar Gmail da parceria</button></div>`;
     $('#inbox-connect').onclick = async () => {
       try { const { url } = await api('/api/email-intake/integration/auth-url'); window.location.href = url; }
@@ -4637,8 +4652,8 @@ async function loadInboxPanel(onChange) {
   const last = st.last_sync ? new Date(st.last_sync).toLocaleString('pt-BR') : 'nunca';
   box.innerHTML = `<div class="card" style="margin-bottom:14px;padding:12px 14px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-${st.expirada ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--red-bg);color:var(--red);font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">⚠ A conexão com o Google expirou — nada está sendo buscado. <button class="btn-gold btn-sm" id="inbox-reconnect">Reconectar</button></div>` : ''}
-      <div style="font-size:13px">📨 Gmail conectado: <strong>${esc(st.google_email || '—')}</strong> · remetente <code>${esc(st.sender_filter || '')}</code> · última busca: ${last} ${st.active ? '' : '<span style="color:var(--red)">(pausado)</span>'}</div>
+${st.expirada ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--red-bg);color:var(--red);font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">${svgIcon('alert')} A conexão com o Google expirou — nada está sendo buscado. <button class="btn-gold btn-sm" id="inbox-reconnect">Reconectar</button></div>` : ''}
+      <div style="font-size:13px">${svgIcon('mail')} Gmail conectado: <strong>${esc(st.google_email || '—')}</strong> · remetente <code>${esc(st.sender_filter || '')}</code> · última busca: ${last} ${st.active ? '' : '<span style="color:var(--red)">(pausado)</span>'}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" id="inbox-sync">${svgIcon('refresh')} Buscar agora</button><button class="btn-sm" id="inbox-sync-reset" title="Apaga o last_sync e rebusca desde o início do dia">${svgIcon('refresh')} Rebuscar desde hoje</button><button class="btn-sm" id="inbox-sync-old" title="Recupera e-mails antigos do parceiro (últimos 30 dias)">${svgIcon('download')} Buscar e-mails antigos (30 dias)</button><button class="btn-sm" id="inbox-perm">${svgIcon('key')} Atualizar permissões</button><button class="btn-sm" id="inbox-disc">Desconectar</button></div>
       <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap">
         <input id="inbox-diag-term" placeholder="não achou? digite o nome do cliente (ex.: Ilma)" style="flex:1;min-width:200px;font-size:13px">
@@ -5610,7 +5625,7 @@ async function loadCourtEmailPanel() {
       <div style="font-size:13px">Conectado: <strong>${esc(st.google_email || '—')}</strong> · última checagem: ${last}${typeof st.last_check_found === 'number' ? ` (${st.last_check_found} nova(s) na última vez)` : ''} ${st.active ? '' : '<span style="color:var(--red)">(pausado)</span>'}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-gold btn-sm" id="ce-scan">${svgIcon('refresh')} Verificar agora</button><button class="btn-sm" id="ce-disc">Desconectar</button></div>
     </div>
-    ${st.expirada ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--red-bg);color:var(--red);font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">⚠ A conexão com o Google expirou — os e-mails do tribunal não estão sendo lidos. <button class="btn-gold btn-sm" id="ce-reconnect">Reconectar</button></div>` : ''}`;
+    ${st.expirada ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--red-bg);color:var(--red);font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">${svgIcon('alert')} A conexão com o Google expirou — os e-mails do tribunal não estão sendo lidos. <button class="btn-gold btn-sm" id="ce-reconnect">Reconectar</button></div>` : ''}`;
   $('#ce-scan').onclick = async () => {
     const b = $('#ce-scan'); b.disabled = true; b.textContent = 'Verificando...';
     try {
@@ -6120,7 +6135,7 @@ function printTablePDF(title, tableEl, periodo) {
 // tableTools: barra padrão "De · Até · Limpar · Exportar CSV/PDF" para qualquer lista.
 // getRows(de, ate) recarrega a lista com o período; findTable() acha a tabela p/ exportar.
 function tableTools(container, { onPeriod, findTable, filename = 'exportacao', title }) {
-  const bar = el(`<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px">
+  const bar = el(`<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--border-soft)">
     <label style="font-size:12px;color:var(--text-muted)">De<input type="date" data-tt-de style="display:block" /></label>
     <label style="font-size:12px;color:var(--text-muted)">Até<input type="date" data-tt-ate style="display:block" /></label>
     <button type="button" class="btn-sm" data-tt-limpar>Limpar</button>
@@ -6283,7 +6298,7 @@ async function dashCockpit(c) {
   c.innerHTML = `
     ${kpis}
     <div class="cockpit-panels">
-      ${painel(`${svgIcon('clock', 'ic-t')}Prazos críticos (72h)`, (d.prazos || []).length, 'prazos', prazosHtml, 'Nenhum prazo crítico. 👏')}
+      ${painel(`${svgIcon('clock', 'ic-t')}Prazos críticos (72h)`, (d.prazos || []).length, 'prazos', prazosHtml, 'Nenhum prazo crítico. ')}
       ${painel(`${svgIcon('file', 'ic-t')}Intimações a confirmar`, intim.count, 'prazos', intimHtml, 'Nada a confirmar.')}
       ${painel(`${svgIcon('alert', 'ic-t')}Movimentações a verificar`, al.count, 'monitor', alHtml, 'Sem alertas pendentes.')}
       ${painel(`${svgIcon('calendar', 'ic-t')}Agenda de hoje`, (d.agenda_hoje || []).length, 'agenda', agHtml, 'Nada agendado para hoje.')}
@@ -6315,8 +6330,11 @@ async function dashComercial(c) {
   const gastoPorCanal = Object.fromEntries((gastoLancado || []).map((g) => [g.canal, g.valor]));
   const funil = d.funil_conversao || { etapas: [], desfechos: { fechados: 0, perdidos: 0, newsletter: 0 } };
   const maxFunnel = Math.max(1, ...funil.etapas.map((e) => e.volume));
+  const totalFunil = funil.etapas.reduce((t, e) => t + Number(e.volume || 0), 0);
   const funnelHTML = funil.etapas.map((e) => {
-    const taxaHTML = e.taxa_conversao == null ? '' : `<small class="funnel-taxa">${e.taxa_conversao}%</small>`;
+    // Parte do total que está em cada etapa. Antes dividia pela etapa anterior e dava "500%",
+    // porque o funil é uma foto de onde cada lead está agora.
+    const taxaHTML = `<small class="funnel-taxa">${totalFunil ? Math.round((e.volume / totalFunil) * 100) : 0}% do total</small>`;
     return `<div class="funnel-row"><span class="funnel-label">${LEAD_STATUS_PT[e.status]}</span>
       <div class="funnel-bar"><div class="funnel-fill" style="width:${Math.round((e.volume / maxFunnel) * 100)}%"></div></div>
       <strong class="funnel-num">${e.volume}</strong>${taxaHTML}</div>`;
@@ -6336,8 +6354,8 @@ async function dashComercial(c) {
     <div class="card" style="margin-bottom:20px;padding:18px"><strong style="color:var(--navy)">Funil comercial</strong>
       <div class="funnel" style="margin-top:12px">${funnelHTML}</div>${desfechosHTML}</div>
     <div class="dash-2col">
-      ${chartCard('Leads por origem', chartHBars((d.por_origem || []).map((r) => ({ label: r.origem, value: r.total }))))}
-      ${chartCard('Leads por área jurídica', chartHBars((d.por_area || []).map((r) => ({ label: r.area, value: r.total }))))}
+      ${chartCard('Leads por origem', chartHBars((d.por_origem || []).map((r) => ({ label: rotulo(r.origem), value: r.total }))))}
+      ${chartCard('Leads por área jurídica', chartHBars((d.por_area || []).map((r) => ({ label: rotulo(r.area), value: r.total }))))}
     </div>
     ${(d.motivos_perda || []).length ? chartCard('Motivos de perda', chartHBars((d.motivos_perda || []).map((r) => {
       const opt = LOSS_REASONS_PT.find((o) => o.v === r.motivo);
@@ -6438,9 +6456,11 @@ async function dashProcessual(c) {
       ${kpi('Processos ativos', d.totais?.ativos)}${kpi('Suspensos', d.totais?.suspensos)}
       ${kpi('Encerrados', d.totais?.encerrados)}${kpi('Peças pendentes', d.pecas_pendentes)}
     </div>
-    ${vencidosHtml.length ? miniList('⚠️ Prazos vencidos', vencidosHtml) : ''}
-    ${miniList('Processos por área', (d.processos_por_area || []).map((a) => `<div class="mini-row">${badge(a.legal_area)}<strong>${a.total}</strong></div>`))}
-    ${miniList('Processos por fase', (d.processos_por_fase || []).map((f) => `<div class="mini-row">${badge(f.phase || 'sem fase')}<strong>${f.total}</strong></div>`))}
+    ${vencidosHtml.length ? miniList(svgIcon('alert') + ' Prazos vencidos', vencidosHtml) : ''}
+    <div class="dash-2col">
+      ${chartCard('Processos por área', chartHBars((d.processos_por_area || []).map((a) => ({ label: rotulo(a.legal_area), value: a.total }))))}
+      ${chartCard('Processos por fase', chartHBars((d.processos_por_fase || []).map((f) => ({ label: f.phase ? rotulo(f.phase) : 'Sem fase', value: f.total })), { color: 'var(--navy)' }))}
+    </div>
     ${miniList('Prazos próximos', (d.prazos_proximos || []).map((p) => `<div class="mini-row"><span>${p.description}<br><small>${p.client_name || ''}</small></span><span>${badge(p.status_label || 'normal')}</span></div>`))}
     ${miniList('Audiências agendadas', (d.audiencias_agendadas || []).map((a) => `<div class="mini-row"><span>${a.title}<br><small>${a.client_name || ''}</small></span><small>${fmtDate(a.start_datetime)}</small></div>`))}
     ${miniList('Movimentações recentes', (d.movimentacoes_recentes || []).map((m) => `<div class="mini-row"><span>${m.description}<br><small>${m.case_number || ''}</small></span><small>${fmtDate(m.created_at)}</small></div>`))}`;
@@ -6459,7 +6479,7 @@ async function dashAgenda(c) {
       ${kpi('Vencidos', cr.vencidos)}${kpi('Urgentes', cr.urgentes)}
       ${kpi('Atenção', cr.atencao)}${kpi('Normais', cr.normais)}
     </div>
-    ${vencidosHtml.length ? miniList('⚠️ Prazos vencidos', vencidosHtml) : ''}
+    ${vencidosHtml.length ? miniList(svgIcon('alert') + ' Prazos vencidos', vencidosHtml) : ''}
     ${miniList('Prazos de hoje', (d.prazos_hoje || []).map((p) => `<div class="mini-row"><span>${p.description}</span>${badge(p.status_label || 'urgente')}</div>`))}
     ${miniList('Compromissos do dia', (d.compromissos_dia || []).map((e) => `<div class="mini-row"><span>${e.title}<br><small>${e.client_name || ''}</small></span><small>${fmtDate(e.start_datetime)}</small></div>`))}
     ${miniList('Tarefas por prioridade', (d.tarefas_por_prioridade || []).slice(0, 8).map((t) => `<div class="mini-row"><span>${t.title}</span>${badge(t.priority)}</div>`))}`;
@@ -6544,7 +6564,7 @@ async function dashProducao(c) {
     ${miniList(`Parados há mais tempo (é aqui que a produção trava)`, parados.length
       ? parados.map((p) => `<div class="mini-row" style="cursor:pointer" data-caso="${p.id}">
           <span><strong>${esc(p.client_name || 'sem cliente')}</strong> — ${esc(p.title || '')}
-            <br><small style="color:var(--text-muted)">${esc(p.production_stage || '')}${Number(p.pendencias) ? ` · <span style="color:var(--blue,#2f6fb0);font-weight:600">⏸ Pausado</span> · ⚠ ${p.pendencias} pendência(s)` : ''}</small></span>
+            <br><small style="color:var(--text-muted)">${esc(p.production_stage || '')}${Number(p.pendencias) ? ` · <span style="color:var(--blue,#2f6fb0);font-weight:600">⏸ Pausado</span> · ${svgIcon('alert')} ${p.pendencias} pendência(s)` : ''}</small></span>
           <strong style="color:${Number(p.dias) > k.sla_dias ? 'var(--red)' : 'var(--text-muted)'}">${p.dias}d</strong>
         </div>`)
       : ['<div class="mini-row"><span>Nenhum caso parado na esteira.</span></div>'])}`;
@@ -6591,7 +6611,7 @@ async function dashParceriaMensal(c) {
           <td>${fmtDate(r.protocoled_at)}</td>
           <td><strong>${esc(r.client_name || '—')}</strong></td>
           <td>${esc(r.title || '—')}</td>
-          <td>${esc(r.legal_area || '—')}</td>
+          <td>${esc(rotulo(r.legal_area))}</td>
           <td>${esc(r.case_number || '—')}</td>
           <td>${esc(r.partner_name || '—')}</td>
           <td style="text-align:right">${r.valor_causa ? money(r.valor_causa) : '—'}</td>
@@ -6681,7 +6701,7 @@ async function finVisaoGeral(c) {
         <div class="card" style="padding:14px 18px">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
             <strong style="font-size:13px;color:var(--navy)">${esc(o.label)}</strong>
-            ${o.origem === 'parcerias' ? `<button class="btn-sm" id="print-parcerias-receber" title="Relatório do que está pronto para receber, em papel timbrado" style="flex:0 0 auto">🖨</button>` : ''}
+            ${o.origem === 'parcerias' ? `<button class="btn-sm" id="print-parcerias-receber" title="Relatório do que está pronto para receber, em papel timbrado" style="flex:0 0 auto">${svgIcon('printer')}</button>` : ''}
           </div>
           <div class="mini-row" style="margin-top:8px"><span>A receber</span><strong>${money(o.previsto)}</strong></div>
           <div class="mini-row"><span>Recebido</span><strong style="color:var(--green)">${money(o.realizado)}</strong></div>
@@ -6702,7 +6722,7 @@ async function finVisaoGeral(c) {
   // acima) — só nunca tinham um lugar de destaque, no topo, antes de tudo.
   const heroHtml = cx ? `
     <div class="card" style="padding:20px 22px;margin-bottom:18px;background:var(--navy-deep,var(--navy));color:#fff">
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.75;margin-bottom:14px">Panorama financeiro · ${proj.mes}</div>
+      <div style="font-size:12px;opacity:.75;margin-bottom:14px">Panorama financeiro · ${proj.mes}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px">
         <div><div style="font-size:11.5px;opacity:.75;margin-bottom:4px">Resultado do mês (já realizado)</div>
           <div style="font-size:26px;font-weight:700;color:${proj.saldo_realizado >= 0 ? '#7fd9a8' : '#f0968a'}">${money(proj.saldo_realizado)}</div></div>
@@ -6797,7 +6817,7 @@ async function finVisaoGeral(c) {
       const prevM = d.mes_anterior;
       printBranded(`Relatório Executivo — ${d.month}`, 'Visão consolidada do escritório (regime de caixa)', `
         <div style="background:#eef1f6;border-radius:8px;padding:14px 18px;margin:6px 0 18px">
-          <div style="font-size:10px;color:#c19a4e;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:6px">Resumo do mês</div>
+          <div style="font-size:12px;color:#c19a4e;font-weight:700;margin-bottom:6px">Resumo do mês</div>
           <p style="margin:0 0 10px;font-size:13.5px;line-height:1.6;color:#1f3047">${esc(d.narrativa.resumo)}</p>
           <ul style="margin:10px 0 0;padding:10px 0 0 18px;border-top:1px solid #d7dde6;color:#1f3047;font-size:12.5px;line-height:1.7">
             ${d.narrativa.destaques.map((t) => `<li>${esc(t)}</li>`).join('')}
@@ -6814,13 +6834,13 @@ async function finVisaoGeral(c) {
         </table>
         ${prevM ? `<p style="margin:2px 0 0;font-size:11.5px;color:#999">vs. ${prevM.month}${deltaTag(calcDelta(d.receita_total, prevM.receita_total))}</p>` : ''}
         <h3 style="margin:16px 0 4px">Saídas pagas</h3>
-        <p style="font-size:10px;color:#c19a4e;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin:8px 0 2px">Empresa</p>
+        <p style="font-size:12px;color:#c19a4e;font-weight:700;margin:8px 0 2px">Empresa</p>
         <table style="width:100%;border-collapse:collapse">
           ${linha('Despesas', d.saidas.empresa.despesas)}
           ${linha('Repasses a parceiros', d.saidas.empresa.repasses)}
           ${linha('Subtotal empresa', d.saidas.empresa.total, 1)}
         </table>
-        <p style="font-size:10px;color:#c19a4e;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin:10px 0 2px">Pessoal</p>
+        <p style="font-size:12px;color:#c19a4e;font-weight:700;margin:10px 0 2px">Pessoal</p>
         <table style="width:100%;border-collapse:collapse">
           ${linha('Despesas pessoais/família', d.saidas.pessoal.despesas, 1)}
         </table>
@@ -7031,7 +7051,7 @@ async function finAcordos(c) {
     const lista = await api('/api/acordos/detectados/pendentes').catch(() => []);
     box.innerHTML = `<div class="card" style="margin-bottom:16px;border:1px solid var(--gold)">
       <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div><strong style="color:var(--navy)">🤝 Acordos a registrar ${lista.length ? `<span class="badge" style="background:var(--amber-bg);color:var(--amber)">${lista.length}</span>` : ''}</strong>
+        <div><strong style="color:var(--navy)">${svgIcon('swap')} Acordos a registrar ${lista.length ? `<span class="badge" style="background:var(--amber-bg);color:var(--amber)">${lista.length}</span>` : ''}</strong>
           <div class="sub">Acordos que apareceram nas movimentações dos processos e ainda não têm valores lançados.</div></div>
         <button class="btn-sm" id="acd-varrer">Procurar nos processos</button></div>
       ${lista.length ? lista.map((d) => `<div class="mini-row" style="align-items:flex-start;gap:10px">
@@ -7474,8 +7494,8 @@ async function finContasPagar(c) {
         <input type="month" id="cp-month" value="${curYM}"></label>
       <div class="seg-toggle" id="cp-scope" style="margin-top:0;max-width:340px">
         <label class="on"><input type="radio" name="scope" value="todas" checked>Todas</label>
-        <label><input type="radio" name="scope" value="empresa">🏢 Empresa</label>
-        <label><input type="radio" name="scope" value="pessoal">👤 Pessoal</label>
+        <label><input type="radio" name="scope" value="empresa">${svgIcon('building')} Empresa</label>
+        <label><input type="radio" name="scope" value="pessoal">${svgIcon('users')} Pessoal</label>
       </div>
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap">
         <input type="checkbox" id="cp-show-pagas"> Ver pagas</label>
@@ -7588,7 +7608,7 @@ async function finContasPagar(c) {
               <button class="btn-sm" data-edit="${r.id}">Editar</button>
               <button class="btn-sm" data-del="${r.id}" data-grp="${r.recurrence_group || ''}" data-tot="${r.installment_total || 1}">Excluir</button>`;
           return `<tr class="${r.escopo === 'pessoal' ? 'row-pessoal' : ''}">
-            <td>${esc(r.description)}${rec} ${escChip}${quem ? `<br><small style="color:var(--text-muted)">💳 ${esc(quem)}</small>` : ''}</td>
+            <td>${esc(r.description)}${rec} ${escChip}${quem ? `<br><small style="color:var(--text-muted)">${svgIcon('wallet')} ${esc(quem)}</small>` : ''}</td>
             <td>${due ? fmtDate(due) : '—'}</td>
             <td>${money(r.amount)}</td>
             <td>${st}</td>
@@ -7653,8 +7673,8 @@ async function contaPagarForm(onSave, ym, escopoInicial, editing) {
   const form = el(`<form class="form-grid">
     <div><small style="color:var(--text-muted)">Tipo da conta</small>
       <div class="seg-toggle" id="cp-escopo">
-        <label class="${isPessoal ? '' : 'on'}"><input type="radio" name="escopo" value="empresa" ${isPessoal ? '' : 'checked'}>🏢 Empresa</label>
-        <label class="${isPessoal ? 'on' : ''}"><input type="radio" name="escopo" value="pessoal" ${isPessoal ? 'checked' : ''}>👤 Pessoal</label>
+        <label class="${isPessoal ? '' : 'on'}"><input type="radio" name="escopo" value="empresa" ${isPessoal ? '' : 'checked'}>${svgIcon('building')} Empresa</label>
+        <label class="${isPessoal ? 'on' : ''}"><input type="radio" name="escopo" value="pessoal" ${isPessoal ? 'checked' : ''}>${svgIcon('users')} Pessoal</label>
       </div></div>
     <label>Grupo de despesa<select name="category">${GRUPOS_DESPESA.map(([v, t]) => `<option value="${v}"${editing && editing.category === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     ${field('Descrição *', 'description', { value: editing?.description })}
@@ -7734,7 +7754,7 @@ async function finFluxoCaixa(c) {
       $('#ofx-out').innerHTML = `
         <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px">
           <span>✓ Conferidos: <strong style="color:var(--green)">${r.resumo.conferidos}</strong></span>
-          <span>⚠ Falta dar baixa: <strong style="color:var(--amber,#b8860b)">${r.resumo.sugestoes}</strong></span>
+          <span>${svgIcon('alert')} Falta dar baixa: <strong style="color:var(--amber,#b8860b)">${r.resumo.sugestoes}</strong></span>
           <span>? Não identificados: <strong style="color:var(--red)">${r.resumo.sem_correspondencia}</strong></span>
           <span style="color:var(--text-muted)"><small>${r.debitos_ignorados} débito(s) ignorado(s)</small></span>
         </div>
@@ -7987,7 +8007,7 @@ function graficoReserva(d) {
   const linhasMeta = metas.map((m) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(m.valor)}" y2="${y(m.valor)}" stroke="${cores[m.tipo]}" stroke-width="1.5" stroke-dasharray="6 4"/>
       <text x="${W - P.r}" y="${y(m.valor) - 6}" text-anchor="end" font-size="11.5" font-weight="600" fill="${cores[m.tipo]}">${nomes[m.tipo]} ${money(m.valor)} até ${m.data.split('-').reverse().join('/')}</text>`).join('');
   const pontos = d.meses.map((m, i) => `<circle cx="${x(i)}" cy="${y(m.saldo)}" r="${m.informado ? 4.5 : 3}" fill="${m.informado ? 'var(--navy)' : '#fff'}" stroke="var(--navy)" stroke-width="1.5"><title>${mesLbl(m.mes)}: ${money(m.saldo)}${m.informado ? ' (saldo informado)' : ''}\nAplicado ${money(m.aplicado)} · Resgatado ${money(m.resgatado)} · Rendimento ${money(m.rendimento)}</title></circle>`).join('');
-  const rotulos = d.meses.map((m, i) => (i % 2 === 0 || i === d.meses.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${mesLbl(m.mes)}</text>` : '').join('');
+  const rotulos = d.meses.map((m, i) => (i % 2 === 0 || i === d.meses.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === d.meses.length - 1 ? 'end' : 'middle'}" font-size="11" fill="var(--text-muted)">${mesLbl(m.mes)}</text>` : '').join('');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Evolução da reserva">
     ${grade}<path d="${area}" fill="var(--navy)" opacity=".08"/><path d="${linha}" fill="none" stroke="var(--navy)" stroke-width="2.2"/>${linhasMeta}${pontos}${rotulos}</svg>`;
 }
@@ -8186,8 +8206,8 @@ async function cashflowForm(onSave, preType) {
       ${field('Data *', 'due_date', { type: 'date' })}
     </div>
     <div class="seg-toggle" id="cf-escopo-toggle" style="margin-top:0">
-      <label class="on"><input type="radio" name="escopo" value="empresa" checked>🏢 Empresa</label>
-      <label><input type="radio" name="escopo" value="pessoal">👤 Pessoal</label>
+      <label class="on"><input type="radio" name="escopo" value="empresa" checked>${svgIcon('building')} Empresa</label>
+      <label><input type="radio" name="escopo" value="pessoal">${svgIcon('users')} Pessoal</label>
     </div>
     ${field('Recorrência', 'recurrence', { options: [{ v: 'unica', t: 'Única (1x)' }, { v: 'mensal', t: 'Mensal (repetir)' }] })}
     <div id="cf-occ" style="display:none">${field('Quantos meses', 'occurrences', { type: 'number', value: 12 })}</div>
@@ -8347,10 +8367,10 @@ async function prestacaoContasModal(payoutId, voltar) {
     <div class="form-row">${field('Pix usado no repasse', 'pix', { value: pixInicial })}${field('Banco', 'banco', { value: '' })}</div>
     <textarea id="pc-texto" rows="18" style="width:100%;font-family:inherit;font-size:13.5px;line-height:1.45"></textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" class="btn-ghost" id="pc-copiar">📋 Copiar texto</button>
+      <button type="button" class="btn-ghost" id="pc-copiar">${svgIcon('clipboard')} Copiar texto</button>
       ${voltar ? '<button type="button" class="btn-ghost" id="pc-voltar">← Voltar aos repasses</button>' : ''}
     </div>
-    <button type="button" class="btn-gold" id="pc-enviar" style="width:100%;margin-top:12px">📲 Enviar prestação de contas para ${esc(d.cliente || 'o cliente')} no WhatsApp</button>
+    <button type="button" class="btn-gold" id="pc-enviar" style="width:100%;margin-top:12px">${svgIcon('send')} Enviar prestação de contas para ${esc(d.cliente || 'o cliente')} no WhatsApp</button>
   </div>`);
   const area = box.querySelector('#pc-texto');
   const atualizar = async () => {
@@ -8370,7 +8390,7 @@ async function prestacaoContasModal(payoutId, voltar) {
     try {
       await api(`/api/acordos/repasses/${payoutId}/prestacao/enviar`, { method: 'POST', body: JSON.stringify({ texto: area.value }) });
       toast('Prestação de contas enviada no WhatsApp');
-      enviar.textContent = '✅ Enviada';
+      enviar.textContent = 'Enviada';
     } catch (e) { toast(e.message, 'error'); enviar.disabled = false; enviar.textContent = 'Tentar enviar de novo'; }
   };
   openModal('Prestação de contas', box, { wide: true });
@@ -8532,6 +8552,15 @@ function wireKanbanNav(boardId, opts = {}) {
   const navDir = wrap.querySelector('.kanban-nav-dir');
   if (navEsq) navEsq.onclick = () => board.scrollBy({ left: -larguraColuna(), behavior: 'smooth' });
   if (navDir) navDir.onclick = () => board.scrollBy({ left: larguraColuna(), behavior: 'smooth' });
+  // Seta só quando há coluna escondida daquele lado: no começo ela cobria o nome da 1ª.
+  const setas = () => {
+    if (navEsq) navEsq.hidden = board.scrollLeft < 4;
+    if (navDir) navDir.hidden = board.scrollLeft + board.clientWidth > board.scrollWidth - 4;
+  };
+  board.addEventListener('scroll', setas, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(setas).observe(board);
+  setas();
+  requestAnimationFrame(setas);
   if (!opts.alturaTela) return () => {};
   let observador = null;
   const ajustarAltura = () => {
@@ -8702,7 +8731,7 @@ function attachConflictCheck(form, { skip = false } = {}) {
         const r = await api(`/api/clients/conflito?nome=${encodeURIComponent(nome)}&cpf=${encodeURIComponent(cpf)}`);
         if (!r.achados.length) { box.style.display = 'none'; return; }
         box.style.display = '';
-        box.innerHTML = `<strong style="color:var(--amber,#b8860b)">⚠ Possível conflito de interesses — confira antes de aceitar:</strong>
+        box.innerHTML = `<strong style="color:var(--amber,#b8860b)">${svgIcon('alert')} Possível conflito de interesses — confira antes de aceitar:</strong>
           ${r.achados.slice(0, 6).map((a) => `<div style="margin-top:4px"><strong>${esc(a.nome)}</strong> <small style="color:var(--text-muted)">· ${esc(a.detalhe)}</small></div>`).join('')}`;
       } catch { box.style.display = 'none'; }
     }, 450);
@@ -8848,7 +8877,7 @@ async function leadDetail(id, onSave) {
     l.next_followup ? 'Follow-up: ' + fmtDate(l.next_followup) : '',
   ].filter(Boolean).join(' · ');
   const form = el(`<div class="form-grid">
-    <div><strong style="font-size:18px">${l.name}</strong><br><small style="color:var(--text-muted)">${l.source || ''}${l.legal_area ? ' · ' + l.legal_area : ''}</small></div>
+    <div><strong style="font-size:18px">${l.name}</strong><br><small style="color:var(--text-muted)">${[l.source, l.legal_area].filter(Boolean).map(rotulo).join(' · ')}</small></div>
     <div>${l.phone ? esc(l.phone) + waBtn(l.phone, 'WhatsApp') : ''} ${l.email ? '· ' + esc(l.email) : ''}</div>
     ${l.phone ? `<button type="button" class="btn-gold btn-sm" id="wa-crm-lead" style="align-self:start">${svgIcon('chat')}Chamar no WhatsApp do CRM — lead novo</button>` : ''}
     ${info ? `<div style="font-size:13px;color:var(--text-soft)">${info}</div>` : ''}
@@ -9072,7 +9101,7 @@ async function propostaForm(onSave, lead = null, existing = null) {
     <button type="button" class="btn-sm" id="add-dep" style="align-self:flex-start">+ Dependente</button>
 
     ${sec('Honorários')}
-    <label class="hon-mod" style="border:1px solid var(--gold);border-radius:10px;padding:10px 12px;background:rgba(193,154,78,.07)"><input type="checkbox" id="hon-apenas-exito"> <span><strong>💼 Apenas êxito</strong> — sem valor fixo nem entrada (ex.: 30% sobre o proveito)</span></label>
+    <label class="hon-mod" style="border:1px solid var(--gold);border-radius:10px;padding:10px 12px;background:rgba(193,154,78,.07)"><input type="checkbox" id="hon-apenas-exito"> <span><strong>${svgIcon('briefcase')} Apenas êxito</strong> — sem valor fixo nem entrada (ex.: 30% sobre o proveito)</span></label>
     <div id="hon-exito-only" style="display:none">
       ${field('Percentual de êxito (%) *', 'exito_only_pct', { type: 'number' })}
       <p class="sub" style="margin-top:-6px">A proposta e o contrato constarão como <strong>honorários exclusivamente de êxito</strong>, sem cobrança inicial.</p>
@@ -9573,7 +9602,7 @@ function buildFichaHtml(f) {
   return `
     ${sec('Qualificação (cabeçalho da peça)', `<div style="white-space:pre-wrap;font-size:13px">${esc(f.header && f.header.qualificacao || '—')}</div>`)}
     ${sec('Cliente', row('Nome', cl.name) + row('CPF/CNPJ', cl.cpf_cnpj) + row('E-mail', cl.email) + (cl.phone ? `<div><strong>Telefone:</strong> ${esc(cl.phone)} ${waBtn(cl.phone, 'WhatsApp')}</div>` : '') + row('Endereço', cl.address))}
-    ${sec('Processo', row('Título', c.title) + (c.case_number ? `<div><strong>Número:</strong> ${procNumHtml(c.case_number)}</div>` : '') + row('Área', c.legal_area) + row('Fase', c.phase) + row('Etapa de produção', FICHA_STAGE[c.production_stage] || '—') + slaTxt + row('Responsável', c.assignee_name) + row('Parceiro', c.partner_name) + (labels.length ? `<div><strong>Etiquetas:</strong> ${labels.map(esc).join(', ')}</div>` : ''))}
+    ${sec('Processo', row('Título', c.title) + (c.case_number ? `<div><strong>Número:</strong> ${procNumHtml(c.case_number)}</div>` : '') + row('Área', c.legal_area && rotulo(c.legal_area)) + row('Fase', c.phase && rotulo(c.phase)) + row('Etapa de produção', FICHA_STAGE[c.production_stage] || '—') + slaTxt + row('Responsável', c.assignee_name) + row('Parceiro', c.partner_name) + (labels.length ? `<div><strong>Etiquetas:</strong> ${labels.map(esc).join(', ')}</div>` : ''))}
     ${f.case_summary ? sec('Resumo do caso', `<div style="white-space:pre-wrap;font-size:13px">${esc(f.case_summary)}</div>`) : ''}
     ${sec('Histórico de produção', notes)}
     ${sec('Andamentos processuais', movs)}
@@ -9635,7 +9664,7 @@ async function fichaCliente(id, onSave) {
   const wrap = el(`<div>
     <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
       <button class="btn-gold btn-sm" id="fc-edit" type="button">${svgIcon('edit')}Editar cadastro</button>
-      <button class="btn-sm" id="fc-tudo" type="button" title="Dativo, parceria, processos, financeiro, acordos, movimentações, prazos e documentos">🔎 Tudo do cliente</button>
+      <button class="btn-sm" id="fc-tudo" type="button" title="Dativo, parceria, processos, financeiro, acordos, movimentações, prazos e documentos">${svgIcon('search')} Tudo do cliente</button>
       <button class="btn-sm" id="fc-print" type="button">${svgIcon('printer')}Imprimir / PDF</button>
       <button class="btn-sm" id="fc-copy" type="button">Copiar</button>
       <button class="btn-sm" id="fc-export-lgpd" type="button" title="Baixa um arquivo com tudo que o escritório guarda sobre este cliente — direito de portabilidade, LGPD art. 18">${svgIcon('download')}Baixar dados (LGPD)</button>
@@ -10045,7 +10074,7 @@ async function caseDetail(id, onSave) {
           <div id="prod-labels" style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">${labels.map((l, i) => `<span style="font-size:11px;background:var(--gold-soft,#efe3c8);color:var(--navy);padding:2px 8px;border-radius:10px">${esc(l)} <a href="#" data-rmlab="${i}" style="color:var(--red);text-decoration:none">×</a></span>`).join('') || '<small style="color:var(--text-muted)">nenhuma</small>'}</div>
           <div style="display:flex;gap:6px"><input id="prod-newlabel" placeholder="nova etiqueta" style="flex:1"><button class="btn-sm" type="button" id="prod-addlabel">+ etiqueta</button></div></div>
         <div style="margin-top:10px"><small style="color:var(--text-muted)">Pendências (falta algo?)</small>
-          <div id="prod-pend">${pend.length ? pend.map((n) => `<div class="mini-row" style="padding:5px 0"><span>⚠ ${esc(n.text)}<br><small style="color:var(--text-muted)">${esc(n.author_name || '')} · ${fmtDate(n.created_at)}</small></span><button class="btn-sm" type="button" data-resolve="${n.id}">Resolver</button></div>`).join('') : '<small style="color:var(--green)">Sem pendências</small>'}</div>
+          <div id="prod-pend">${pend.length ? pend.map((n) => `<div class="mini-row" style="padding:5px 0"><span>${svgIcon('alert')} ${esc(n.text)}<br><small style="color:var(--text-muted)">${esc(n.author_name || '')} · ${fmtDate(n.created_at)}</small></span><button class="btn-sm" type="button" data-resolve="${n.id}">Resolver</button></div>`).join('') : '<small style="color:var(--green)">Sem pendências</small>'}</div>
           <div style="display:flex;gap:6px;margin-top:4px"><input id="prod-newpend" placeholder="o que falta…" style="flex:1"><button class="btn-sm" type="button" id="prod-addpend">+ pendência</button></div></div>
         <div style="margin-top:10px"><small style="color:var(--text-muted)">${svgIcon('note', 'ic-inline')}Observação do card (aparece na face do card no quadro)</small>
           <div style="display:flex;gap:6px;margin-top:4px"><textarea id="prod-obs" placeholder="ex.: cliente pediu urgência · aguardar laudo Dr. X" style="flex:1;min-height:46px;resize:vertical">${esc(p.production_obs || '')}</textarea><button class="btn-sm" type="button" id="prod-obs-save" style="align-self:flex-start">Salvar</button></div></div>
@@ -10203,7 +10232,7 @@ async function deadlineForm(onSave, preset = {}) {
       form.querySelector('#calc-out').innerHTML =
         `Vencimento: <strong style="color:var(--navy-deep)">${fmtDate(r.vencimento)}</strong>` +
         (r.dias_pulados ? ` <small>(${r.dias_pulados} dia(s) não útil(eis) pulado(s))</small>` : '') +
-        `<br><small style="color:var(--amber,#b8860b)">⚠ ${r.aviso}</small>`;
+        `<br><small style="color:var(--amber,#b8860b)">${svgIcon('alert')} ${r.aviso}</small>`;
     } catch (e) { form.querySelector('#calc-out').textContent = e.message; }
   };
   ['#calc-inicio', '#calc-dias', '#calc-uteis', '#calc-susp'].forEach((s) => { form.querySelector(s).onchange = calc; });
@@ -10515,7 +10544,7 @@ function portalHub() {
     $('#portal-checklist').innerHTML = comFalta.length ? comFalta.map((c) => `<div class="card" style="margin-top:16px">
       <div style="padding:14px 18px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">Documentos — ${esc(c.title)}</strong>
         <small style="color:var(--text-muted);margin-left:6px">${c.completos} de ${c.total} enviados</small></div>
-      ${c.itens.map((i) => `<div class="mini-row"><span>${i.done ? '✅' : '⏳'} ${esc(i.label)}</span>
+      ${c.itens.map((i) => `<div class="mini-row"><span>${i.done ? svgIcon('check') : svgIcon('clock')} ${esc(i.label)}</span>
         ${i.done ? '<small style="color:var(--text-muted)">enviado</small>' : `<label class="btn-sm" style="cursor:pointer">Enviar<input type="file" accept="application/pdf,image/*" capture="environment" hidden data-up-case="${c.case_id}" data-up-item="${esc(i.label)}"></label>`}</div>`).join('')}
     </div>`).join('') : '';
     document.querySelectorAll('[data-up-case]').forEach((inp) => inp.onchange = async () => {
@@ -10622,10 +10651,10 @@ function readFileAsDataUrl(file) {
 // Situação da ponte do Obsidian (programa do computador do escritório que mantém
 // o cofre e o CRM em dia sozinho; ver scripts/ponte-obsidian).
 function textoPonteObsidian(p) {
-  if (!p || p.estado === 'nunca') return '⚪ Ponte do Obsidian: ainda não se conectou. Ela roda no computador do escritório.';
+  if (!p || p.estado === 'nunca') return 'Ponte do Obsidian: ainda não se conectou. Ela roda no computador do escritório.';
   const quando = p.minutos < 60 ? `há ${p.minutos} min` : p.minutos < 1440 ? `há ${Math.round(p.minutos / 60)} h` : `há ${Math.round(p.minutos / 1440)} dia(s)`;
-  if (p.estado === 'conectada') return `🟢 Ponte do Obsidian conectada (último sinal ${quando})${p.erro ? ` · último ciclo com erro: ${esc(p.erro)}` : ''}.`;
-  return `🔴 Ponte do Obsidian parada: último sinal ${quando}. Confira se o computador do escritório está ligado.`;
+  if (p.estado === 'conectada') return `Ponte do Obsidian conectada (último sinal ${quando})${p.erro ? ` · último ciclo com erro: ${esc(p.erro)}` : ''}.`;
+  return `Ponte do Obsidian parada: último sinal ${quando}. Confira se o computador do escritório está ligado.`;
 }
 
 // ── Biblioteca de peças — reimportar direto do cofre Obsidian, sem terminal ──
@@ -11074,7 +11103,7 @@ async function datDemandas(c) {
         <td><strong>${d.comarca}</strong>${d.origem === 'auto_djen' ? '<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy);margin-left:6px;font-size:10px">Auto</span>' : ''}<br><small style="color:var(--text-muted)">${d.process_number || ''}</small></td>
         <td>${d.assisted_name || '—'}</td>
         <td>${d.assunto ? `<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)">${esc(d.assunto)}</span>` : '<small style="color:var(--text-muted)">—</small>'}</td>
-        <td><small style="color:var(--text-muted)">${esc(d.area)}</small></td><td>${fmtDate(d.nomeacao_date)}</td>
+        <td><small style="color:var(--text-muted)">${esc(rotulo(d.area))}</small></td><td>${fmtDate(d.nomeacao_date)}</td>
         <td>${money(d.estimated_value)}</td><td>${datStatusBadge(d.status)}${d.eflow_protocolo ? `<br><small style="color:var(--text-muted)">Prot. ${esc(d.eflow_protocolo)}</small>` : ''}${d.status === 'recusada' && d.rejection_reason ? `<br><small style="color:var(--text-muted)" title="${esc(d.rejection_reason)}">${esc(d.rejection_reason.length > 40 ? d.rejection_reason.slice(0, 40) + '…' : d.rejection_reason)}</small>` : ''}</td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-sm" data-dcase="${d.id}">Abrir</button><button class="btn-sm" data-edit-dcase="${d.id}">Editar</button></div></td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Nenhuma demanda dativa</div>';
@@ -11335,7 +11364,7 @@ async function dativeCaseDetail(id, onSave) {
         : `<button type="button" class="btn-gold btn-sm" id="dat-mover-esteira">Mover para a esteira de produção</button>`}
       <button type="button" class="btn-sm" id="dat-add-relato">+ Incluir relato</button>
       <button type="button" class="btn-sm" id="dat-gerar-aceite">Gerar aceite de nomeação</button>
-      ${d.process_number ? `<button type="button" class="btn-sm" id="dat-extrair-ia" title="Preenche juízo/Id da decisão/qualificação da parte a partir da movimentação já monitorada — só o que ainda estiver vazio">✨ Extrair da movimentação (IA)</button>` : ''}
+      ${d.process_number ? `<button type="button" class="btn-sm" id="dat-extrair-ia" title="Preenche juízo/Id da decisão/qualificação da parte a partir da movimentação já monitorada — só o que ainda estiver vazio">${svgIcon('ia')} Extrair da movimentação (IA)</button>` : ''}
       ${d.status !== 'recusada' ? `<button type="button" class="btn-sm" id="dat-recusar" style="color:var(--red,#c0392b);border-color:var(--red,#c0392b)">Recusar nomeação</button>` : ''}
     </div>
     ${recusaHtml}
@@ -11451,8 +11480,8 @@ async function dativeCaseDetail(id, onSave) {
     try {
       const r = await api(`/api/dative/cases/${id}/extrair-ia`, { method: 'POST', body: '{}' });
       if (r.extraido) { toast('Dados extraídos e preenchidos'); closeModal(); dativeCaseDetail(id, onSave); }
-      else { toast(r.message || 'Nada novo encontrado', 'error'); extrairIaBtn.disabled = false; extrairIaBtn.textContent = '✨ Extrair da movimentação (IA)'; }
-    } catch (e) { toast(e.message, 'error'); extrairIaBtn.disabled = false; extrairIaBtn.textContent = '✨ Extrair da movimentação (IA)'; }
+      else { toast(r.message || 'Nada novo encontrado', 'error'); extrairIaBtn.disabled = false; extrairIaBtn.textContent = 'Extrair da movimentação (IA)'; }
+    } catch (e) { toast(e.message, 'error'); extrairIaBtn.disabled = false; extrairIaBtn.textContent = 'Extrair da movimentação (IA)'; }
   };
   const gerarAceiteBtn = form.querySelector('#dat-gerar-aceite');
   if (gerarAceiteBtn) gerarAceiteBtn.onclick = async () => {
@@ -11667,7 +11696,7 @@ async function contractEditor(id, onSave) {
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" class="btn-gold btn-sm" id="toggle-complete">Completar informações faltantes</button>
-      <button type="button" class="btn-sm" id="buscar-partes" title="Lê o que o cliente mandou no WhatsApp: se houver dados de mais de uma pessoa (ex.: o casal), os dois entram no contrato, cada um com procuração e declaração próprias. Nada é enviado.">🔎 Buscar contratantes na conversa</button>
+      <button type="button" class="btn-sm" id="buscar-partes" title="Lê o que o cliente mandou no WhatsApp: se houver dados de mais de uma pessoa (ex.: o casal), os dois entram no contrato, cada um com procuração e declaração próprias. Nada é enviado.">${svgIcon('search')} Buscar contratantes na conversa</button>
       <button type="button" class="btn-sm" id="reprocess-ct">Regenerar com modelo atual</button>
     </div>
     <div id="complete-panel" class="complete-panel" style="display:none">
@@ -11826,10 +11855,10 @@ async function contractEditor(id, onSave) {
     box.innerHTML = coContratantes.length ? coContratantes.map((p, i) => `<div class="card" style="padding:10px" data-co="${i}">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Contratante ${i + 2}${p.origem === 'conversa' ? ' <small style="color:var(--text-muted);font-weight:400">(lido da conversa)</small>' : ''}</b>
           <button type="button" class="btn-ghost" data-co-del="${i}" style="color:var(--red)">Remover</button></div>
-        ${p.cpf && p.cpf_valido === false ? '<p style="color:var(--red);font-size:12.5px;margin:0 0 6px">⚠️ O CPF lido não confere no dígito verificador: confira.</p>' : ''}
+        ${p.cpf && p.cpf_valido === false ? '<p style="color:var(--red);font-size:12.5px;margin:0 0 6px">' + svgIcon('alert') + ' O CPF lido não confere no dígito verificador: confira.</p>' : ''}
         <div class="form-row" style="flex-wrap:wrap">${CO_CAMPOS.map(([k, rot]) => `<label style="flex:1;min-width:160px">${rot}<input data-co-campo="${k}" value="${esc(p[k] || '')}"></label>`).join('')}</div>
         <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:400"><input type="checkbox" data-co-campo="mesmo_endereco" ${p.mesmo_endereco ? 'checked' : ''} style="width:auto"> Mesmo endereço do titular</label>
-      </div>`).join('') : '<small style="color:var(--text-muted)">Só o titular. Use "🔎 Buscar contratantes na conversa" ou adicione à mão.</small>';
+      </div>`).join('') : '<small style="color:var(--text-muted)">Só o titular. Use "' + svgIcon('search') + ' Buscar contratantes na conversa" ou adicione à mão.</small>';
     box.querySelectorAll('[data-co]').forEach((card) => {
       const i = Number(card.dataset.co);
       card.querySelectorAll('[data-co-campo]').forEach((inp) => {
@@ -11902,7 +11931,7 @@ async function contractEditor(id, onSave) {
       const nomes = (r.contratantes || []).map((c) => `${c.nome}${c.faltam && c.faltam.length ? ` (falta: ${c.faltam.join(', ').replace('profissao', 'profissão').replace('endereco', 'endereço')})` : ''}`);
       toast(r.contratantes && r.contratantes.length ? `Contratantes no contrato: ${nomes.join('; ')}` : 'A conversa não tem dados de outra pessoa.');
       closeModal(); contractEditor(id, onSave);
-    } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = '🔎 Buscar contratantes na conversa'; }
+    } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Buscar contratantes na conversa'; }
   };
 
   wrap.querySelector('#reprocess-ct').onclick = async () => {
@@ -12101,7 +12130,7 @@ async function movDetail(m, procId, onSave) {
   const full = `${m.title ? m.title + '\n\n' : ''}${m.description || ''}`.trim();
   const wrap = el(`<div class="form-grid">
     <button class="btn-sm" id="mov-back" style="align-self:flex-start">‹ Voltar ao processo</button>
-    <small style="color:var(--text-muted)">${fmtDate(m.movement_date)} · ${m.source || ''}</small>
+    <small style="color:var(--text-muted)">${fmtDate(m.movement_date)} · ${m.source ? rotulo(m.source) : ''}</small>
     <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;white-space:pre-wrap;font-size:13.5px;line-height:1.65;max-height:52vh;overflow:auto">${(full || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn-sm" id="mov-copy">Copiar movimentação</button>
@@ -12173,7 +12202,7 @@ async function processDetail(id, onSave) {
   const p = await api('/api/processes/' + id);
   const clamp = (s) => { s = (s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); return s.length > 150 ? s.slice(0, 150) + '…' : s; };
   const movs = (p.movements || []).map((m, i) => `<div class="mov-row" data-mi="${i}" style="padding:10px 8px;border-bottom:1px solid var(--border-soft);cursor:pointer;border-radius:8px">
-    <small style="color:var(--text-muted)">${fmtDate(m.movement_date)} · ${m.source}</small>
+    <small style="color:var(--text-muted)">${fmtDate(m.movement_date)} · ${rotulo(m.source)}</small>
     <div style="font-size:13px"><strong>${(m.title || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</strong> ${m.description ? '— ' + clamp(m.description) : ''}</div>
     <small style="color:var(--gold)">abrir na íntegra ›</small></div>`).join('') || '<p class="empty">Sem movimentações ainda</p>';
   const wrap = el(`<div class="form-grid">
@@ -12840,7 +12869,7 @@ document.addEventListener('click', (e) => { if (e.target.closest && e.target.clo
 async function mutiraoPrazos() {
   const itens = await api('/api/prazos-detectados/mutirao').catch((e) => { toast(e.message, 'error'); return null; });
   if (!itens) return;
-  const G = { urgente: ['🔴 Vencem em até 5 dias — confirme já', true], normal: ['🟡 Demais prazos', true], vencido: ['⚪ Vencimento calculado já passou — provavelmente já tratados fora do CRM', false] };
+  const G = { urgente: ['Vencem em até 5 dias — confirme já', true], normal: ['Demais prazos', true], vencido: ['Vencimento calculado já passou — provavelmente já tratados fora do CRM', false] };
   const sec = (g) => {
     const lista = itens.filter((i) => i.grupo === g);
     if (!lista.length) return '';
@@ -12890,7 +12919,7 @@ async function revisarClientesProcessos() {
   if (!lista.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="card" style="margin-bottom:16px;border:1px solid var(--gold)">
     <div style="padding:14px 18px;border-bottom:1px solid var(--border)">
-      <strong style="color:var(--navy)">⚠ Conferir cliente de ${lista.length} processo${lista.length > 1 ? 's' : ''}</strong>
+      <strong style="color:var(--navy)">${svgIcon('alert')} Conferir cliente de ${lista.length} processo${lista.length > 1 ? 's' : ''}</strong>
       <div class="sub">O cliente vinculado parece ser a parte contrária (empresa ou ente público). Escolha quem você representa.</div></div>
     ${lista.map((r) => `<div class="mini-row" style="align-items:flex-start;gap:10px;flex-wrap:wrap">
       <span style="flex:1;min-width:220px"><strong>${esc(r.process_number)}</strong><br>
@@ -12926,7 +12955,7 @@ async function processosDuplicados() {
   if (!grupos.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="card" style="margin-bottom:16px;border:1px solid var(--gold)">
     <div style="padding:14px 18px;border-bottom:1px solid var(--border)">
-      <strong style="color:var(--navy)">⚠ ${grupos.length} processo${grupos.length > 1 ? 's' : ''} cadastrado${grupos.length > 1 ? 's' : ''} em duplicidade</strong>
+      <strong style="color:var(--navy)">${svgIcon('alert')} ${grupos.length} processo${grupos.length > 1 ? 's' : ''} cadastrado${grupos.length > 1 ? 's' : ''} em duplicidade</strong>
       <div class="sub">O mesmo número entrou com e sem máscara. Unir junta movimentações, prazos e alertas num só cadastro (repetidas são removidas).</div></div>
     ${grupos.map((g, i) => `<div class="mini-row" style="align-items:flex-start;gap:10px;flex-wrap:wrap">
       <span style="flex:1;min-width:220px"><strong>${esc(g.process_number)}</strong> · ${g.copias.length} cópias
@@ -12965,13 +12994,13 @@ document.addEventListener('click', async (e) => {
 function abrirRegistrar() {
   const recarregar = () => { try { router(); } catch {} };
   const OPCOES = [
-    ['💸', 'Recebi um pagamento', 'Dinheiro que já entrou (honorário, parcela, acordo)', () => recebimentoForm(recarregar)],
-    ['⚖️', 'Prazo processual', 'Um prazo de processo com data-limite', () => deadlineForm(recarregar)],
-    ['📅', 'Compromisso', 'Audiência, reunião, pessoal, recado ou remédio', () => eventForm(recarregar)],
-    ['✅', 'Tarefa', 'Algo para fazer, com data', () => taskForm(recarregar)],
-    ['🤝', 'Acordo', 'Acordo judicial ou extrajudicial com valores', () => acordoForm(recarregar)],
-    ['👤', 'Cliente', 'Cadastro de um cliente novo', () => clientForm(null, recarregar)],
-    ['📥', 'Possível cliente', 'Alguém que procurou o escritório (lead)', () => leadForm(recarregar)],
+    [svgIcon('wallet'), 'Recebi um pagamento', 'Dinheiro que já entrou (honorário, parcela, acordo)', () => recebimentoForm(recarregar)],
+    [svgIcon('scale'), 'Prazo processual', 'Um prazo de processo com data-limite', () => deadlineForm(recarregar)],
+    [svgIcon('calendar'), 'Compromisso', 'Audiência, reunião, pessoal, recado ou remédio', () => eventForm(recarregar)],
+    [svgIcon('check'), 'Tarefa', 'Algo para fazer, com data', () => taskForm(recarregar)],
+    [svgIcon('swap'), 'Acordo', 'Acordo judicial ou extrajudicial com valores', () => acordoForm(recarregar)],
+    [svgIcon('users'), 'Cliente', 'Cadastro de um cliente novo', () => clientForm(null, recarregar)],
+    [svgIcon('leads'), 'Possível cliente', 'Alguém que procurou o escritório (lead)', () => leadForm(recarregar)],
   ];
   const wrap = el(`<div class="registrar-grade">${OPCOES.map(([ic, t, d], i) => `
     <button type="button" class="registrar-op" data-op="${i}"><span class="registrar-ic">${ic}</span><span><strong>${t}</strong><small>${d}</small></span></button>`).join('')}</div>`);
@@ -12998,7 +13027,7 @@ async function recebimentoForm(onSave, pre = {}) {
     ${pre.valor || pre.data ? '<p class="sub" style="margin-top:-6px">Valor e data lidos do comprovante pela IA — confira antes de registrar.</p>' : ''}
     ${field('Forma', 'forma', { value: 'PIX', options: ['PIX', 'Transferência', 'Boleto', 'Cartão', 'Dinheiro', 'Depósito judicial', 'Outro'].map((v) => ({ v, t: v })) })}
     ${field('Referente a', 'descricao', { value: pre.descricao || '', placeholder: 'ex.: 2ª parcela dos honorários' })}
-    ${pre.comprovante_media_id ? '<p class="sub">📎 O comprovante recebido no WhatsApp será guardado nos documentos do cliente.</p>' : field('Comprovante (opcional)', 'comprovante', { type: 'file' })}
+    ${pre.comprovante_media_id ? '<p class="sub">' + svgIcon('paperclip') + ' O comprovante recebido no WhatsApp será guardado nos documentos do cliente.</p>' : field('Comprovante (opcional)', 'comprovante', { type: 'file' })}
     <button type="submit" class="btn-primary">Registrar recebimento</button>
   </form>`);
   const inpFile = form.querySelector('[name=comprovante]');
@@ -13096,7 +13125,7 @@ async function dashResultados(c) {
     </div>
     <div class="cockpit-panels" style="margin-bottom:14px">
       <div class="card"><strong style="font-size:13px;color:var(--navy-deep)">Resultados</strong><div style="margin-top:8px">${barras || '<p class="sub">Nenhum resultado registrado.</p>'}</div></div>
-      <div class="card"><strong style="font-size:13px;color:var(--navy-deep)">Como a provisão é calculada</strong>
+      <div class="card" style="padding:16px 18px"><strong style="font-size:13px;color:var(--navy-deep)">Como a provisão é calculada</strong>
         <p class="sub" style="margin-top:8px;line-height:1.5">Para cada processo em andamento: <strong>valor da causa × taxa de sucesso (${pct(r.taxa_sucesso)}) × média obtida (${pct(r.pct_obtido_medio)}) × honorário do caso</strong> (30%, ou a sua parte na parceria). Ficam fora: dativos (o valor vem do arbitramento) e defesas (cliente ré).
         ${r.em_andamento_sem_valor ? `<br><strong>${r.em_andamento_sem_valor}</strong> processo(s) em andamento sem valor da causa não entram na conta.` : ''}
         ${r.repasse_parceiro ? `<br>Repasses a parceiros lançados: <strong>${money(r.repasse_parceiro)}</strong>.` : ''}</p></div>

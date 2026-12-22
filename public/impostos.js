@@ -51,7 +51,7 @@
     const renderPerfil = () => {
       $('#imp-perfil').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">${perfil.emitentes.map((e) => `
         <div class="card" style="padding:14px 16px" data-em="${e.id}">
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--gold);font-weight:700">${e.tipo === 'pf' ? 'Pessoa física — CNPJ técnico' : 'Sociedade individual de advocacia'}</div>
+          <div style="font-size:12px;color:var(--gold);font-weight:700">${e.tipo === 'pf' ? 'Pessoa física — CNPJ técnico' : 'Sociedade individual de advocacia'}</div>
           <label style="display:block;margin-top:8px;font-size:12px">Nome<input data-f="nome" value="${esc(e.nome)}" ${isAdmin ? '' : 'disabled'} style="width:100%"></label>
           <label style="display:block;margin-top:6px;font-size:12px">CNPJ<input data-f="documento" value="${esc(e.documento || '')}" placeholder="ainda não informado" ${isAdmin ? '' : 'disabled'} style="width:100%"></label>
           <label style="display:block;margin-top:6px;font-size:12px">Regime<select data-f="regime" ${isAdmin ? '' : 'disabled'} style="width:100%">${opt(dados.rotulos.regime, e.regime)}</select></label>

@@ -178,10 +178,10 @@ async function abrirAuditoriaModal() {
         <div class="kpi"><div class="label">Falhas de envio (7 dias)</div><div class="value ${s.falhas.envio_7d ? 'money' : ''}">${s.falhas.envio_7d}</div></div>
         <div class="kpi"><div class="label">Falhas de transcrição (7 dias)</div><div class="value ${s.falhas.transcricao_7d ? 'money' : ''}">${s.falhas.transcricao_7d}</div></div>
         <div class="kpi"><div class="label">Quedas de conexão (7 dias)</div><div class="value ${s.falhas.conexao_7d ? 'money' : ''}">${s.falhas.conexao_7d}</div></div>
-        <div class="kpi"><div class="label">🚨 Risco de bloqueio do número (7 dias)</div><div class="value" style="${s.falhas.risco_bloqueio_7d ? 'color:var(--red);font-weight:700' : ''}">${s.falhas.risco_bloqueio_7d}</div></div>
+        <div class="kpi"><div class="label">${svgIcon('alert')} Risco de bloqueio do número (7 dias)</div><div class="value" style="${s.falhas.risco_bloqueio_7d ? 'color:var(--red);font-weight:700' : ''}">${s.falhas.risco_bloqueio_7d}</div></div>
       </div>
       ${s.falhas.risco_bloqueio_7d ? `<div class="card" style="padding:14px 16px;border-left:3px solid var(--red);margin-bottom:16px">
-          <strong style="color:var(--red)">🚨 A Uazapi sinalizou risco de bloqueio do número nos últimos 7 dias.</strong>
+          <strong style="color:var(--red)">${svgIcon('alert')} A Uazapi sinalizou risco de bloqueio do número nos últimos 7 dias.</strong>
           Reduza o envio automático até confirmar que a situação normalizou — ver "Avisos recentes" abaixo.
         </div>` : ''}
       ${!s.connected ? `<div class="card" style="padding:14px 16px;border-left:3px solid var(--red);margin-bottom:16px">
@@ -751,7 +751,7 @@ Object.assign(ROUTES, {
               anexo = `<br><a href="${url}" target="_blank" rel="noopener" class="wa-anexo-link">${svgIcon('paperclip', 'ic-inline')}Abrir anexo</a>`;
             }
             if (!Number(m.from_me) && (mimeAnexo.startsWith('image/') || mimeAnexo === 'application/pdf')) {
-              anexo += ` <button type="button" class="btn-sm" data-comprovante="${m.media_id}" style="font-size:11px;padding:2px 8px;margin-left:6px" title="Lança no financeiro e guarda o comprovante">💸 É comprovante? Registrar</button>`;
+              anexo += ` <button type="button" class="btn-sm" data-comprovante="${m.media_id}" style="font-size:11px;padding:2px 8px;margin-left:6px" title="Lança no financeiro e guarda o comprovante">${svgIcon('wallet')} É comprovante? Registrar</button>`;
             }
             if (ehAudio && !String(m.body).includes('📝 Transcrição:')) {
               anexo += ` <button type="button" class="btn-sm" data-transcrever="${m.media_id}" style="font-size:11px;padding:2px 8px;margin-left:6px">Transcrever áudio</button>`;
@@ -796,7 +796,7 @@ Object.assign(ROUTES, {
         ]);
         if (!cx) { box.innerHTML = '<div class="wa-empty">Não foi possível carregar os dados deste contato.</div>'; return; }
         const STG = { separacao_documentos: 'Separação de docs', criacao_inicial: 'Criação inicial', revisao_inicial: 'Revisão inicial', aguardando_protocolo: 'Aguard. protocolo', protocolado: 'Protocolado', concluido: 'Concluído' };
-        const bloco = (t, inner) => `<div style="padding:8px 14px;border-bottom:1px solid var(--border-soft)"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:4px">${t}</div>${inner}</div>`;
+        const bloco = (t, inner) => `<div style="padding:8px 14px;border-bottom:1px solid var(--border-soft)"><div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">${t}</div>${inner}</div>`;
         let html = '';
         // Linha do card padrão de dados ("rótulo: valor"), usada nos cards
         // PROCESSO e FINANCEIRO abaixo — mesmo formato nos dois, só muda a cor
@@ -1263,7 +1263,7 @@ Object.assign(ROUTES, {
             <button class="btn-icon" id="wa-buscar-chat" title="Buscar nesta conversa">${svgIcon('search')}</button>
             <button class="btn-icon ${Number(c.pinned) || Number(c.archived) || c.assigned_user_id ? 'on' : ''}" id="wa-mais" title="Mais ações">${svgIcon('more')}</button>
             <button class="btn-icon ${focoConversa ? 'on' : ''}" id="wa-foco-conversa" title="${focoConversa ? 'Mostrar a lista de conversas' : 'Minimizar lista — ver só esta conversa'}">${svgIcon(focoConversa ? 'minimize' : 'expand', 'ic-xs')}</button>
-            <button class="btn-ghost btn-sm wa-ficha-btn ${ctxAberta ? 'on' : ''}" id="wa-info" title="Mostrar/ocultar a ficha do contato">👤 Ficha</button>
+            <button class="btn-ghost btn-sm wa-ficha-btn ${ctxAberta ? 'on' : ''}" id="wa-info" title="Mostrar/ocultar a ficha do contato">${svgIcon('users')} Ficha</button>
           </div>
           <div class="wa-digitando" id="wa-digitando" style="display:none">digitando…</div>
           <div class="wa-digitando" id="wa-staff-typing" style="display:none"></div>
@@ -1288,8 +1288,8 @@ Object.assign(ROUTES, {
             <button type="button" class="btn-icon btn-icon-sm" id="wa-reply-cancel" title="Cancelar resposta">${svgIcon('x', 'ic-xs')}</button>
           </div>
           <form class="wa-input" id="wa-reply">
-            <button type="button" class="btn-icon" id="wa-modelos" title="Respostas prontas">⚡</button>
-            <button type="button" class="btn-icon" id="wa-sugerir-horario" title="Sugerir próximos horários livres da agenda">📅</button>
+            <button type="button" class="btn-icon" id="wa-modelos" title="Respostas prontas">${svgIcon('reply')}</button>
+            <button type="button" class="btn-icon" id="wa-sugerir-horario" title="Sugerir próximos horários livres da agenda">${svgIcon('calendar')}</button>
             <button type="button" class="btn-icon" id="wa-anexar" title="Enviar documento ou imagem">${svgIcon('paperclip')}</button>
             <textarea name="text" placeholder="Digite uma mensagem" autocomplete="off" rows="1">${esc(textoAtual)}</textarea>
             <button type="button" class="btn-icon" id="wa-gravar" title="Gravar áudio">${svgIcon('mic')}</button>
@@ -2258,7 +2258,7 @@ function conferirDadosExtraidos(r, phone) {
     const valorInput = c === 'data_nascimento' ? `type="date"` : 'type="text"';
     return `<tr style="${incerto ? 'background:var(--amber-bg)' : ''}">
       <td><input type="checkbox" data-usar="${c}" ${marcar ? 'checked' : ''} aria-label="Usar ${ROT[c]}"></td>
-      <td><strong>${ROT[c]}</strong>${incerto ? `<br><small style="color:var(--amber)">⚠ ${esc(sg.aviso || 'Leitura incerta')}</small>` : ''}</td>
+      <td><strong>${ROT[c]}</strong>${incerto ? `<br><small style="color:var(--amber)">${svgIcon('alert')} ${esc(sg.aviso || 'Leitura incerta')}</small>` : ''}</td>
       <td><small style="color:var(--text-muted)">${esc(atual) || '—'}</small></td>
       <td><input ${valorInput} data-valor="${c}" value="${esc(sg.valor)}" style="width:100%">
         ${sg.alternativas.length ? `<small style="color:var(--text-muted)">outro doc: ${sg.alternativas.map((a) => esc(a.valor)).join(', ')}</small>` : ''}</td>
@@ -2327,7 +2327,7 @@ async function organizarSemCadastro() {
         <small style="color:var(--text-muted)">“${esc(r.ultima_msg || '')}”</small>
         ${r.triagem_motivo ? `<br><small>IA: ${esc(r.triagem_motivo)}</small>` : ''}</span>
       <select data-sc="${i}" aria-label="Categoria">${CAT.map(([v, t]) => `<option value="${v}" ${(r.triagem_categoria || 'outro') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    </div>`).join('') : '<div class="empty">Nenhum número sem cadastro 🎉</div>';
+    </div>`).join('') : '<div class="empty">Nenhum número sem cadastro </div>';
   };
   const carregar = async () => { lista = await api('/api/whatsapp-instance/sem-cadastro').catch(() => []); render(); };
   wrap.querySelector('#sc-sugerir').onclick = async (e) => {
