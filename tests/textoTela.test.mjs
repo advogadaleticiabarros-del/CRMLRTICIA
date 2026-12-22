@@ -37,6 +37,12 @@ test('nomePessoa: caixa alta vira nome próprio, com partículas minúsculas', (
   assert.equal(nomePessoa('INÁCIA POLONINI'), 'Inácia Polonini');
 });
 
+test('nomePessoa: nome digitado em caixa mista fica como foi digitado (siglas inclusive)', () => {
+  assert.equal(nomePessoa('Cliente Teste E2E 123'), 'Cliente Teste E2E 123');
+  assert.equal(nomePessoa('João Silva II'), 'João Silva II');
+  assert.equal(nomePessoa('Ana DOS Santos'), 'Ana dos Santos');
+});
+
 test('nomePessoa: empresa e sigla ficam como vieram', () => {
   assert.equal(nomePessoa('BANCO BMG S.A.'), 'BANCO BMG S.A.');
   assert.equal(nomePessoa('Padaria Modelo Ltda'), 'Padaria Modelo Ltda');

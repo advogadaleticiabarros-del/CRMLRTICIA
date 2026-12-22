@@ -29,7 +29,8 @@ function nomePessoa(nome) {
   return s.split(/\s+/).map((p, i) => {
     const min = p.toLocaleLowerCase('pt-BR');
     if (i > 0 && PARTICULAS_NOME.has(min)) return min;
-    if (!tudoMaiusculo && p !== p.toUpperCase() && p.slice(1) !== p.slice(1).toLowerCase()) return p; // McDonald, DiCaprio
+    // Nome digitado em caixa mista fica como a pessoa escreveu (siglas, "II", "McDonald").
+    if (!tudoMaiusculo) return p;
     return min.replace(/(^|[-'])(\p{L})/gu, (m, sep, l) => sep + l.toLocaleUpperCase('pt-BR'));
   }).join(' ');
 }
