@@ -88,17 +88,50 @@ export function criarAvisoDaPonte({ toleranciaMs = 5 * 60_000, agora = () => Dat
 
 /** Configurações do programa, com valores padrão seguros. */
 export function lerPreferencias(texto) {
-  const padrao = { iniciarComWindows: true, ponteAtiva: true };
+  const padrao = { iniciarComWindows: true, ponteAtiva: true, obsidianAtiva: true };
   try {
     const p = JSON.parse(texto || '{}');
-    return {
-      iniciarComWindows: typeof p.iniciarComWindows === 'boolean' ? p.iniciarComWindows : padrao.iniciarComWindows,
-      ponteAtiva: typeof p.ponteAtiva === 'boolean' ? p.ponteAtiva : padrao.ponteAtiva,
-    };
+    const sim = (k) => (typeof p[k] === 'boolean' ? p[k] : padrao[k]);
+    return { iniciarComWindows: sim('iniciarComWindows'), ponteAtiva: sim('ponteAtiva'), obsidianAtiva: sim('obsidianAtiva') };
   } catch {
     return padrao;
   }
 }
+
+/** Ponte do Obsidian dentro do programa (29/12/2026): texto do menu do ícone. */
+export function textoDoObsidian(estado, quando) {
+  const hora = quando ? ` (${new Date(quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})` : '';
+  return ({
+    ok: `Obsidian: em dia${hora}`,
+    erro: 'Obsidian: falhou, tenta de novo em 1 min',
+    esperando: 'Obsidian: a tarefa antiga do Windows está cuidando',
+    desligada: 'Obsidian: desligado neste computador',
+  })[estado] || 'Obsidian: iniciando…';
+}
+
+/** Ligar o Claude ao CRM pelo conector (login, sem instalar nada). */
+export function enderecoDoConector(crm) {
+  return `${String(crm).replace(/\/+$/, '')}/mcp`;
+}
+
+export function passosDoClaude(crm) {
+  return [
+    'O endereço do conector foi copiado. No Claude:',
+    '1. Configurações → Conectores → Adicionar conector personalizado.',
+    `2. Nome: CRM Jurídico. URL: ${enderecoDoConector(crm)} (é só colar).`,
+    '3. Clique em Conectar, entre no CRM com o seu e-mail e senha e clique em Autorizar.',
+    '4. No plano Pro individual: Configurações → Privacidade → desligue o uso das conversas para treinar modelos.',
+    '',
+    'Para mandar PDF, Word e print direto do computador, use também a extensão com chave (Configurações → Claude, no CRM).',
+  ].join('\n');
+}
+
+/** Onde procurar o Claude Desktop no Windows (pacote da loja ou instalador comum). */
+export const CLAUDE_DESKTOP = {
+  idDaLoja: 'Claude_pzs8sxrjxfjjc!Claude',
+  executaveis: [['AnthropicClaude', 'claude.exe'], ['Programs', 'Claude', 'Claude.exe']],
+  download: 'https://claude.ai/download',
+};
 
 /**
  * Atualização automática do programa (11/12/2026). O programa baixa a versão

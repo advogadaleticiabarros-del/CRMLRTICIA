@@ -30,7 +30,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const VERSAO = '1.0.2';
+export const VERSAO = '1.1.0';
 
 // ── Regras (testadas em tests/obsidianPonte.test.mjs) ───────────────────────
 
@@ -294,51 +294,107 @@ async function levarAoCrm(cfg, api) {
   return { notas: notas.length, enviadas, removidas, modelos, falhasModelos: falhas };
 }
 
-async function principal() {
-  const cfgArq = path.join(os.homedir(), '.crm-ponte-obsidian.json');
-  const cfg = lerJson(cfgArq, null);
-  if (!cfg?.servidor || !cfg?.token || !cfg?.cofre) { log(`falta a configuração em ${cfgArq}`); process.exit(1); }
-  const api = criarApi(cfg);
-  log(`ponte do Obsidian ${VERSAO} iniciada`);
+/**
+ * Trava entre pontes (29/12/2026): a tarefa do Windows e o programa "CRM
+ * Jurídico" podem estar ligados no mesmo computador; só uma escreve no cofre.
+ * A dona renova a trava a cada minuto; trava sem renovar há 3 min está velha.
+ */
+export function avaliarTrava(trava, eu, agora, velhaMs = 3 * 60_000) {
+  if (!trava || !trava.dono || typeof trava.em !== 'number') return 'livre';
+  if (trava.dono === eu) return 'minha';
+  return agora - trava.em > velhaMs ? 'livre' : 'ocupada';
+}
 
-  let rodando = false, deNovo = false, ultimoErro = null, ultimo = {};
+/**
+ * Laço da ponte do Obsidian, reaproveitável pela tarefa do Windows e pelo
+ * programa para Windows (desktop/). `aoMudar({ estado, resumo, erro })`:
+ * estado 'ok' | 'erro' | 'esperando' (outra ponte está trabalhando).
+ */
+export function rodarPonteObsidian(cfg, { aoMudar = () => {}, registrar = log, arqTrava = path.join(PASTA, 'trava.json'), eu = `${process.pid}-${Date.now()}` } = {}) {
+  const api = criarApi(cfg);
+  registrar(`ponte do Obsidian ${VERSAO} iniciada`);
+  let ativo = true, rodando = false, deNovo = false, ultimoErro = null, ultimo = {};
+  const timers = new Set();
+  const depois = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+  const avisar = (estado) => { try { aoMudar({ estado, resumo: ultimo, erro: ultimoErro }); } catch { /* aviso nunca derruba */ } };
+
+  function pegarTrava() {
+    const situacao = avaliarTrava(lerJson(arqTrava, null), eu, Date.now());
+    if (situacao === 'ocupada') return false;
+    gravarJson(arqTrava, { dono: eu, em: Date.now() });
+    return true;
+  }
+  function soltarTrava() {
+    try { if (avaliarTrava(lerJson(arqTrava, null), eu, Date.now()) === 'minha') fs.unlinkSync(arqTrava); } catch { /* já saiu */ }
+  }
+
   async function ciclo(motivo) {
+    if (!ativo) return;
     if (rodando) { deNovo = true; return; }
+    if (!pegarTrava()) { avisar('esperando'); return; }
     rodando = true;
     try {
       const crm = await trazerDoCrm(cfg, api);
       const cofre = await levarAoCrm(cfg, api);
       ultimo = { ...crm, ...cofre }; ultimoErro = null;
-      log(`${motivo}: ${JSON.stringify(ultimo)}`);
+      registrar(`${motivo}: ${JSON.stringify(ultimo)}`);
+      avisar('ok');
     } catch (e) {
       ultimoErro = String(e.message || e).slice(0, 300);
-      log(`${motivo}: falhou (${ultimoErro}); tenta de novo em 1 min`);
+      registrar(`${motivo}: falhou (${ultimoErro}); tenta de novo em 1 min`);
       deNovo = false;
-      setTimeout(() => ciclo('nova tentativa'), 60_000);
+      avisar('erro');
+      depois(() => ciclo('nova tentativa'), 60_000);
     }
     try { await api('/sinal', { metodo: 'POST', corpo: { versao: VERSAO, resumo: ultimo, erro: ultimoErro } }); } catch { /* sem conexão */ }
     rodando = false;
-    if (deNovo) { deNovo = false; setTimeout(() => ciclo('mudança no cofre'), 1000); }
+    if (deNovo && ativo) { deNovo = false; depois(() => ciclo('mudança no cofre'), 1000); }
   }
 
-  // Erro solto não pode matar a ponte em silêncio: registra e sai com código 1,
-  // e a tarefa do Windows reinicia em 1 min.
-  process.on('uncaughtException', (e) => { log(`erro inesperado: ${e?.message || e}`); process.exit(1); });
-  process.on('unhandledRejection', (e) => { log(`erro inesperado: ${e?.message || e}`); process.exit(1); });
-
-  let espera = null;
+  let espera = null, vigia = null;
   try {
-    const vigia = fs.watch(cfg.cofre, { recursive: true }, (_ev, nome) => {
+    vigia = fs.watch(cfg.cofre, { recursive: true }, (_ev, nome) => {
       const rel = String(nome || '').replace(/\\/g, '/');
       if (!rel || rel.split('/').some((p) => p.startsWith('.')) || rel.endsWith('.ponte-tmp')) return;
       clearTimeout(espera);
       espera = setTimeout(() => ciclo('mudança no cofre'), 30_000);
     });
-    vigia.on('error', (e) => log(`vigia do cofre parou (${e.message}); sigo só com o ciclo de 10 min`));
-  } catch (e) { log(`não consegui vigiar o cofre (${e.message}); sigo só com o ciclo de 10 min`); }
+    vigia.on('error', (e) => registrar(`vigia do cofre parou (${e.message}); sigo só com o ciclo de 10 min`));
+  } catch (e) { registrar(`não consegui vigiar o cofre (${e.message}); sigo só com o ciclo de 10 min`); }
 
-  await ciclo('início');
-  setInterval(() => ciclo('ciclo de 10 min'), 10 * 60_000);
+  // Renova a trava enquanto trabalha; o ciclo de 10 min também tenta pegar.
+  const renovar = setInterval(() => { if (avaliarTrava(lerJson(arqTrava, null), eu, Date.now()) === 'minha') gravarJson(arqTrava, { dono: eu, em: Date.now() }); }, 60_000);
+  const periodico = setInterval(() => ciclo('ciclo de 10 min'), 10 * 60_000);
+  ciclo('início');
+
+  return {
+    parar() {
+      ativo = false;
+      clearInterval(renovar); clearInterval(periodico); clearTimeout(espera);
+      for (const t of timers) clearTimeout(t);
+      try { vigia?.close(); } catch { /* já fechado */ }
+      soltarTrava();
+      registrar('ponte do Obsidian encerrada');
+    },
+    agora: () => ciclo('pedido manual'),
+  };
+}
+
+export function lerConfigObsidian() {
+  const cfgArq = path.join(os.homedir(), '.crm-ponte-obsidian.json');
+  const cfg = lerJson(cfgArq, null);
+  if (!cfg?.servidor || !cfg?.token || !cfg?.cofre) throw new Error(`falta a configuração em ${cfgArq}`);
+  return cfg;
+}
+
+async function principal() {
+  let cfg;
+  try { cfg = lerConfigObsidian(); } catch (e) { log(e.message); process.exit(1); }
+  // Erro solto não pode matar a ponte em silêncio: registra e sai com código 1,
+  // e a tarefa do Windows reinicia em 1 min.
+  process.on('uncaughtException', (e) => { log(`erro inesperado: ${e?.message || e}`); process.exit(1); });
+  process.on('unhandledRejection', (e) => { log(`erro inesperado: ${e?.message || e}`); process.exit(1); });
+  rodarPonteObsidian(cfg);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) principal();

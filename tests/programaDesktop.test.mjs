@@ -1,7 +1,7 @@
 // Programa "CRM Jurídico" para Windows (29/11/2026): regras de navegação e preferências.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dentroDoCrm, podeAbrirFora, PERMISSOES_LIBERADAS, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte, podeAplicarAtualizacao, enderecoDasAtualizacoes } from '../desktop/regras.js';
+import { dentroDoCrm, podeAbrirFora, PERMISSOES_LIBERADAS, permitir, conferirPermissao, textoDaPonte, lerPreferencias, criarAvisoDaPonte, podeAplicarAtualizacao, enderecoDasAtualizacoes, textoDoObsidian, enderecoDoConector, passosDoClaude, CLAUDE_DESKTOP } from '../desktop/regras.js';
 
 const CRM = 'https://crm.advogadaleticiabarros.com.br';
 
@@ -48,9 +48,9 @@ test('conferência rápida de permissão (check): microfone sim, câmera não', 
 });
 
 test('preferências: padrão seguro e arquivo estragado não derruba', () => {
-  assert.deepEqual(lerPreferencias(''), { iniciarComWindows: true, ponteAtiva: true });
-  assert.deepEqual(lerPreferencias('{"ponteAtiva":false}'), { iniciarComWindows: true, ponteAtiva: false });
-  assert.deepEqual(lerPreferencias('{lixo'), { iniciarComWindows: true, ponteAtiva: true });
+  assert.deepEqual(lerPreferencias(''), { iniciarComWindows: true, ponteAtiva: true, obsidianAtiva: true });
+  assert.deepEqual(lerPreferencias('{"ponteAtiva":false}'), { iniciarComWindows: true, ponteAtiva: false, obsidianAtiva: true });
+  assert.deepEqual(lerPreferencias('{lixo'), { iniciarComWindows: true, ponteAtiva: true, obsidianAtiva: true });
   assert.match(textoDaPonte('conectada'), /conectada/);
   assert.match(textoDaPonte(null), /iniciando/);
 });
@@ -117,4 +117,21 @@ test('atualização só reinicia o programa com a janela escondida', () => {
 test('atualizações vêm do próprio servidor do CRM', () => {
   assert.equal(enderecoDasAtualizacoes(CRM), `${CRM}/programa-windows/`);
   assert.equal(enderecoDasAtualizacoes(`${CRM}/`), `${CRM}/programa-windows/`);
+});
+
+// 29/12/2026: ponte do Obsidian e ligação do Claude a partir do programa.
+test('Obsidian: preferência própria e texto do ícone', () => {
+  assert.equal(lerPreferencias('{"obsidianAtiva":false}').obsidianAtiva, false);
+  assert.match(textoDoObsidian('ok', Date.UTC(2026, 11, 29, 15, 0)), /em dia \(\d{2}:\d{2}\)/);
+  assert.match(textoDoObsidian('esperando'), /tarefa antiga/);
+  assert.match(textoDoObsidian(undefined), /iniciando/);
+});
+
+test('Claude: endereço do conector e passo a passo', () => {
+  assert.equal(enderecoDoConector(`${CRM}/`), `${CRM}/mcp`);
+  const p = passosDoClaude(CRM);
+  assert.match(p, /Conectores/);
+  assert.ok(p.includes(`${CRM}/mcp`));
+  assert.match(p, /Privacidade/);
+  assert.ok(CLAUDE_DESKTOP.download.startsWith('https://claude.ai/'));
 });

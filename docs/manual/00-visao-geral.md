@@ -120,6 +120,8 @@ Clicar no cartão abre o histórico do agente. Os números vêm de `metricasDosA
 
 Cada pasta tem um único dono: o CRM só escreve nessas pastas e arquivos; o resto do cofre é da Dra. A situação aparece em Configurações → Biblioteca de modelos de peça; 24 h sem sinal vira erro do sistema (rotina `obsidian:ponte-vigia`). Rotas em `/api/obsidian-ponte` (chave `OBSIDIAN_PONTE_TOKEN`); regras em `obsidianPonte.ts`.
 
+**Dentro do programa para Windows (desde 22/12/2026, versão 0.4.0):** a mesma ponte (`rodarPonteObsidian`) roda no programa "CRM Jurídico", no computador que tem `%USERPROFILE%\.crm-ponte-obsidian.json`. O ícone perto do relógio mostra "Obsidian: em dia (hora)" e tem "Atualizar o Obsidian agora". Uma **trava** (`%LOCALAPPDATA%\crm-ponte-obsidian	rava.json`, renovada a cada minuto, velha depois de 3 min) faz só uma ponte escrever no cofre. Enquanto a tarefa antiga do Windows estiver rodando (a cópia dela não conhece a trava), o programa não liga a dele e mostra "a tarefa antiga do Windows está cuidando"; desligada a tarefa, ele assume em até 10 min.
+
 Ele também repassa as teses da casa ao **Enzo** antes de cada minuta. A rotina `cerebro:indexar` (a cada 10 min) calcula o sentido de cada trecho para a busca. Código em `cerebro.ts` (regras), `cerebroServico.ts` e `routes/cerebro.ts`; tabelas `cerebro_notas` e `cerebro_trechos` (migration 157).
 
 **Dra. Júlia e Dra. Vera** (desde 21/10/2026; antes "em construção"), com o acervo de leis da tela **Pesquisa de Leis** (ver [18-pesquisa-de-leis](18-pesquisa-de-leis.md)):
@@ -305,6 +307,7 @@ Para conferir qualquer mudança visual futura: skill `previa-visual`, scripts `a
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 22/12/2026 | Claude | Ponte do Obsidian dentro do programa para Windows (0.4.0), com trava para só uma ponte escrever no cofre |
 | 22/12/2026 | Claude | Acabamento visual em todas as telas e larguras (monitor em pé, tablet, celular): cartões na largura toda, tabelas que rolam em vez de cortar, plural e nomes escritos direito, etiqueta única, Produção sem faixa colorida, abas sem erro ao trocar rápido |
 | 25/11/2026 | Claude | Ponte do Obsidian: cofre e CRM em dia sozinhos (Cérebro, modelos de peça, Clientes/, manual, ficha do Escritório Virtual, Mapa do cofre) |
 | 19/11/2026 | Claude | Dr. Vítor com raio-x diário da carteira e repasse aos colegas, que vira conversa no mural |

@@ -6,6 +6,7 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **22/12/2026: programa para Windows 0.4.0** (Jessica: "vamos fazer tudo isso"). **Ponte do Obsidian dentro do programa**, com trava para só uma ponte escrever no cofre (espera enquanto a tarefa antiga do Windows roda), e **"Ligar o Claude ao CRM…"** no menu do ícone (copia o `/mcp`, passo a passo, abre o Claude Desktop). Skill nova `programa-windows`. **Pendente (Jessica):** depois que a 0.4.0 entrar sozinha, desligar as tarefas "CRM - ponte do Obsidian" e "CRM - ponte do TJES". OCR e transcrição locais são a próxima etapa; certificado de assinatura é compra dela. Ver `docs/contexto/relatorios/2026-12-22-programa-obsidian-claude.md`.
 - **22/12/2026: CRM vendido como assinatura (Satelis)** (Jessica: "preciso de um painel de admin, onde libero as assinaturas [...] sem ser o da Dra. Letícia, ele fica do jeito que está").
   - Painel na **Satelis Central → Assinaturas**: planos (R$ 197, 397 e 697), módulos, escritórios, Liberar, Bloquear e chave de licença.
   - CRM: licença consultada pelas cópias dos assinantes, limite de IA e de usuários por plano, e só leitura por falta de pagamento. Cada escritório usa a própria chave de IA.

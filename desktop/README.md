@@ -3,7 +3,8 @@
 Programa instalável do CRM (Electron). Ele faz três coisas:
 - abre o CRM numa janela própria, com ícone no menu Iniciar e na área de trabalho;
 - fica perto do relógio: fechar a janela só esconde, e "Sair" encerra;
-- **no computador do escritório**, faz a ponte do TJES, mostrando o estado dela no ícone.
+- **no computador do escritório**, faz as pontes do TJES e do Obsidian, mostrando o estado delas no ícone;
+- **"Ligar o Claude ao CRM…"** no menu do ícone: copia o endereço do conector (`/mcp`), mostra o passo a passo e abre o Claude Desktop (ou a página de download).
 
 ## Instalar
 1. Abra `CRM-Juridico-Instalador-<versão>.exe`. Sem certificado de assinatura, o Windows avisa "aplicativo desconhecido": clique em **Mais informações → Executar assim mesmo**.
@@ -15,6 +16,8 @@ Programa instalável do CRM (Electron). Ele faz três coisas:
 **Para quem instalou a 0.1.0 ou a 0.2.x:** a 0.3.0 é a última instalação manual. Ela instala só para o usuário (sem pedir administrador). Se a versão antiga foi instalada "para todos os usuários", desinstale-a antes em Configurações → Aplicativos → CRM Jurídico (as preferências e a configuração da ponte ficam).
 
 **Ponte do TJES:** só liga no computador que tem `%USERPROFILE%\.crm-ponte-escritorio.json` (o do escritório). No ícone perto do relógio aparece "Ponte do TJES: conectada" e a opção "Fazer a ponte do TJES neste computador". Nos outros computadores, o programa é só o CRM.
+
+**Ponte do Obsidian (0.4.0):** só liga onde existe `%USERPROFILE%\.crm-ponte-obsidian.json`. Enquanto a tarefa antiga do Windows "CRM - ponte do Obsidian" estiver rodando, o programa espera ("a tarefa antiga do Windows está cuidando"); desligue a tarefa no Agendador de Tarefas e o programa assume em até 10 min. Uma trava garante que só uma ponte escreve no cofre.
 
 **Iniciar com o Windows:** vem ligado, abrindo escondido perto do relógio. Dá para desligar no menu do ícone.
 
@@ -41,7 +44,5 @@ Envia o instalador, o blockmap e por último o `latest.yml` para `/home/crmapp/p
 No terminal do VS Code, rode com `env -u ELECTRON_RUN_AS_NODE` antes do comando (o VS Code define essa variável e o Electron vira Node puro).
 
 ## Próximos passos
-- Ponte do Obsidian dentro do programa (hoje é a tarefa "CRM - ponte do Obsidian").
-- Configurar a extensão do Claude a partir do programa.
 - Tarefas no próprio computador: OCR de prints e transcrição de áudio (WebAssembly/WebGPU).
 - Certificado de assinatura de código, para o Windows não mostrar o aviso.
