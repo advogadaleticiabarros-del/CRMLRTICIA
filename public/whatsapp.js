@@ -2136,7 +2136,7 @@ Object.assign(ROUTES, {
       $('#waf-etq').onchange = (e) => { filtroEtiqueta = e.target.value; renderLista(); };
       const rotularAuto = async () => { const cf = await api('/api/atendente/automatico').catch(() => null); if (cf && $('#wa-auto-txt')) $('#wa-auto-txt').textContent = cf.ligado ? 'Assistente ligada' : 'Assistente'; };
       rotularAuto();
-      $('#wa-auto-btn').onclick = () => abrirAtendimentoAutomatico(rotularAuto);
+      $('#wa-auto-btn').onclick = () => abrirAssistente(rotularAuto);
       $('#wa-agenda-btn').onclick = () => abrirAgendaModal((phone) => { abrirFonePendente = { phone }; shell(); });
       $('#wa-auditoria-btn').onclick = () => abrirAuditoriaModal();
       $('#wa-toolbar-toggle').onclick = () => {
@@ -2475,39 +2475,3 @@ document.addEventListener('click', async (e) => {
   } catch (err) { toast(err.message, 'error'); }
   b.disabled = false; b.textContent = txt;
 });
-
-// Atendimento automático (22/12/2026): a assistente responde sozinha só dúvida simples
-// de quem veio por campanha. Regras em src/services/atendimentoAutomatico.ts.
-async function abrirAtendimentoAutomatico(aoSalvar) {
-  let cf;
-  try { cf = await api('/api/atendente/automatico'); } catch (e) { toast(e.message, 'error'); return; }
-  const admin = USER?.role === 'admin';
-  const f = el(`<form class="form-grid">
-    <p class="sub">Hoje a Lívia escreve uma sugestão dentro de cada conversa e alguém da equipe envia. Com o atendimento ligado, ela responde sozinha as dúvidas simples de quem chegou pelo site, blog, Google ou campanha.</p>
-    <label><input type="checkbox" name="ligado" ${cf.ligado ? 'checked' : ''} ${admin ? '' : 'disabled'}> <strong>Responder sozinha</strong></label>
-    <div class="form-row">
-      ${field('Quando', 'horario', { value: cf.horario, options: [{ v: 'sempre', t: 'A qualquer hora' }, { v: 'fora', t: 'Só fora do expediente' }] })}
-      ${field('Respostas por contato em 24 h', 'maxPorContato', { type: 'number', value: cf.maxPorContato })}
-    </div>
-    ${field('O que ela pode informar (endereço, horário, áreas, como funciona a consulta)', 'informacoes', { type: 'textarea', value: cf.informacoes })}
-    <div class="card" style="padding:12px 14px;font-size:13px">
-      <strong>Ela nunca responde sozinha quando a pessoa:</strong>
-      <ul style="margin:6px 0 0 18px">
-        <li>já é cliente ou veio por indicação;</li>
-        <li>fala de prazo, audiência, intimação, prisão, violência ou valores;</li>
-        <li>manda foto, áudio ou documento, reclama ou pede para falar com alguém;</li>
-        <li>já está sendo atendida por alguém da equipe (últimas 24 horas).</li>
-      </ul>
-      <p style="margin:8px 0 0">Ela escreve no tom da Dra. Letícia, mas se apresenta como assistente virtual do escritório. A OAB aceita esse uso para dúvidas iniciais; opinião sobre o caso continua com a Dra.</p>
-    </div>
-    ${admin ? '<button type="submit" class="btn-primary">Salvar</button>' : '<p class="sub">Só a administradora pode ligar ou desligar.</p>'}
-  </form>`);
-  f.onsubmit = async (ev) => {
-    ev.preventDefault();
-    const b = { ligado: f.ligado.checked, horario: f.horario.value, maxPorContato: Number(f.maxPorContato.value), informacoes: f.informacoes.value };
-    if (b.ligado && !cf.ligado && !(await uiConfirm('Ligar a assistente? Ela vai mandar mensagens a contatos novos sem aprovação, dentro das regras acima.'))) return;
-    try { await api('/api/atendente/automatico', { method: 'PUT', body: JSON.stringify(b) }); closeModal(); toast(b.ligado ? 'Assistente ligada' : 'Assistente desligada: ela só sugere'); aoSalvar?.(); }
-    catch (e) { toast(e.message, 'error'); }
-  };
-  openModal('Assistente de atendimento', f, { wide: true });
-}

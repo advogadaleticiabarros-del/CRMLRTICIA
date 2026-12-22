@@ -1,3 +1,4 @@
+import { anuncioDaMensagem } from '../services/dadosWhatsapp';
 import { Router, Request, Response } from 'express';
 import { db } from '../config/database';
 import { uazapi } from '../services/uazapiClient';
@@ -580,6 +581,10 @@ export async function processarMensagem(msg: any, chat: any, opts: { recuperada?
         console.error('[whatsapp-webhook] assistente falhou:', e?.message || e); return false;
       });
       if (doAssistente) return true;
+
+      // Clique em anúncio (Meta): guarda de qual anúncio a pessoa veio.
+      const anuncio = anuncioDaMensagem(msg);
+      if (anuncio) await import('../services/dadosWhatsappServico').then((m) => m.guardarAnuncio(phone, anuncio)).catch(() => {});
 
       // Resposta a uma pergunta de botão em aberto (ex.: newsletter na recusa
       // de proposta) tem prioridade: se houver pendência para este telefone,

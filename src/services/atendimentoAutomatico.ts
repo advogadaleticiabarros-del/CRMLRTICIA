@@ -9,7 +9,8 @@
  *
  * Limites da OAB (Provimento 205/2021 e Recomendação 001/2024): só dúvidas iniciais e
  * informação geral, apresentando-se como assistente virtual; nunca se passa pela Dra.
- * nem analisa o caso. Regras puras; quem envia é atendenteServico.
+ * nem analisa o caso. Dúvida jurídica só sai com resposta do cofre, que vem de fonte
+ * oficial (cofreRespostas.ts). Regras puras; quem envia é atendenteServico.
  */
 export interface ConfigAutomatico {
   ligado: boolean;
@@ -31,7 +32,7 @@ export function lerConfig(v: unknown): ConfigAutomatico {
   };
 }
 
-const semAcento = (t: string) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const semAcento = (t: string) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** De onde a pessoa veio: o cadastro manda; sem cadastro, o que ela escreveu. */
 export function origemDoContato(fonte: string | null, mensagens: string[]): 'indicacao' | 'campanha' | 'desconhecida' {
@@ -56,8 +57,12 @@ export interface SituacaoAutomatica {
   ultimaDoCliente: string; temMidia: boolean; resposta: string; urgente: boolean; encaminhar: string | null; alertas: string[];
   /** respostas automáticas já dadas a este contato nas últimas 24 h */
   jaRespondeu: number;
-  /** minutos desde a última mensagem escrita por alguém da equipe; null se nunca */
-  ultimaHumanaHaMin: number | null;
+  /** alguém da equipe já escreveu para este contato, em qualquer data */
+  equipeJaConversou: boolean;
+  /** triagem ou etapa do quadro: pessoal, parceiro, parte contrária, serviço */
+  foraDoAtendimento: boolean;
+  /** dúvida jurídica na mensagem: respondida com o cofre, ou o motivo de não ter resposta */
+  duvida: { conhecimento: string | null; motivo: string } | null;
   agora: Date;
 }
 
@@ -66,6 +71,9 @@ export function foraDoExpediente(d: Date): boolean {
   return dia === 0 || dia === 6 || h < 8 || h >= 18;
 }
 
+/** "Quem é demitido sem justa causa tem direito a..." é regra geral, não opinião sobre a pessoa. */
+const semRegraGeral = (r: string) => r.replace(/\b(quem|todo|toda|(o|a|os|as|um|uma) (trabalhador|empregad|gestante|segurad|consumidor|filh|idos|pessoa|mae|pai|dependente|aposentad)\w*)\b[^.!?]{0,120}?\btem direito/g, '');
+
 /** Pode sair sozinha? Devolve o motivo quando não pode, para a equipe ver na sugestão. */
 export function podeResponderSozinha(s: SituacaoAutomatica): { pode: boolean; motivo: string } {
   const nao = (motivo: string) => ({ pode: false, motivo });
@@ -73,17 +81,20 @@ export function podeResponderSozinha(s: SituacaoAutomatica): { pode: boolean; mo
   if (s.tipoContato === 'cliente') return nao('já é cliente do escritório');
   if (s.origem === 'indicacao') return nao('veio por indicação');
   if (s.config.horario === 'fora' && !foraDoExpediente(s.agora)) return nao('horário de expediente');
-  if (s.ultimaHumanaHaMin !== null && s.ultimaHumanaHaMin < 24 * 60) return nao('alguém da equipe já está nesta conversa');
+  if (s.foraDoAtendimento) return nao('contato pessoal, parceiro, parte contrária ou serviço');
+  if (s.equipeJaConversou) return nao('alguém da equipe já conversa com este contato');
   if (s.jaRespondeu >= s.config.maxPorContato) return nao('limite de respostas automáticas deste contato');
   if (s.temMidia) return nao('mandou foto, áudio ou documento');
   if (s.urgente) return nao('caso urgente');
+  if (s.duvida && !s.duvida.conhecimento) return nao(`dúvida jurídica sem resposta no cofre: ${s.duvida.motivo}`);
   if (s.encaminhar) return nao('precisa da Dra. ou da equipe');
   const t = semAcento(s.ultimaDoCliente), assunto = SO_COM_GENTE.find(([rx]) => rx.test(t));
   if (assunto) return nao(assunto[1]);
   if (s.alertas.length) return nao(`a resposta ${s.alertas.join(' e ')}`);
   const r = semAcento(s.resposta);
   if (/\b(sou|aqui e) a (dra\.? |doutora )?leticia\b/.test(r)) return nao('a resposta se passa pela Dra.');
-  if (/(voce|vc|a senhora|o senhor) (tem|teria|possui) direito|tem direito a|cabe (acao|processo|recurso)|seu caso (e|esta) (bom|ganho|forte)/.test(r)) return nao('a resposta opina sobre o caso');
+  if (/https?:|www\./.test(r)) return nao('a resposta manda link');
+  if (/(voce|vc|a senhora|o senhor) (tem|teria|possui) direito|cabe (acao|processo|recurso)|seu caso (e|esta) (bom|ganho|forte)/.test(r) || /tem direito/.test(semRegraGeral(r))) return nao('a resposta opina sobre o caso');
   if (s.resposta.length > 900) return nao('resposta longa demais');
   return { pode: true, motivo: '' };
 }
@@ -100,7 +111,8 @@ export function instrucoesAutomatico(c: ConfigAutomatico): string {
 - Escreva no tom da Dra. Letícia, mas nunca diga que é a Dra. nem que é uma pessoa. Se perguntarem, diga que é a assistente virtual e que a Dra. acompanha as conversas.
 - Pode explicar em termos gerais como as coisas funcionam (o que é, para que serve, quais documentos costumam ser pedidos, qual o próximo passo no escritório).
 - Não analise o caso da pessoa. Para isso: "a Dra. Letícia analisa e te responde por aqui".
-- Pergunta fora do que você sabe, ou qualquer dúvida sua: preencha "encaminhar":"dra".
+- Dúvida jurídica: preencha "duvida" (o CRM busca a resposta em fonte oficial e te devolve). Não responda de memória.
+- Outra pergunta fora do que você sabe: preencha "encaminhar":"dra".
 - Se ainda não souber como a pessoa chegou ao escritório, pergunte uma vez, com leveza.
 ${c.informacoes ? `INFORMAÇÕES DO ESCRITÓRIO QUE VOCÊ PODE DAR (não invente outras):\n${c.informacoes}` : 'Sem informações do escritório cadastradas: endereço e horário, só a equipe informa.'}`;
 }

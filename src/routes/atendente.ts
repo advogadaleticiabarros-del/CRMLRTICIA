@@ -9,6 +9,9 @@ import { Router, Request, Response } from 'express';
  *   GET|PUT /api/atendente/automatico                        → atendimento automático (ligar: admin)
  *   GET  /api/atendente/guia                                 → guia de tom de voz atual
  *   POST /api/atendente/estudar-tom                          → estuda as conversas de novo
+ *   GET  /api/atendente/cofre                                → cofre de respostas, com fontes e usos
+ *   PUT  /api/atendente/cofre/:id  { resposta?, situacao }   → corrigir, conferir ou bloquear (admin e advogado)
+ *   GET  /api/atendente/dados?dias=90                        → dados do WhatsApp (canais, assuntos, horários)
  */
 const router = Router();
 const svc = () => import('../services/atendenteServico');
@@ -38,6 +41,19 @@ router.get('/automatico', async (_req: Request, res: Response) => { res.json(awa
 router.put('/automatico', async (req: Request, res: Response) => {
   if (req.user!.role !== 'admin') { res.status(403).json({ error: 'Só a administradora liga ou desliga o atendimento automático.' }); return; }
   res.json(await (await svc()).salvarConfigAutomatico(req.body, quem(req)));
+});
+
+// Cofre de respostas e dados do WhatsApp (22/12/2026).
+router.get('/cofre', async (_req: Request, res: Response) => { res.json(await (await import('../services/cofreRespostasServico')).listarCofre()); });
+router.put('/cofre/:id', async (req: Request, res: Response) => {
+  if (!['admin', 'advogado'].includes(req.user!.role)) { res.status(403).json({ error: 'Só a advogada ou a administradora confere as respostas do cofre.' }); return; }
+  const ok = await (await import('../services/cofreRespostasServico')).editarCofre(Number(req.params.id), req.body || {}, quem(req));
+  if (!ok) { res.status(404).json({ error: 'Resposta não encontrada' }); return; }
+  res.json({ success: true });
+});
+router.get('/dados', async (req: Request, res: Response) => {
+  const dias = Math.min(730, Math.max(7, parseInt(String(req.query.dias)) || 90));
+  res.json(await (await import('../services/dadosWhatsappServico')).dadosDoWhatsapp(dias));
 });
 
 router.get('/guia', async (_req: Request, res: Response) => {

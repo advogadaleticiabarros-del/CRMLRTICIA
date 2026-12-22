@@ -30,7 +30,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.0.2';
 
 // ── Regras (testadas em tests/obsidianPonte.test.mjs) ───────────────────────
 
@@ -52,6 +52,7 @@ export function escritaPermitida(rel) {
   return /^Clientes\/[^/]+\/[^/]+\.md$/.test(r)
     || /^Clientes\/[^/]+\/anexos\/[^/]+$/.test(r)
     || /^Documentação Técnica\/[^/]+\.md$/.test(r)
+    || /^Cofre de Respostas\/[^/]+\.md$/.test(r)
     || r === 'Escritório Virtual.md'
     || r === 'Mapa do cofre.md';
 }

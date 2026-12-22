@@ -82,7 +82,8 @@ export async function espelho() {
     const r = await relatorioOrganizacao();
     mapa = r.totalNotas ? r.mapaDoCofre : null;
   } catch { /* Cérebro vazio ou fora do ar */ }
-  return arquivosDoEspelho(manual, ficha, mapa);
+  const cofre = await import('./cofreRespostasServico').then((m) => m.notasParaObsidian()).catch(() => []);
+  return [...arquivosDoEspelho(manual, ficha, mapa), ...cofre];
 }
 
 export async function registrarSinal(s: { versao?: string; resumo?: unknown; erro?: string | null }) {

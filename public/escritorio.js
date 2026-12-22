@@ -1175,7 +1175,8 @@
           } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Enviar'; }
         });
         box().querySelectorAll('[data-descartar]').forEach((b) => b.onclick = async () => {
-          const motivo = prompt('Por que descartar? (opcional: o agente aprende com isso)') || '';
+          const motivo = await pedirTexto('Descartar resposta', 'Por que descartar? (opcional: o agente aprende com isso)');
+          if (motivo === null) return;
           try { await api(`/api/atendente/rascunhos/${b.dataset.descartar}/descartar`, { method: 'POST', body: JSON.stringify({ motivo }) }); b.closest('[data-rasc]').remove(); }
           catch (e) { toast(e.message, 'error'); }
         });

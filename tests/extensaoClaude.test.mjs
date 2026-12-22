@@ -68,11 +68,11 @@ test('ferramentas batem com o manifesto; as de consulta só leem', async () => {
     api: async (m, c) => { if (m !== 'GET' && !LEITURA_POR_POST.includes(c)) throw new Error('consulta não grava'); return []; },
   };
   for (const f of FERRAMENTAS.filter((x) => x.somenteLeitura)) {
-    await f.executar(crm, { caso_id: 7, texto: 't', nome: 'n', grupo: 'cases', busca: 'b', inicio: '2026-12-01', dias: 15, pergunta: 'p' });
+    await f.executar(crm, { caso_id: 7, cliente_id: 1, texto: 't', nome: 'n', grupo: 'cases', busca: 'b', inicio: '2026-12-01', dias: 15, pergunta: 'p' });
   }
   assert.ok(chamadas.some((c) => c[1] === '/casos/7'));
   assert.ok(chamadas.some((c) => c[1] === '/rotas' && c[2].grupo === 'cases'));
-  assert.deepEqual(FERRAMENTAS.filter((x) => !x.somenteLeitura).map((x) => x.nome).sort(), ['crm_chamar', 'crm_enviar_arquivo', 'crm_lancar_tempo', 'crm_preparar_protocolo', 'crm_registrar_defesa', 'crm_registrar_licao', 'crm_registrar_protocolo']);
+  assert.deepEqual(FERRAMENTAS.filter((x) => !x.somenteLeitura).map((x) => x.nome).sort(), ['crm_chamar', 'crm_enviar_arquivo', 'crm_lancar_tempo', 'crm_preparar_mensagem', 'crm_preparar_protocolo', 'crm_registrar_defesa', 'crm_registrar_licao', 'crm_registrar_protocolo', 'crm_tratar_prazos']);
   assert.equal(manifesto.user_config.chave.sensitive, true, 'a chave fica guardada como segredo no Claude Desktop');
 });
 

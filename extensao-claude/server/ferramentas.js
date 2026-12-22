@@ -8,6 +8,7 @@
  */
 import { readFile, stat } from 'node:fs/promises';
 import { prepararProtocolo, registrarProtocolo } from './protocolo.js';
+import { FERRAMENTAS_ESCRITORIO } from './escritorio.js';
 import { REGRAS_ACAO_BANCARIA } from './regrasAcaoBancaria.js';
 
 const PASTAS = ['contratos', 'procuracoes', 'documentos_pessoais', 'processos', 'financeiro', 'audiencias', 'nomeacao', 'certidao_audiencia', 'comprovante_atuacao', 'outros'];
@@ -352,6 +353,7 @@ export const FERRAMENTAS = [
     executar: async () => ({ regras: REGRAS_ACAO_BANCARIA }),
   },
   ...FERRAMENTAS_JURIDICAS,
+  ...FERRAMENTAS_ESCRITORIO,
   {
     nome: 'crm_rotas',
     titulo: 'Mapa da API do CRM',

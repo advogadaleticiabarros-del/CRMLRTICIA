@@ -270,6 +270,30 @@ export async function aiEmbed(text: string, dimensoes?: number): Promise<number[
   } catch { return null; }
 }
 
+/**
+ * Pesquisa na internet, só nos sites informados (Responses API, ferramenta web_search).
+ * Devolve a resposta crua, com as citações; null se não houver chave ou a pesquisa falhar.
+ * Nunca mande dado de cliente aqui: só pergunta geral.
+ */
+export async function aiPesquisar(prompt: string, dominios: string[]): Promise<any | null> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return null;
+  try {
+    const r = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || 'gpt-6-luna', reasoning: { effort: 'medium' }, store: false, input: prompt, tool_choice: 'required',
+        tools: [{ type: 'web_search', filters: { allowed_domains: dominios }, user_location: { type: 'approximate', country: 'BR' } }],
+      }),
+      signal: sinalIa(TEMPO_IA_MS.normal),
+    });
+    const d = await lerJsonIa(r);
+    if (!r.ok) { console.error('[ia] pesquisa recusada:', r.status, d?.error?.message || ''); return null; }
+    registrarUsoIa('openai');
+    return d;
+  } catch (e: any) { console.error('[ia] pesquisa falhou:', e?.message || e); return null; }
+}
+
 function cosineSim(a: number[], b: number[]): number {
   const len = Math.min(a.length, b.length);
   if (!len) return 0;

@@ -737,6 +737,10 @@ export function startCronJobs() {
   cron.schedule('*/3 * * * *', () => {
     runJob('whatsapp:espelhar', async () => (await import('../services/espelhoWhatsapp')).espelharRecentes(15, 40), { silencioso: true });
   });
+  // Dados do WhatsApp: classifica (tipo, canal, área, assunto) as conversas que mudaram. Só lê e grava.
+  cron.schedule('25 * * * *', () => {
+    runJob('whatsapp:dados', async () => (await import('../services/dadosWhatsappServico')).classificarConversas(40), { silencioso: true });
+  });
   cron.schedule('20 4 * * *', () => {
     runJob('whatsapp:espelhar-tudo', async () => (await import('../services/espelhoWhatsapp')).espelharRecentes(150, 200), { silencioso: true });
   });

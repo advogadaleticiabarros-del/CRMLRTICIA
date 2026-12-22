@@ -20,6 +20,8 @@ export const NOME_AGENTE: Record<string, string> = {
   automacao: 'Automação do CRM',
   // Cobrança de parcela vencida, com multa e juros do dia (17/11/2026).
   cobranca: 'Cobrança',
+  // Mensagem escrita com o Claude (MCP), 22/12/2026.
+  claude: 'Claude',
 };
 
 export async function prepararParaAprovacao(d: {

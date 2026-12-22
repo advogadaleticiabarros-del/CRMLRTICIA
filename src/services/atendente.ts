@@ -5,6 +5,8 @@
  * de sair. Regras puras — tests/atendenteSociedade.test.mjs.
  */
 
+import { lerDuvida, type Duvida } from './cofreRespostas';
+
 /** Perguntas de primeiro atendimento por área (boas práticas de intake jurídico, adaptadas). */
 export const PERGUNTAS_POR_AREA: Record<string, string[]> = {
   trabalhista: [
@@ -82,12 +84,16 @@ ${d.conversa.join('\n').slice(-8000)}
 Responda SOMENTE com JSON:
 {"resposta":"texto da mensagem","intencao":"novo_caso"|"andamento"|"documentos"|"agendar"|"financeiro"|"outro",
  "area":"trabalhista|gestante|previdenciario|familia|consumidor|civel|outro|null","urgente":true|false,"motivo_urgencia":"…",
- "encaminhar":"dra"|"bianca"|"camila"|null}`;
+ "encaminhar":"dra"|"bianca"|"camila"|null,
+ "duvida":"se a pessoa fez uma dúvida jurídica, a pergunta em termos GERAIS e completa, sem nome, empresa, data nem detalhe do caso (ex.: Qual o prazo para a empresa pagar a rescisão?); senão null",
+ "tema":"tema da dúvida em até 3 palavras (ex.: Rescisão) ou null"}`;
 }
 
 const INTENCOES = ['novo_caso', 'andamento', 'documentos', 'agendar', 'financeiro', 'outro'] as const;
 export interface RespostaAtendente {
   resposta: string; intencao: typeof INTENCOES[number]; area: string | null; urgente: boolean; motivo_urgencia: string; encaminhar: 'dra' | 'bianca' | 'camila' | null;
+  /** dúvida jurídica geral, para o cofre de respostas */
+  duvida: Duvida | null;
 }
 
 export function parseRespostaAtendente(texto: string): RespostaAtendente | null {
@@ -102,12 +108,14 @@ export function parseRespostaAtendente(texto: string): RespostaAtendente | null 
   return {
     resposta: resposta.slice(0, 1500), intencao, area: typeof o.area === 'string' && o.area !== 'null' ? o.area : null,
     urgente: o.urgente === true, motivo_urgencia: typeof o.motivo_urgencia === 'string' ? o.motivo_urgencia.trim() : '', encaminhar: enc,
+    duvida: lerDuvida(o.duvida, o.area, o.tema),
   };
 }
 
 /** O que a Dra. precisa olhar antes de liberar: promessa de resultado ou valores na resposta. */
 export function alertasDaResposta(resposta: string): string[] {
-  const t = String(resposta || '').toLowerCase();
+  // "não garante o benefício" é o contrário de promessa.
+  const t = String(resposta || '').toLowerCase().replace(/(^|\s)n[aã]o (\S+ )?garant\w*/g, '');
   const out: string[] = [];
   if (/vai ganhar|garant|com certeza (vai|ganha)|causa ganha|100%|sem risco/.test(t)) out.push('promete resultado');
   if (/r\$|honor[aá]rio|\b\d+\s?%|valor da consulta/.test(t)) out.push('fala de valores');
