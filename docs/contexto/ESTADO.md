@@ -6,6 +6,7 @@
 
 ## Últimas entregas (mais recentes primeiro)
 
+- **22/12/2026: assinatura "Desenvolvido por Satelis"** (Jessica: todo sistema dela sai com o rodapé e o logotipo da Satelis). Entrada e pé do menu lateral; o crédito da Orbit saiu. Manual: `12-usuarios.md`.
 - **22/12/2026: CRM vendido como assinatura (Satelis)** (Jessica: "preciso de um painel de admin, onde libero as assinaturas [...] sem ser o da Dra. Letícia, ele fica do jeito que está").
   - Painel na **Satelis Central → Assinaturas**: planos (R$ 197, 397 e 697), módulos, escritórios, Liberar, Bloquear e chave de licença.
   - CRM: licença consultada pelas cópias dos assinantes, limite de IA e de usuários por plano, e só leitura por falta de pagamento. Cada escritório usa a própria chave de IA.
