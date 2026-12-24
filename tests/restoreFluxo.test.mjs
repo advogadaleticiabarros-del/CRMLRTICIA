@@ -132,3 +132,32 @@ test('executarDumpEmFluxo acusa dump sem CREATE TABLE', async () => {
   const r = await executarDumpEmFluxo(zlib.gzipSync(Buffer.from('SELECT 1;')), async () => {});
   assert.equal(r.temCreateTable, false);
 });
+
+// Incidente 20/12/2026: com a cópia passando de 1 GB, a prova baixava o arquivo inteiro na
+// memória e o sistema operacional matou o CRM (3 GB). Agora: arquivo → decifra → restaura,
+// tudo em fluxo; e prova que falha ou trava vira ERRO da rotina (antes ficava "ok").
+test('executarSqlEmFluxo restaura direto do arquivo cifrado, sem juntar tudo na memória', async () => {
+  process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'b'.repeat(64);
+  const { executarSqlEmFluxo } = await import('../dist/services/restoreFluxo.js');
+  const { cifrarArquivoEmFluxo, abrirBackupEmFluxo } = await import('../dist/utils/crypto.js');
+  const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prova-'));
+  try {
+    const sql = "CREATE TABLE `users` (`id` int);\nINSERT INTO `users` VALUES (1);\nINSERT INTO `c` VALUES ('São José; ação');";
+    fs.writeFileSync(path.join(dir, 'dump.sql'), sql);
+    await cifrarArquivoEmFluxo(path.join(dir, 'dump.sql'), path.join(dir, 'dump.enc'));
+    const executados = [];
+    const r = await executarSqlEmFluxo(abrirBackupEmFluxo(path.join(dir, 'dump.enc')), async (s) => { executados.push(s); });
+    assert.deepEqual(executados, dividirStatements(sql));
+    assert.equal(r.temCreateTable, true);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('runRestoreCheckAndNotify: prova que falha ou trava é erro (a rotina avisa como crítica)', async () => {
+  const { runRestoreCheckAndNotify } = await import('../dist/services/restoreService.js');
+  const semAviso = async () => {};
+  await assert.rejects(runRestoreCheckAndNotify({ verificar: async () => ({ ok: false, message: 'Dump sem CREATE TABLE' }), avisar: semAviso }), /Dump sem CREATE TABLE/);
+  await assert.rejects(runRestoreCheckAndNotify({ verificar: () => new Promise(() => {}), limiteMs: 50, avisar: semAviso }), /passou de/);
+  const ok = await runRestoreCheckAndNotify({ verificar: async () => ({ ok: true, file: 'x', tabelas: 200, clientes: 1, casos: 1, usuarios: 2 }), avisar: semAviso });
+  assert.equal(ok.ok, true);
+});

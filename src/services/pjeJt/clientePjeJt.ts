@@ -64,7 +64,7 @@ function lerFormulario(html: string, id = 'kc-form-login'): { acao: string; camp
     const nome = inp.match(/name="([^"]+)"/i)?.[1];
     if (!nome || /type="submit"/i.test(inp)) continue;
     // Botão de opção (ex.: qual autenticador): só o marcado na tela.
-    if (/type="radio"/i.test(inp)) { if (/\schecked/i.test(inp)) campos[nome] = inp.match(/value="([^"]*)"/i)?.[1] ?? ''; else if (!(nome in campos)) campos[nome] = inp.match(/value="([^"]*)"/i)?.[1] ?? ''; continue; }
+    if (/type="radio"/i.test(inp)) { if (/\schecked\b/i.test(inp)) campos[nome] = inp.match(/value="([^"]*)"/i)?.[1] ?? ''; else if (!(nome in campos)) campos[nome] = inp.match(/value="([^"]*)"/i)?.[1] ?? ''; continue; }
     campos[nome] = inp.match(/value="([^"]*)"/i)?.[1] ?? '';
   }
   return { acao: acao[1].replace(/&amp;/g, '&'), campos };

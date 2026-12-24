@@ -19,8 +19,21 @@ export async function executarDumpEmFluxo(
   executar: (comando: string) => Promise<unknown>,
   limiteComando = Infinity,
 ): Promise<{ comandos: number; temCreateTable: boolean }> {
+  return executarSqlEmFluxo(Readable.from([gz]).pipe(zlib.createGunzip()), executar, limiteComando);
+}
+
+/**
+ * O mesmo, lendo o SQL já descomprimido de um fluxo (ex.: abrirBackupEmFluxo do arquivo
+ * baixado). Desde 20/12/2026 a prova usa este caminho: a cópia passou de 1 GB e, inteira
+ * na memória, fez o sistema operacional matar o CRM.
+ */
+export async function executarSqlEmFluxo(
+  sql: Readable,
+  executar: (comando: string) => Promise<unknown>,
+  limiteComando = Infinity,
+): Promise<{ comandos: number; temCreateTable: boolean }> {
   const divisor = new DivisorSql(limiteComando);
-  const descomprimido = Readable.from([gz]).pipe(zlib.createGunzip());
+  const descomprimido = sql;
   descomprimido.setEncoding('utf8'); // decodifica acentos partidos entre pedaços
 
   let comandos = 0;

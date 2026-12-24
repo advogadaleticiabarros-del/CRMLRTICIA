@@ -1,8 +1,12 @@
 import mysql from 'mysql2/promise';
 import { env } from '../config/env';
 import { db } from '../config/database';
-import { decryptBuffer, isEncryptedBuffer } from '../utils/crypto';
-import { executarDumpEmFluxo } from './restoreFluxo';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { pipeline } from 'stream/promises';
+import { abrirBackupEmFluxo } from '../utils/crypto';
+import { executarSqlEmFluxo } from './restoreFluxo';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { Storage } = require('megajs');
@@ -33,6 +37,7 @@ export async function verifyLatestBackup(): Promise<RestoreReport> {
 
   let storage: any = null;
   let conn: mysql.Connection | null = null;
+  let tmp: string | null = null;
   try {
     // 1. Localiza o backup mais recente no MEGA
     storage = await new Storage({ email, password }).ready;
@@ -48,17 +53,13 @@ export async function verifyLatestBackup(): Promise<RestoreReport> {
     // 2. Baixa, DECIFRA (se preciso) e descomprime.
     //    A detecção é pelo CONTEÚDO (assinatura no início do arquivo), não pelo
     //    nome — assim os backups antigos, gravados em claro, continuam restaurando.
-    const bruto: Buffer = await latest.downloadBuffer();
-    const cifrado = isEncryptedBuffer(bruto);
-    let gz: Buffer;
-    try {
-      gz = decryptBuffer(bruto);
-    } catch (e: any) {
-      return { ok: false, file: latest.name, message: `Backup cifrado e não foi possível decifrar: ${e?.message}. A ENCRYPTION_KEY mudou?` };
-    }
-    console.log(`   Backup ${cifrado ? 'CIFRADO' : 'em claro (antigo)'}: ${latest.name}`);
+    // Em fluxo até o disco (20/12/2026): a cópia passou de 1 GB e, inteira na memória
+    // (mais a cópia decifrada), o sistema operacional matava o CRM no meio da prova.
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crm-prova-'));
+    const arquivo = path.join(tmp, 'backup.bin');
+    await pipeline(latest.download({}), fs.createWriteStream(arquivo));
+    console.log(`   Backup baixado em fluxo: ${latest.name} (${Math.round(fs.statSync(arquivo).size / 1048576)} MB)`);
 
-    // 3. Restaura num banco temporário isolado
     conn = await mysql.createConnection({
       host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD,
       multipleStatements: true,
@@ -74,7 +75,8 @@ export async function verifyLatestBackup(): Promise<RestoreReport> {
     // couber, o backup não restauraria e isso vira erro claro.
     const [[pacote]]: any = await conn.query('SELECT @@max_allowed_packet AS n');
     const c = conn;
-    const exec = await executarDumpEmFluxo(gz, (cmd) => c.query(cmd), Number(pacote.n) - 1024);
+    // Arquivo → decifra → descomprime → um comando por vez: a memória guarda só o comando atual.
+    const exec = await executarSqlEmFluxo(abrirBackupEmFluxo(path.join(tmp, 'backup.bin')), (cmd) => c.query(cmd), Number(pacote.n) - 1024);
     if (!exec.temCreateTable) return { ok: false, file: latest.name, message: 'Dump sem CREATE TABLE — arquivo corrompido?' };
     await conn.query('SET FOREIGN_KEY_CHECKS=1');
 
@@ -99,27 +101,49 @@ export async function verifyLatestBackup(): Promise<RestoreReport> {
   } finally {
     try { if (conn) { await conn.query(`DROP DATABASE IF EXISTS ${TEST_DB}`); await conn.end(); } } catch { /* ignore */ }
     try { if (storage) await storage.close(); } catch { /* ignore */ }
+    try { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ }
   }
 }
 
 /** Roda o teste e avisa os admins no sino (sucesso silencioso, falha alerta). */
-export async function runRestoreCheckAndNotify(): Promise<RestoreReport> {
-  const r = await verifyLatestBackup();
+async function avisarFalhaAosAdmins(r: RestoreReport): Promise<void> {
+  try {
+    const [admins] = await db.query("SELECT id FROM users WHERE role = 'admin' AND active = 1") as any;
+    for (const a of admins) {
+      await db.query(
+        `INSERT INTO notifications (user_id, title, message, notification_type, channel, scheduled_at, status)
+         VALUES (?, ?, ?, 'backup_falha', 'sistema', NOW(), 'pendente')`,
+        [a.id, 'Teste de restauração do backup FALHOU',
+         `A prova semanal do backup falhou: ${r.message || 'erro desconhecido'}. Verifique o MEGA e o backup diário.`]
+      );
+    }
+  } catch { /* best-effort */ }
+}
+
+/**
+ * Roda a prova e, se falhar ou travar, LANÇA o erro (20/12/2026): antes devolvia
+ * { ok: false } e o runJob gravava a rotina como "ok" — o Dr. Bento ficava verde
+ * no Escritório virtual com a prova quebrada. Agora vira erro crítico com aviso.
+ */
+export async function runRestoreCheckAndNotify(opts: {
+  verificar?: () => Promise<RestoreReport>;
+  limiteMs?: number;
+  avisar?: (r: RestoreReport) => Promise<void>;
+} = {}): Promise<RestoreReport> {
+  const { verificar = verifyLatestBackup, limiteMs = 90 * 60_000, avisar = avisarFalhaAosAdmins } = opts;
+  let relogio: NodeJS.Timeout | undefined;
+  const travou = new Promise<RestoreReport>((resolve) => {
+    relogio = setTimeout(() => resolve({ ok: false, message: `A prova passou de ${Math.round(limiteMs / 60_000) || 1} min e foi interrompida (MEGA lento ou banco travado).` }), limiteMs);
+  });
+  let r: RestoreReport;
+  try {
+    r = await Promise.race([verificar().catch((e: any) => ({ ok: false, message: e?.message || String(e) })), travou]);
+  } finally { clearTimeout(relogio); }
   if (r.ok) {
     console.log(`✅ Prova do backup OK: ${r.file} → ${r.tabelas} tabelas · ${r.clientes} clientes · ${r.casos} casos.`);
-  } else {
-    console.error(`❌ Prova do backup FALHOU: ${r.message || ''} (${r.file || 'sem arquivo'})`);
-    try {
-      const [admins] = await db.query("SELECT id FROM users WHERE role = 'admin' AND active = 1") as any;
-      for (const a of admins) {
-        await db.query(
-          `INSERT INTO notifications (user_id, title, message, notification_type, channel, scheduled_at, status)
-           VALUES (?, ?, ?, 'backup_falha', 'sistema', NOW(), 'pendente')`,
-          [a.id, 'Teste de restauração do backup FALHOU',
-           `A prova mensal do backup falhou: ${r.message || 'erro desconhecido'}. Verifique o MEGA e o backup diário.`]
-        );
-      }
-    } catch { /* best-effort */ }
+    return r;
   }
-  return r;
+  console.error(`❌ Prova do backup FALHOU: ${r.message || ''} (${r.file || 'sem arquivo'})`);
+  await avisar(r);
+  throw new Error(`Prova do backup falhou: ${r.message || 'erro desconhecido'}${r.file ? ` (${r.file})` : ''}`);
 }

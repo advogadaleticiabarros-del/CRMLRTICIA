@@ -126,6 +126,18 @@ A tela **Andamentos nos tribunais** virou a caixa de entrada da equipe, com quat
 
 No topo, quatro números: não lidas, intimações pendentes (com a ciência automática mais próxima), ações novas e audiências nos próximos 30 dias. Regras em `src/services/centralAndamentos.ts`; rotas `/api/andamentos` (equipe).
 
+### "Precisa de você": quem precisa agir em cada andamento (desde 23/12/2026)
+
+A caixa de entrada abre na aba **Precisa de você**. Cada andamento ganha uma etiqueta com o motivo:
+- **Para decidir** (advogada): sentença, acórdão, decisão de tutela ou liminar, citação, audiência, trânsito em julgado, recurso, intimação da advogada e qualquer texto que peça manifestação ou traga prazo ("para, querendo", "no prazo de", réplica, impugnação, emenda).
+- **Equipe:** dinheiro (alvará, RPV, precatório, depósito, levantamento) e perícia (avisar o cliente e marcar na agenda).
+- **Rotina:** juntada, conclusos, remessa, recebimento, certidão, decurso de prazo, publicação, distribuição, expedição, mandado, ato ordinatório sem prazo, arquivamento.
+- Sem regra: **Equipe** confere. Nunca vira rotina sem uma regra que diga isso.
+
+A regra é fixa, sem IA e sem custo (`quemPrecisaAgir` em `src/services/centralAndamentos.ts`). Se a IA já leu o andamento, a leitura dela ajuda ("ação: nenhuma" vira rotina; prioridade alta vai para decidir), mas nunca rebaixa sentença, decisão, citação ou prazo. Medição em 23/12/2026, 30 dias, 1.796 andamentos: 218 para decidir, 50 para a equipe e 1.528 rotina.
+
+"Precisa de você" e "Rotina" olham os andamentos ainda não tratados dos últimos 45 dias. O botão **Marcar a rotina como lida** tira da frente só a rotina. No topo, o cartão **Precisa de você** mostra quantos esperam decisão.
+
 ## Termômetro dos casos (desde 18/11/2026)
 
 Aba **Termômetro** em Andamentos nos tribunais. Para cada processo ativo (fora os de fase "encerrado" e os arquivados) mostra:
@@ -267,6 +279,7 @@ Cada execução é registrada com sucesso ou falha (visível nos logs do servido
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 23/12/2026 | Claude | Aba "Precisa de você" na Central de andamentos: etiqueta para decidir, equipe ou rotina, com o motivo; botão "Marcar a rotina como lida" |
 | 22/12/2026 | Claude | Termômetro: barras com a porcentagem escrita, destaque ao passar o mouse e linha inteira no celular (`barraPartes`) |
 | 21/12/2026 | Claude | Processos do e-mail sem cadastro: cliente sugerido só pela demanda dativa; aviso para conferir o cliente |
 | 18/12/2026 | Claude | Processos do e-mail sem cadastro: cadastro em lote com cliente e dativo, e "ignorado" para o que não é da Dra. (skill `cadastrar-processos-do-email`) |

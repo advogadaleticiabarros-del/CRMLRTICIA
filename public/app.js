@@ -977,7 +977,7 @@ function showApp() {
   if (typeof window.acompanharTarefas === 'function') window.acompanharTarefas(); // painel de tarefas (30/10/2026)
   if (!quickSearchInited) { initQuickSearch(); initModalDragToClose(); initLargeTitleCollapse(); initCompactTitleSync(); quickSearchInited = true; }
   const novoBtn = $('#novo-btn'); if (novoBtn) novoBtn.classList.toggle('hidden', !navForRole().includes('hoje'));
-  $('#user-name').innerHTML = `${USER?.name || ''}<small style="display:block;color:var(--gold-soft);font-size:11px">${ROLE_PT[USER?.role] || ''}</small>`;
+  $('#user-name').innerHTML = `${esc(USER?.name || '')}<small style="display:block;color:var(--gold-soft);font-size:11px">${ROLE_PT[USER?.role] || ''}</small>`;
   const av = $('#user-avatar'); if (av) av.textContent = initials(USER?.name);
   const greet = $('#topbar-greeting');
   if (greet) {
@@ -1257,10 +1257,10 @@ async function openNotifications() {
     const items = await api('/api/notifications');
     wrap.querySelector('#notif-list').innerHTML = items.length
       ? items.map((n) => `<div class="notif-item">
-          <strong>${n.title}</strong>
-          <p>${n.message}</p>
+          <strong>${esc(n.title)}</strong>
+          <p>${esc(n.message)}</p>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
-            <small>${n.client_name ? n.client_name + ' · ' : ''}${fmtDate(n.scheduled_at)}</small>
+            <small>${n.client_name ? esc(n.client_name) + ' · ' : ''}${fmtDate(n.scheduled_at)}</small>
             <button class="btn-sm" data-read="${n.id}">Marcar lida</button>
           </div></div>`).join('')
       : '<div class="empty">Nenhuma notificação</div>';
@@ -1433,7 +1433,7 @@ function router() {
     const procLink = Number(hashParam('processo'));
     if (procLink > 0) processDetail(procLink, () => {}).catch((e) => toast(e.message || 'Processo não encontrado', 'error'));
   })
-    .catch((err) => { if (token === routeToken) page.innerHTML = `<div class="empty">${err.message}</div>`; });
+    .catch((err) => { if (token === routeToken) page.innerHTML = `<div class="empty">${esc(err.message)}</div>`; });
 }
 
 // ── Configurações → Financeiro: chave da conta Asaas (boleto/cartão) ──
@@ -1760,7 +1760,7 @@ const ROUTES = {
       $('#prop-table').innerHTML = r.data.length ? `
         <table><thead><tr><th>Título</th><th>Cliente</th><th>Valor</th><th>Status</th><th>Validade</th><th></th></tr></thead>
         <tbody>${r.data.map((p) => `<tr>
-          <td><strong>${p.title}</strong></td><td>${p.client_name || '—'}</td>
+          <td><strong>${esc(p.title)}</strong></td><td>${esc(p.client_name || '—')}</td>
           <td>${money(p.valor)}</td><td>${badge(p.status)}</td><td>${fmtDate(p.validade)}</td>
           <td style="white-space:nowrap"><button class="btn-sm" data-edit-prop="${p.id}">${svgIcon('edit')} Editar</button> <button class="btn-sm" data-prop="${p.id}">Abrir</button>${p.status !== 'aceita' ? ` <button class="btn-sm" data-del-prop="${p.id}" data-titulo="${esc(p.title)}" title="Excluir proposta criada errada" aria-label="Excluir proposta" style="color:var(--red,#c0392b)">${svgIcon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table>
         <div class="list-foot"><span>${r.total} ${plural(r.total, 'proposta(s)', { semNumero: true })} · página ${r.page} de ${pages}</span>${pagerHtml(r.page, pages)}</div>`
@@ -1826,8 +1826,8 @@ const ROUTES = {
       $('#case-table').innerHTML = r.data.length ? `
         <table><thead><tr><th>Processo</th><th>Cliente</th><th>Área</th><th>Fase</th><th>Valor da causa</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.data.map((c) => `<tr>
-          <td><strong>${c.title}</strong><br><small style="color:var(--text-muted)">${c.case_number || 'Sem número'}</small></td>
-          <td>${c.client_name || '—'}</td><td>${rotulo(c.legal_area)}</td><td>${badge(c.phase)}</td>
+          <td><strong>${esc(c.title)}</strong><br><small style="color:var(--text-muted)">${esc(c.case_number || 'Sem número')}</small></td>
+          <td>${esc(c.client_name || '—')}</td><td>${rotulo(c.legal_area)}</td><td>${badge(c.phase)}</td>
           <td>${Number(c.valor_causa) ? money(c.valor_causa) : '<small style="color:var(--text-muted)">—</small>'}</td>
           <td>${badge(c.status)}</td>
           <td><button class="btn-sm" data-case="${c.id}">Abrir</button></td></tr>`).join('')}</tbody></table>
@@ -1882,8 +1882,8 @@ const ROUTES = {
       $('#dl-table').innerHTML = r.data.length ? `
         <table><thead><tr><th>Prazo</th><th>Processo</th><th>Vencimento</th><th>Restam</th><th></th></tr></thead>
         <tbody>${r.data.map((d) => { const mv = d.movement_text || ''; return `<tr>
-          <td><strong>${d.description}</strong>${mv ? `<br><small style="color:var(--text-muted);font-size:0.85em">${esc(mv.slice(0, 90))}${mv.length > 90 ? '…' : ''}</small>` : ''}</td>
-          <td>${d.client_name || d.case_number || '—'}</td>
+          <td><strong>${esc(d.description)}</strong>${mv ? `<br><small style="color:var(--text-muted);font-size:0.85em">${esc(mv.slice(0, 90))}${mv.length > 90 ? '…' : ''}</small>` : ''}</td>
+          <td>${esc(d.client_name || d.case_number || '—')}</td>
           <td>${fmtDate(d.deadline_date)}</td><td>${countdown(d.days_remaining, d.status_label)}</td>
           <td nowrap>${mv ? `<button class="btn-sm" data-full-dl="${d.id}">Íntegra</button> ` : ''}<button class="btn-sm" data-done-dl="${d.id}">Cumprir</button></td></tr>`; }).join('')}</tbody></table>`
         : '<div class="empty">Nenhum prazo pendente</div>';
@@ -1902,7 +1902,7 @@ const ROUTES = {
       $('#task-table').innerHTML = r.data.length ? `
         <table><thead><tr><th>Tarefa</th><th>Prioridade</th><th>Vencimento</th><th>Restam</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.data.map((t) => `<tr>
-          <td><strong>${t.title}</strong></td><td>${badge(t.priority)}</td>
+          <td><strong>${esc(t.title)}</strong></td><td>${badge(t.priority)}</td>
           <td>${fmtDate(t.due_date)}</td><td>${t.due_date ? countdown(t.days_remaining, t.status_label) : '—'}</td>
           <td>${t.status === 'aguardando_terceiro' ? `<span class="badge aguardando_terceiro">Aguardando ${esc(t.waiting_on || 'terceiro')}</span>` : badge(t.status)}</td>
           <td style="white-space:nowrap">${t.status !== 'concluida' ? `<button class="btn-sm" data-done-task="${t.id}">Concluir</button>` : ''}
@@ -1936,7 +1936,7 @@ const ROUTES = {
           <div class="dd-list">${rows.map((d) => { const full = d.movement_full || d.movement_text || ''; return `
             <div class="dd-item">
               <div class="dd-item-head">
-                <strong class="dd-item-who">${d.client_name || '<span style=\"color:var(--text-muted);font-weight:500\">a vincular</span>'}</strong>
+                <strong class="dd-item-who">${d.client_name ? esc(d.client_name) : '<span style=\"color:var(--text-muted);font-weight:500\">a vincular</span>'}</strong>
                 <span class="dd-item-meta">movimentação ${fmtDate(d.movement_date || d.start_date)}${d.process_number ? ` · processo ${esc(d.process_number)}` : ''}</span>
               </div>
               <p class="dd-item-text">${esc(full.slice(0, 110))}${full.length > 110 ? '…' : ''}</p>
@@ -2034,7 +2034,7 @@ const ROUTES = {
           const cls = (it.status_label === 'vencido' || it.status_label === 'urgente') ? it.status_label : it.type;
           const hora = ['reuniao','audiencia','compromisso'].includes(it.type) ? new Date(it.datetime).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) + ' ' : '';
           const safe = (it.title || '').replace(/"/g, '&quot;');
-          return `<div class="cal-chip ${cls}" data-id="${it.id}" data-type="${it.type}" title="${safe}">${hora}${it.title}</div>`;
+          return `<div class="cal-chip ${cls}" data-id="${it.id}" data-type="${it.type}" title="${safe}">${hora}${esc(it.title)}</div>`;
         }).join('');
         const more = items.length > 4 ? `<div class="cal-chip" style="color:var(--text-muted)">+${items.length - 4}</div>` : '';
         const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -2316,23 +2316,23 @@ const ROUTES = {
             loadAutomations();
           } catch (e) { toast(e.message, 'error'); }
         });
-      } catch (e) { $('#automation-list').innerHTML = `<div class="empty">${e.message}</div>`; }
+      } catch (e) { $('#automation-list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
     const loadBackups = async () => {
       try {
         const r = await api('/api/backup');
         $('#backup-list').innerHTML = r.total ? `
           <table><thead><tr><th>Arquivo</th><th>Tamanho</th></tr></thead>
-          <tbody>${r.backups.map((b) => `<tr><td>${b.name}</td><td>${b.sizeKB} KB</td></tr>`).join('')}</tbody></table>`
+          <tbody>${r.backups.map((b) => `<tr><td>${esc(b.name)}</td><td>${b.sizeKB} KB</td></tr>`).join('')}</tbody></table>`
           : '<div class="empty">Nenhum backup ainda. Clique em "Fazer backup agora" ou aguarde as 02h.</div>';
-      } catch (e) { $('#backup-list').innerHTML = `<div class="empty">${e.message}</div>`; }
+      } catch (e) { $('#backup-list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
     const load = async () => {
       const users = await api('/api/users');
       $('#users-table').innerHTML = `
         <table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Detalhe</th><th>Status</th><th></th></tr></thead>
         <tbody>${users.map((u) => `<tr>
-          <td><strong>${u.name}</strong></td><td>${u.email}</td><td>${badge(u.role)}</td>
+          <td><strong>${esc(u.name)}</strong></td><td>${u.email}</td><td>${badge(u.role)}</td>
           <td>${u.role === 'parceiro' ? (u.commission_percent || '?') + '% repasse' : u.role === 'cliente' ? (u.client_name || '—') : '—'}</td>
           <td>${u.active ? '<span class="badge ativo">ativo</span>' : '<span class="badge inativo">inativo</span>'}</td>
           <td style="white-space:nowrap">
@@ -2420,7 +2420,7 @@ const ROUTES = {
           try { await api('/api/auth/passkey/' + b.dataset.pkDel, { method: 'DELETE' }); toast('Aparelho removido'); pkRefresh(); }
           catch (e) { toast(e.message, 'error'); }
         });
-      } catch (e) { box.innerHTML = `<div class="empty">${e.message}</div>`; }
+      } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
     const pkRegister = async () => {
       try {
@@ -2682,7 +2682,7 @@ const ROUTES = {
       <div class="card"><div>${r.processos.length ? `
         <div class="table-scroll"><table><thead><tr><th>Processo</th><th>Cliente</th><th>%</th><th>Recebido</th><th>Repasse realizado</th><th>Repasse previsto</th></tr></thead>
         <tbody>${r.processos.map((p) => `<tr>
-          <td><strong>${p.title}</strong></td><td>${p.client_name || '—'}</td><td>${p.commission_percent}%</td>
+          <td><strong>${esc(p.title)}</strong></td><td>${esc(p.client_name || '—')}</td><td>${p.commission_percent}%</td>
           <td>${money(p.recebido_caso)}</td><td>${money(p.repasse_realizado)}</td><td>${money(p.repasse_previsto)}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="empty">Você ainda não tem processos com repasse definido</div>'}</div></div>`;
   },
@@ -2845,7 +2845,7 @@ const ROUTES = {
       $('#ct-table').innerHTML = rows.length ? `
         <table><thead><tr><th>Contrato</th><th>Cliente</th><th>Área</th><th>Valor</th><th>Status</th><th></th></tr></thead>
         <tbody>${rows.map((ct) => `<tr>
-          <td><strong>${ct.title}</strong></td><td>${ct.client_name || '—'}</td><td>${badge(ct.area)}</td>
+          <td><strong>${esc(ct.title)}</strong></td><td>${esc(ct.client_name || '—')}</td><td>${badge(ct.area)}</td>
           <td>${ct.value ? money(ct.value) : '—'}</td><td>${badge(ct.status)}</td>
           <td><button class="btn-sm" data-ct="${ct.id}">Abrir / Editar</button></td></tr>`).join('')}</tbody></table>`
         : '<div class="empty">Nenhum contrato. Feche um lead ou crie um novo.</div>';
@@ -2904,7 +2904,7 @@ const ROUTES = {
           <div class="kf-head">${label} <span class="kf-count">${by[k].length}</span></div>
           <div class="kf-cards">${by[k].map((r) => `
             <div class="kf-card" data-proc="${r.id}">
-              <strong>${r.process_number}</strong>
+              <strong>${esc(r.process_number)}</strong>
               <small>${esc2(r.client_name) || '— sem cliente'} · ${r.court || ''}</small>
               <small style="color:var(--text-muted)">últ. mov.: ${r.last_movement_at ? fmtDate(r.last_movement_at) : '—'}</small>
               ${(r.suggested_phase && r.suggested_phase !== r.phase) ? `<div class="kf-sug">Sugestão: <strong>${PHLABEL[r.suggested_phase]}</strong><button class="kf-apply" data-id="${r.id}" data-phase="${r.suggested_phase}">Aplicar ✓</button></div>` : ''}
@@ -3525,7 +3525,8 @@ const ROUTES = {
         <div style="font-size:12px;margin-top:2px;color:${cor || 'var(--text-muted)'};font-weight:${cor ? 600 : 400}">${sub}</div></button>`;
       const prox = r.ciencia_mais_proxima ? String(r.ciencia_mais_proxima).slice(0, 10).split('-').reverse().join('/') : null;
       $('#and-kpis').innerHTML =
-        card('caixa', 'Não lidas', r.nao_lidas, 'movimentações novas para ver') +
+        card('caixa', 'Precisa de você', r.precisa_agir ?? '—', 'sentença, decisão, citação, audiência, intimação com prazo', r.precisa_agir ? 'var(--red)' : null) +
+        card('caixa', 'Não lidas', r.nao_lidas, `${r.rotina_nao_tratada ?? 0} são rotina do cartório`) +
         card('intimacoes', 'Intimações pendentes', r.intimacoes_pendentes, prox ? `ciência automática mais próxima: ${prox}` : 'nenhuma no tribunal', prox ? 'var(--red)' : null) +
         card('acoes', 'Ações novas de clientes', r.acoes_novas, 'processo que ainda não está no CRM') +
         card('agenda', 'Audiências em 30 dias', r.audiencias_30d, 'na agenda');
@@ -3533,7 +3534,7 @@ const ROUTES = {
         if (b.dataset.ir === 'agenda') { location.hash = '#agenda'; return; }
         mostrar(b.dataset.ir);
       });
-      const rot = { caixa: `Caixa de entrada (${r.nao_lidas})`, intimacoes: `Intimações pendentes (${r.intimacoes_pendentes})`, acoes: `Ações novas de clientes (${r.acoes_novas})`, termometro: 'Termômetro', contrarias: 'Partes contrárias', processos: 'Processos monitorados' };
+      const rot = { caixa: `Caixa de entrada (${r.precisa_agir ?? r.nao_lidas} para decidir)`, intimacoes: `Intimações pendentes (${r.intimacoes_pendentes})`, acoes: `Ações novas de clientes (${r.acoes_novas})`, termometro: 'Termômetro', contrarias: 'Partes contrárias', processos: 'Processos monitorados' };
       document.querySelectorAll('#and-tabs .tab').forEach((t) => { t.textContent = rot[t.dataset.tab]; });
     };
 
@@ -3594,7 +3595,7 @@ const ROUTES = {
       $('#law-table').innerHTML = `
         <div class="table-scroll"><table><thead><tr><th>Nome</th><th>OAB</th><th>Monitoramento</th><th>Última sync</th><th></th></tr></thead>
         <tbody>${rows.map((l) => `<tr>
-          <td><strong>${l.name}</strong></td><td>${l.oab_number || '—'}/${l.oab_uf || '—'}</td>
+          <td><strong>${esc(l.name)}</strong></td><td>${esc(l.oab_number || '—')}/${l.oab_uf || '—'}</td>
           <td>${l.monitoring_enabled ? '<span class="badge ativo">ativo</span>' : '<span class="badge inativo">inativo</span>'}</td>
           <td>${l.last_sync_at ? fmtDate(l.last_sync_at) : 'nunca'}</td>
           <td style="white-space:nowrap">
@@ -3691,8 +3692,8 @@ async function renderIA(page) {
     $('#ia-table').innerHTML = rows.length ? `
       <table><thead><tr><th>Documento</th><th>Tipo</th><th>Cliente</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows.map((g) => `<tr>
-        <td><strong>${g.title || '—'}</strong><br><small style="color:var(--text-muted)">${fmtDate(g.created_at)}</small></td>
-        <td>${IA_TYPE_PT[g.type] || g.type}</td><td>${g.client_name || '—'}</td>
+        <td><strong>${esc(g.title || '—')}</strong><br><small style="color:var(--text-muted)">${fmtDate(g.created_at)}</small></td>
+        <td>${IA_TYPE_PT[g.type] || g.type}</td><td>${esc(g.client_name || '—')}</td>
         <td>${g.status === 'completed' ? '<span class="badge ativo">pronto</span>' : '<span class="badge pendente">aguardando</span>'}</td>
         <td><button class="btn-sm" data-ia="${g.id}">Abrir</button> <button class="btn-sm" data-del-ia="${g.id}">×</button></td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Nenhuma geração ainda</div>';
@@ -3804,7 +3805,7 @@ async function gedDocumentos(c) {
   const clients = await api('/api/clients?limit=2000');
   c.innerHTML = `
     <div class="toolbar">
-      <select id="ged-client"><option value="">Selecione um cliente…</option>${clients.data.map((cl) => `<option value="${cl.id}">${cl.name}</option>`).join('')}</select>
+      <select id="ged-client"><option value="">Selecione um cliente…</option>${clients.data.map((cl) => `<option value="${cl.id}">${esc(cl.name)}</option>`).join('')}</select>
       <span class="spacer"></span>
       <button class="btn-sm" id="ged-upload" disabled>Enviar arquivo assinado</button>
       <button class="btn-gold" id="ged-generate" disabled>Gerar documento</button>
@@ -3824,7 +3825,7 @@ async function gedDocumentos(c) {
       <div class="card" style="margin-bottom:14px">
         <div style="padding:12px 16px;border-bottom:1px solid var(--border)"><strong style="color:var(--navy)">${FOLDER_PT[f]}</strong> <small style="color:var(--text-muted)">(${byFolder[f].length})</small></div>
         <div>${byFolder[f].length ? byFolder[f].map((d) => `<div class="mini-row">
-          <span>${d.name}<br><small style="color:var(--text-muted)">${fmtDate(d.created_at)}</small></span>
+          <span>${esc(d.name)}<br><small style="color:var(--text-muted)">${fmtDate(d.created_at)}</small></span>
           <span>${badge(d.status)} ${d.has_content == 1 ? `<button class="btn-sm" data-doc="${d.id}">Abrir</button>` : ''} ${!d.has_content && d.file_url ? `<a class="btn-sm" style="text-decoration:none" href="${esc(fileHref(d.file_url))}" target="_blank" rel="noopener">Abrir</a>` : ''} ${d.has_data == 1 ? `<button class="btn-sm" data-doc-download="${d.id}" data-doc-name="${esc(d.name)}">Baixar</button>` : ''} <button class="btn-sm" data-del-doc="${d.id}">×</button></span></div>`).join('') : '<div class="mini-row"><small>Vazia</small></div>'}</div>
       </div>`).join('');
     document.querySelectorAll('[data-doc]').forEach((b) => b.onclick = () => docViewer(b.dataset.doc, load));
@@ -3895,7 +3896,7 @@ async function gedModelos(c) {
     const rows = await api('/api/documents/templates');
     $('#tpl-list').innerHTML = rows.length ? `
       <table><thead><tr><th>Modelo</th><th>Categoria</th><th>Peça (IA)</th><th></th></tr></thead>
-      <tbody>${rows.map((t) => { const pt = (PIECE_TYPES.find((p) => p.v === t.piece_type) || {}).t; return `<tr><td><strong>${t.name}</strong></td><td>${FOLDER_PT[t.category] || t.category}</td>
+      <tbody>${rows.map((t) => { const pt = (PIECE_TYPES.find((p) => p.v === t.piece_type) || {}).t; return `<tr><td><strong>${esc(t.name)}</strong></td><td>${FOLDER_PT[t.category] || t.category}</td>
         <td>${t.piece_type ? `<span class="badge ativo">${svgIcon('cap')} ${pt}</span>` : '<span style="color:var(--muted,#8a8175)">—</span>'}</td>
         <td><button class="btn-sm" data-tpl="${t.id}">Editar</button> <button class="btn-sm" data-del-tpl="${t.id}">×</button></td></tr>`; }).join('')}</tbody></table>`
       : '<div class="empty">Nenhum modelo</div>';
@@ -4108,7 +4109,7 @@ async function ctrlClientes(c) {
   c.innerHTML = rows.length ? `
     <div class="card"><table><thead><tr><th>Cliente</th><th>Receita</th><th>Custo</th><th>Lucro</th><th>Margem</th></tr></thead>
     <tbody>${rows.map((r) => `<tr>
-      <td><strong>${r.client_name}</strong></td><td style="color:var(--green)">${money(r.receita)}</td>
+      <td><strong>${esc(r.client_name)}</strong></td><td style="color:var(--green)">${money(r.receita)}</td>
       <td style="color:var(--red)">${money(r.custo)}</td>
       <td><strong style="color:${r.lucro >= 0 ? 'var(--green)' : 'var(--red)'}">${money(r.lucro)}</strong></td>
       <td>${margemBadge(r.margem)}</td></tr>`).join('')}</tbody></table></div>`
@@ -4192,7 +4193,7 @@ async function ctrlProvisao(c) {
   $('#prov-list').innerHTML = lista.length ? `
     <table><thead><tr><th>Processo</th><th>Cliente</th><th>Cenário</th><th>Probabilidade</th><th>Valor</th><th></th></tr></thead>
     <tbody>${lista.map((p) => `<tr>
-      <td>${p.case_title || '—'}</td><td>${p.client_name || '—'}</td>
+      <td>${p.case_title || '—'}</td><td>${esc(p.client_name || '—')}</td>
       <td>${p.type === 'ganho' ? '<span class="badge ativo">ganho</span>' : '<span class="badge vencido">perda</span>'}</td>
       <td>${badge(p.likelihood)}</td><td>${money(p.value)}</td>
       <td><button class="btn-sm" data-del-prov="${p.id}">Excluir</button></td></tr>`).join('')}</tbody></table>`
@@ -4288,7 +4289,7 @@ async function renderCorrespondente(page) {
       return `<tr data-ver="${h.id}" style="cursor:pointer">
         <td>${fmtDateTime(h.hearing_datetime)}<br><small style="color:var(--text-muted)">${h.comarca || ''}</small></td>
         <td>${h.role === 'preposto' ? 'Preposto' : 'Advogado'}</td>
-        <td>${h.process_number || '—'}<br><small style="color:var(--text-muted)">${h.requesting_office || ''}</small></td>
+        <td>${esc(h.process_number || '—')}<br><small style="color:var(--text-muted)">${h.requesting_office || ''}</small></td>
         <td>${h.payer_name}<br><small style="color:var(--text-muted)">${h.payer_type}${h.payer_document ? ' · ' + h.payer_document : ''}</small></td>
         <td>${money(h.value)}</td><td>${badge(h.status)}</td>
         <td style="white-space:nowrap" onclick="event.stopPropagation()">${acoes.join(' ')}</td></tr>`;
@@ -4395,7 +4396,7 @@ async function renderCorrespondente(page) {
         <div class="section-header">${svgIcon('calendar', 'ic-inline')} Eventos do Google Calendar</div>
         <p class="sub" style="margin-bottom:12px">Clique em "É correspondente" para registrar como audiência, ou "É do cliente" para vincular à ficha.</p>
         ${pend.map((e) => `<div class="mini-row" style="background:var(--surface-2);padding:12px;border-radius:8px;margin-bottom:8px">
-          <span><strong>${e.title}</strong><br><small style="color:var(--text-muted)">${fmtDateTime(e.start_datetime)} ${e.location ? '· ' + e.location : ''}</small></span>
+          <span><strong>${esc(e.title)}</strong><br><small style="color:var(--text-muted)">${fmtDateTime(e.start_datetime)} ${e.location ? '· ' + e.location : ''}</small></span>
           <span style="white-space:nowrap;display:flex;gap:6px">
             <button class="btn-sm" data-pend-corr="${e.id}" data-dt="${e.start_datetime}">✓ Correspondente</button>
             <button class="btn-sm" data-pend-cli="${e.id}">${svgIcon('users')} Cliente</button></span></div>`).join('')}
@@ -4764,17 +4765,24 @@ const AND_TIPO_COR = {
   'Audiência': 'background:var(--green-bg);color:var(--green)',
   'Intimação': 'background:#eef2f8;color:var(--navy)', 'Despacho': 'background:#eef2f8;color:var(--navy)',
 };
+const AND_QUEM = {
+  advogada: { rotulo: 'Para decidir', cor: 'background:var(--red-bg,#fdecec);color:var(--red)' },
+  equipe: { rotulo: 'Equipe', cor: 'background:var(--gold-soft,#efe3c8);color:var(--navy)' },
+};
 const AND_TIPOS = ['Sentença', 'Acórdão', 'Decisão', 'Despacho', 'Intimação', 'Citação', 'Audiência', 'Trânsito em julgado', 'Juntada', 'Andamento'];
 
 async function andamentosCaixa(box, aoMudar) {
-  const st = { situacao: 'nao_lidas', q: '', tipo: '' };
+  // "Precisa de você" primeiro (23/12/2026): de ~1.800 andamentos por mês, só ~200 pedem
+  // decisão da advogada; o resto é rotina do cartório ou tarefa da equipe (quemPrecisaAgir).
+  const st = { situacao: 'precisa_agir', q: '', tipo: '' };
   box.innerHTML = `
     <div class="toolbar">
       <div id="and-sit" style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Situação">
-        ${[['nao_lidas', 'Não lidas'], ['lidas', 'Lidas'], ['tratadas', 'Tratadas'], ['todas', 'Todas']].map(([v, t]) => `<button type="button" class="btn-sm" data-sit="${v}">${t}</button>`).join('')}
+        ${[['precisa_agir', 'Precisa de você'], ['nao_lidas', 'Não lidas'], ['rotina', 'Rotina'], ['lidas', 'Lidas'], ['tratadas', 'Tratadas'], ['todas', 'Todas']].map(([v, t]) => `<button type="button" class="btn-sm" data-sit="${v}">${t}</button>`).join('')}
       </div>
       <input type="search" id="and-q" placeholder="Buscar cliente ou processo…" aria-label="Buscar cliente ou processo" style="flex:1 1 220px" />
       <select id="and-tipo" aria-label="Tipo"><option value="">Todos os tipos</option>${AND_TIPOS.map((t) => `<option>${t}</option>`).join('')}</select>
+      <button type="button" class="btn-sm" id="and-ler-rotina" title="Marca como lidos só os andamentos de rotina do cartório (juntada, conclusos, certidão...)">Marcar a rotina como lida</button>
       <button type="button" class="btn-sm" id="and-ler-todas">Marcar todas como lidas</button>
     </div>
     <div class="card" id="and-lista"><div class="spinner"></div></div>
@@ -4796,7 +4804,8 @@ async function andamentosCaixa(box, aoMudar) {
     if (st.tipo) qs.set('tipo', st.tipo);
     const rows = await api('/api/andamentos?' + qs.toString()).catch((e) => { toast(e.message, 'error'); return []; });
     if (!rows.length) {
-      lista.innerHTML = `<div class="empty">${st.situacao === 'nao_lidas' ? 'Nada novo. Tudo lido.' : 'Nenhum andamento com esse filtro.'}</div>`;
+      const vazio = { precisa_agir: 'Nada esperando decisão nos últimos 45 dias.', nao_lidas: 'Nada novo. Tudo lido.', rotina: 'Nenhuma rotina por ler.' };
+      lista.innerHTML = `<div class="empty">${vazio[st.situacao] || 'Nenhum andamento com esse filtro.'}</div>`;
       return;
     }
     lista.innerHTML = rows.map((r, i) => {
@@ -4813,6 +4822,7 @@ async function andamentosCaixa(box, aoMudar) {
               <strong style="font-size:14.5px;color:var(--navy-deep);font-weight:${naoLida ? 700 : 600}">${esc(r.title || 'Movimentação')}</strong>
               <span class="badge" style="${AND_TIPO_COR[r.tipo] || 'background:var(--border-soft);color:var(--text-soft)'};text-transform:none">${esc(r.tipo)}</span>
               ${audTxt ? `<span class="badge" style="background:var(--green-bg);color:var(--green);text-transform:none">Na agenda: ${audTxt}</span>` : ''}
+              ${AND_QUEM[r.quem_age] ? `<span class="badge" title="${esc(r.quem_age_motivo || '')}" style="${AND_QUEM[r.quem_age].cor};text-transform:none">${AND_QUEM[r.quem_age].rotulo}: ${esc(r.quem_age_motivo || '')}</span>` : ''}
             </div>
             ${texto && texto !== r.title ? `<div style="font-size:13px;color:var(--text-soft);line-height:1.45;max-height:3.9em;overflow:hidden">${esc(texto.slice(0, 400))}</div>` : ''}
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--text-muted)">
@@ -4860,6 +4870,21 @@ async function andamentosCaixa(box, aoMudar) {
   let t = null;
   $('#and-q').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); carregar(); }, 350); };
   $('#and-tipo').onchange = (e) => { st.tipo = e.target.value; carregar(); };
+  $('#and-ler-rotina').onclick = async () => {
+    if (!await uiConfirm('Marcar como lidos os andamentos de rotina (juntada, conclusos, certidão, remessa...) dos últimos 45 dias? O que pede decisão continua na lista.')) return;
+    try {
+      let total = 0;
+      for (let volta = 0; volta < 10; volta++) {
+        const rot = await api('/api/andamentos?situacao=rotina&limite=400');
+        if (!rot.length) break;
+        const r = await api('/api/andamentos/lidas', { method: 'POST', body: JSON.stringify({ ids: rot.map((x) => x.id) }) });
+        total += r.marcadas || 0;
+        if (!r.marcadas) break;
+      }
+      toast(`${total} ${plural(total, 'andamento(s) de rotina marcado(s) como lido(s)', { semNumero: true })}`);
+      carregar(); if (aoMudar) aoMudar();
+    } catch (e) { toast(e.message, 'error'); }
+  };
   $('#and-ler-todas').onclick = async () => {
     if (!await uiConfirm('Marcar todas as movimentações não lidas como lidas?')) return;
     try { const r = await api('/api/andamentos/lidas', { method: 'POST', body: JSON.stringify({ todas: true }) }); toast(`${r.marcadas} ${plural(r.marcadas, 'marcada(s) como lida(s)', { semNumero: true })}`); carregar(); if (aoMudar) aoMudar(); }
@@ -5409,7 +5434,7 @@ async function andamentosProcessos(box) {
       <div class="table-scroll"><table><thead><tr><th>Processo</th><th>Cliente</th><th>Tribunal</th><th>Última movimentação</th><th>Data</th><th></th></tr></thead>
       <tbody>${rows.map((p) => { const mv = (p.last_movement_text || p.last_movement_title || '').replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])); return `<tr>
         <td>${procNumHtml(p.process_number)}${p.dative_case_id ? ' <span class="etiqueta escura" title="Advocacia dativa (nomeação)">Dativo</span>' : ''}${p.partner_name ? ` <span class="etiqueta" title="Processo em parceria">Parceria ${esc(p.partner_name)}</span>` : ''}<br><small style="color:var(--text-muted)">${p.judicial_area || ''}</small></td>
-        <td>${p.client_name || '—'}</td><td>${p.court || '—'}</td>
+        <td>${esc(p.client_name || '—')}</td><td>${p.court || '—'}</td>
         <td style="max-width:340px"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${mv}">${mv || '—'}</span></td>
         <td style="white-space:nowrap">${p.last_movement_at ? fmtDate(p.last_movement_at) : '—'}</td>
         <td><button class="btn-sm" data-proc="${p.id}">Abrir</button></td></tr>`; }).join('')}</tbody></table></div>`
@@ -6188,8 +6213,8 @@ function journeyHTML(events) {
     return `<li class="tl-item tl-${e.source || 'funil'}">
       <span class="tl-dot"></span>
       <div class="tl-body">
-        <div class="tl-title">${e.title} ${change}</div>
-        ${e.description ? `<div class="tl-desc">${e.description}</div>` : ''}
+        <div class="tl-title">${esc(e.title)} ${change}</div>
+        ${e.description ? `<div class="tl-desc">${esc(e.description)}</div>` : ''}
         <div class="tl-meta">${fmtDateTime(e.created_at)}${e.actor_name ? ' · ' + e.actor_name : ''}</div>
       </div></li>`;
   }).join('')}</ol>`;
@@ -6202,7 +6227,7 @@ async function loadJourney(container, params) {
     const q = new URLSearchParams(params).toString();
     const r = await api('/api/journey?' + q);
     container.innerHTML = journeyHTML(r.events);
-  } catch (e) { container.innerHTML = `<div class="empty">${e.message}</div>`; }
+  } catch (e) { container.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 
 function miniList(title, rows) {
@@ -6441,8 +6466,8 @@ async function dashMonitoramento(c) {
       ${chartCard('Tipos de caso', chartHBars((d.por_tipo || []).map((t) => ({ label: t.tipo, value: t.total }))))}
       ${chartCard('Processos por tribunal', chartHBars((d.por_tribunal || []).map((t) => ({ label: t.court, value: t.total })), { color: 'var(--navy)' }))}
     </div>
-    ${miniList('Movimentações recentes', (d.recentes || []).map((m) => `<div class="mini-row"><span>${(m.title || '').slice(0, 64)}<br><small>${m.client_name || m.process_number || ''}${m.court ? ' · ' + m.court : ''}</small></span><small>${fmtDate(m.movement_date)}</small></div>`))}
-    ${miniList('Processos com atualização recente', (d.top_processos || []).map((p) => `<div class="mini-row"><span>${p.process_number}<br><small>${p.client_name || '—'} · ${p.movs} mov.</small></span><small>${p.last_movement_at ? fmtDate(p.last_movement_at) : '—'}</small></div>`))}`;
+    ${miniList('Movimentações recentes', (d.recentes || []).map((m) => `<div class="mini-row"><span>${(m.title || '').slice(0, 64)}<br><small>${esc(m.client_name || m.process_number || '')}${m.court ? ' · ' + m.court : ''}</small></span><small>${fmtDate(m.movement_date)}</small></div>`))}
+    ${miniList('Processos com atualização recente', (d.top_processos || []).map((p) => `<div class="mini-row"><span>${esc(p.process_number)}<br><small>${esc(p.client_name || '—')} · ${p.movs} mov.</small></span><small>${p.last_movement_at ? fmtDate(p.last_movement_at) : '—'}</small></div>`))}`;
 }
 
 async function dashProcessual(c) {
@@ -6451,7 +6476,7 @@ async function dashProcessual(c) {
   // mas a tela nunca lia os dois (achado da auditoria do Dashboard,
   // 22/09/2026) — completado aqui em vez de descartar o cálculo.
   const vencidosHtml = (d.prazos_vencidos || []).map((p) =>
-    `<div class="mini-row"><span>${p.description}<br><small>${p.client_name || ''}${p.case_number ? ' · ' + p.case_number : ''}</small></span><strong style="color:var(--red)">${fmtDate(p.deadline_date)}</strong></div>`);
+    `<div class="mini-row"><span>${esc(p.description)}<br><small>${esc(p.client_name || '')}${p.case_number ? ' · ' + esc(p.case_number) : ''}</small></span><strong style="color:var(--red)">${fmtDate(p.deadline_date)}</strong></div>`);
   c.innerHTML = `
     <div class="kpi-grid">
       ${kpi('Processos ativos', d.totais?.ativos)}${kpi('Suspensos', d.totais?.suspensos)}
@@ -6462,9 +6487,9 @@ async function dashProcessual(c) {
       ${chartCard('Processos por área', chartHBars((d.processos_por_area || []).map((a) => ({ label: rotulo(a.legal_area), value: a.total }))))}
       ${chartCard('Processos por fase', chartHBars((d.processos_por_fase || []).map((f) => ({ label: f.phase ? rotulo(f.phase) : 'Sem fase', value: f.total })), { color: 'var(--navy)' }))}
     </div>
-    ${miniList('Prazos próximos', (d.prazos_proximos || []).map((p) => `<div class="mini-row"><span>${p.description}<br><small>${p.client_name || ''}</small></span><span>${badge(p.status_label || 'normal')}</span></div>`))}
-    ${miniList('Audiências agendadas', (d.audiencias_agendadas || []).map((a) => `<div class="mini-row"><span>${a.title}<br><small>${a.client_name || ''}</small></span><small>${fmtDate(a.start_datetime)}</small></div>`))}
-    ${miniList('Movimentações recentes', (d.movimentacoes_recentes || []).map((m) => `<div class="mini-row"><span>${m.description}<br><small>${m.case_number || ''}</small></span><small>${fmtDate(m.created_at)}</small></div>`))}`;
+    ${miniList('Prazos próximos', (d.prazos_proximos || []).map((p) => `<div class="mini-row"><span>${esc(p.description)}<br><small>${esc(p.client_name || '')}</small></span><span>${badge(p.status_label || 'normal')}</span></div>`))}
+    ${miniList('Audiências agendadas', (d.audiencias_agendadas || []).map((a) => `<div class="mini-row"><span>${esc(a.title)}<br><small>${esc(a.client_name || '')}</small></span><small>${fmtDate(a.start_datetime)}</small></div>`))}
+    ${miniList('Movimentações recentes', (d.movimentacoes_recentes || []).map((m) => `<div class="mini-row"><span>${esc(m.description)}<br><small>${esc(m.case_number || '')}</small></span><small>${fmtDate(m.created_at)}</small></div>`))}`;
 }
 
 async function dashAgenda(c) {
@@ -6474,16 +6499,16 @@ async function dashAgenda(c) {
   // d.prazos_vencidos era calculado e nunca lido (achado da auditoria do
   // Dashboard, 22/09/2026), mesmo problema já corrigido no painel Processual.
   const vencidosHtml = (d.prazos_vencidos || []).map((p) =>
-    `<div class="mini-row"><span>${p.description}${p.case_number ? '<br><small>' + p.case_number + '</small>' : ''}</span><strong style="color:var(--red)">${fmtDate(p.deadline_date)}</strong></div>`);
+    `<div class="mini-row"><span>${esc(p.description)}${p.case_number ? '<br><small>' + esc(p.case_number) + '</small>' : ''}</span><strong style="color:var(--red)">${fmtDate(p.deadline_date)}</strong></div>`);
   c.innerHTML = `
     <div class="kpi-grid">
       ${kpi('Vencidos', cr.vencidos)}${kpi('Urgentes', cr.urgentes)}
       ${kpi('Atenção', cr.atencao)}${kpi('Normais', cr.normais)}
     </div>
     ${vencidosHtml.length ? miniList(svgIcon('alert') + ' Prazos vencidos', vencidosHtml) : ''}
-    ${miniList('Prazos de hoje', (d.prazos_hoje || []).map((p) => `<div class="mini-row"><span>${p.description}</span>${badge(p.status_label || 'urgente')}</div>`))}
-    ${miniList('Compromissos do dia', (d.compromissos_dia || []).map((e) => `<div class="mini-row"><span>${e.title}<br><small>${e.client_name || ''}</small></span><small>${fmtDate(e.start_datetime)}</small></div>`))}
-    ${miniList('Tarefas por prioridade', (d.tarefas_por_prioridade || []).slice(0, 8).map((t) => `<div class="mini-row"><span>${t.title}</span>${badge(t.priority)}</div>`))}`;
+    ${miniList('Prazos de hoje', (d.prazos_hoje || []).map((p) => `<div class="mini-row"><span>${esc(p.description)}</span>${badge(p.status_label || 'urgente')}</div>`))}
+    ${miniList('Compromissos do dia', (d.compromissos_dia || []).map((e) => `<div class="mini-row"><span>${esc(e.title)}<br><small>${esc(e.client_name || '')}</small></span><small>${fmtDate(e.start_datetime)}</small></div>`))}
+    ${miniList('Tarefas por prioridade', (d.tarefas_por_prioridade || []).slice(0, 8).map((t) => `<div class="mini-row"><span>${esc(t.title)}</span>${badge(t.priority)}</div>`))}`;
 }
 
 async function dashFinanceiro(c) {
@@ -6797,7 +6822,7 @@ async function finVisaoGeral(c) {
     $('#fin-table').innerHTML = r.data.length ? `
       <table><thead><tr><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th></th></tr></thead>
       <tbody>${r.data.map((f) => `<tr>
-        <td><strong>${f.description}</strong>${f.cost_center ? `<br><small style="color:var(--text-muted)">${f.cost_center}</small>` : ''}</td>
+        <td><strong>${esc(f.description)}</strong>${f.cost_center ? `<br><small style="color:var(--text-muted)">${f.cost_center}</small>` : ''}</td>
         <td>${f.tipo === 'receita' ? 'Receita' : 'Despesa'}</td>
         <td>${money(f.valor)}</td><td>${fmtDate(f.due_date)}</td><td>${badge(f.status)}</td>
         <td>${f.status === 'pendente' ? `<button class="btn-sm" data-pay-fin="${f.id}">Dar baixa</button>` : ''}</td></tr>`).join('')}</tbody></table>`
@@ -6812,7 +6837,7 @@ async function finVisaoGeral(c) {
       <table><thead><tr><th>Parcela</th><th>Cliente</th><th>Valor</th><th>Vencimento</th><th></th></tr></thead>
       <tbody>${r.map((i) => `<tr>
         <td>${i.numero}ª — <small style="color:var(--text-muted)">${i.proposta_title || ''}</small></td>
-        <td>${i.client_name || '—'}</td><td>${money(i.valor)}</td>
+        <td>${esc(i.client_name || '—')}</td><td>${money(i.valor)}</td>
         <td>${fmtDate(i.due_date)} ${i.vencida ? '<span class="badge vencido">vencida</span>' : ''}</td>
         <td><button class="btn-sm" data-pay-inst="${i.id}">Receber</button></td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Nenhuma parcela pendente</div>';
@@ -7032,8 +7057,8 @@ async function finAcordos(c) {
         if (a.is_extrajudicial) acoes.push(`<button class="btn-sm" data-acd-upload="${a.id}">${a.minuta_document_id ? 'Substituir minuta' : 'Enviar minuta'}</button>`);
         if (a.minuta_document_id) acoes.push(`<button class="btn-sm" data-acd-download="${a.id}">Baixar minuta</button>`);
         return `<tr>
-          <td><strong>${a.opposing_party}</strong>${a.process_number ? `<br><small style="color:var(--text-muted)">${a.process_number}</small>` : ''}</td>
-          <td>${a.client_name || '—'}</td>
+          <td><strong>${a.opposing_party}</strong>${a.process_number ? `<br><small style="color:var(--text-muted)">${esc(a.process_number)}</small>` : ''}</td>
+          <td>${esc(a.client_name || '—')}</td>
           <td>${money(a.total_agreement_value)}${Number(a.entrada_value) ? `<br><small style="color:var(--text-muted)">entrada ${money(a.entrada_value)} + ${a.installments_count}x</small>` : ''}</td>
           <td>${money(a.honorarium_value)} <small>(${a.honorarium_percentage}%)</small></td>
           <td>${Number(a.sucumbencia_value) ? money(a.sucumbencia_value) : '—'}</td>
@@ -7465,7 +7490,7 @@ async function finInadimplencia(c) {
     $('#inad-table').innerHTML = r.data.length ? `
       <table><thead><tr><th>Cliente</th><th>Parcela</th><th>Dias atraso</th><th>Valor</th><th>Status</th><th>Cobranças</th><th></th></tr></thead>
       <tbody>${r.data.map((i) => `<tr>
-        <td><strong>${i.client_name || '—'}</strong></td>
+        <td><strong>${esc(i.client_name || '—')}</strong></td>
         <td>${i.parcela_numero ? i.parcela_numero + 'ª' : '—'} <small style="color:var(--text-muted)">${i.receita_descricao || ''}</small></td>
         <td>${i.dias_atraso}</td><td>${money(i.valor)}</td><td>${badge(i.status)}</td>
         <td>${i.tentativas_cobranca}</td>
@@ -8628,14 +8653,14 @@ const LABEL_DINHEIRO_RE = /r\$|valor/i;
 function field(label, name, opts = {}) {
   const { type = 'text', value = '', options, maxlength, step } = opts;
   if (options) return `<label>${label}<select name="${name}">${options.map((o) =>
-    `<option value="${o.v}" ${o.v === value ? 'selected' : ''}>${o.t}</option>`).join('')}</select></label>`;
-  if (type === 'textarea') return `<label>${label}<textarea name="${name}" rows="3">${value || ''}</textarea></label>`;
+    `<option value="${esc(o.v)}" ${o.v === value ? 'selected' : ''}>${esc(o.t)}</option>`).join('')}</select></label>`;
+  if (type === 'textarea') return `<label>${label}<textarea name="${name}" rows="3">${esc(value || '')}</textarea></label>`;
   // Sem step, <input type="number"> só aceita inteiro (step padrão do HTML é
   // 1) — em campo de dinheiro isso rejeita centavos (ex.: 595.19 vira erro
   // "os valores válidos mais próximos são 595 e 596"). Bug real reportado
   // pela usuária em 04/09/2026 — ver docs/manual/14-runbook.md.
   const stepFinal = step ?? (type === 'number' && LABEL_DINHEIRO_RE.test(label) ? '0.01' : undefined);
-  return `<label>${label}<input type="${type}" name="${name}" value="${value ?? ''}"${maxlength ? ` maxlength="${maxlength}"` : ''}${stepFinal ? ` step="${stepFinal}"` : ''} /></label>`;
+  return `<label>${label}<input type="${type}" name="${name}" value="${esc(value ?? '')}"${maxlength ? ` maxlength="${maxlength}"` : ''}${stepFinal ? ` step="${stepFinal}"` : ''} /></label>`;
 }
 
 // Multi-seleção com busca e checkbox, no lugar do <select multiple> nativo
@@ -8894,7 +8919,7 @@ async function leadDetail(id, onSave) {
     l.next_followup ? 'Follow-up: ' + fmtDate(l.next_followup) : '',
   ].filter(Boolean).join(' · ');
   const form = el(`<div class="form-grid">
-    <div><strong style="font-size:18px">${l.name}</strong><br><small style="color:var(--text-muted)">${[l.source, l.legal_area].filter(Boolean).map(rotulo).join(' · ')}</small></div>
+    <div><strong style="font-size:18px">${esc(l.name)}</strong><br><small style="color:var(--text-muted)">${[l.source, l.legal_area].filter(Boolean).map(rotulo).join(' · ')}</small></div>
     <div>${l.phone ? esc(telefoneFormatado(l.phone)) + waBtn(l.phone, 'WhatsApp') : ''} ${l.email ? '· ' + esc(l.email) : ''}</div>
     ${l.phone ? `<button type="button" class="btn-gold btn-sm" id="wa-crm-lead" style="align-self:start">${svgIcon('chat')}Chamar no WhatsApp do CRM — lead novo</button>` : ''}
     ${info ? `<div style="font-size:13px;color:var(--text-soft)">${info}</div>` : ''}
@@ -9492,8 +9517,8 @@ async function propostaDetail(id, onSave) {
     : '';
   const isAceita = p.status === 'aceita';
   const form = el(`<div class="form-grid">
-    <div><strong style="font-size:18px">${p.title}</strong><br>
-      <small style="color:var(--text-muted)">${p.client_name || ''} · ${money(p.valor)}</small></div>
+    <div><strong style="font-size:18px">${esc(p.title)}</strong><br>
+      <small style="color:var(--text-muted)">${esc(p.client_name || '')} · ${money(p.valor)}</small></div>
     <div>Status atual: ${badge(p.status)}${p.aceito_em ? ' · <span class="badge ativo">aceita pelo cliente</span>' : ''}</div>
     <div class="prop-share">
       <strong style="font-size:13px">Link para enviar ao cliente</strong>
@@ -9804,7 +9829,7 @@ async function caseDetail(id, onSave) {
   const movs = (c.movements || []).map((m) =>
     `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
       <small style="color:var(--text-muted)">${fmtDate(m.movement_date || m.created_at)}</small>
-      <div>${m.description}</div></div>`).join('') || '<p class="empty">Sem movimentações</p>';
+      <div>${esc(m.description)}</div></div>`).join('') || '<p class="empty">Sem movimentações</p>';
   const PROD_STAGES = [['em_analise','Em análise'],['separacao_documentos','Separação de documentos'],['criacao_inicial','Criação inicial'],['revisao_inicial','Revisão inicial'],['aguardando_protocolo','Aguardando protocolo'],['protocolado','Protocolado'],['concluido','Concluído']];
   let prodHtml = '';
   if (c.production_stage === 'recusado') {
@@ -9833,8 +9858,8 @@ async function caseDetail(id, onSave) {
   const form = el(`<div class="form-grid">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div style="min-width:0">
-        <strong style="font-size:20px;color:var(--navy-deep);line-height:1.25;display:block">${c.title}</strong>
-        <small style="color:var(--text-muted)">${c.client_name || ''} · ${c.case_number || 'Sem número'}</small>
+        <strong style="font-size:20px;color:var(--navy-deep);line-height:1.25;display:block">${esc(c.title)}</strong>
+        <small style="color:var(--text-muted)">${esc(c.client_name || '')} · ${esc(c.case_number || 'Sem número')}</small>
         <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${badge(c.legal_area)} ${badge(c.phase)} ${badge(c.status)} ${c.production_stage ? badge(c.production_stage) : ''} ${c.partner_name ? `<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)">Parceria com ${esc(c.partner_name)}</span>` : ''}
           <span style="font-size:12.5px;color:var(--text-muted)">Valor da causa: <strong id="vc-display" style="color:var(--navy-deep)">${Number(c.valor_causa) ? money(c.valor_causa) : '—'}</strong> <button type="button" id="vc-edit" class="btn-sm" style="padding:1px 7px;font-size:11px">editar</button></span>
           <span style="font-size:12.5px;color:var(--text-muted)">Prescrição: <strong style="color:${c.prescricao_data ? 'var(--red)' : 'var(--navy-deep)'}">${c.prescricao_data ? fmtDate(c.prescricao_data) : '—'}</strong> <button type="button" id="presc-edit" class="btn-sm" style="padding:1px 7px;font-size:11px">${c.prescricao_data ? 'editar' : 'informar'}</button></span>
@@ -9870,14 +9895,14 @@ async function caseDetail(id, onSave) {
     const collabs = await api(`/api/cases/${id}/collaborators`);
     const area = form.querySelector('#collab-area');
     const list = collabs.map((cc) => `<div class="mini-row" style="padding:6px 0">
-      <span>${cc.name} <small>(${cc.user_role}${cc.commission_percent ? ' · ' + cc.commission_percent + '%' : ''})</small></span>
+      <span>${esc(cc.name)} <small>(${cc.user_role}${cc.commission_percent ? ' · ' + cc.commission_percent + '%' : ''})</small></span>
       ${USER.role === 'admin' ? `<button class="btn-sm" data-rmcol="${cc.user_id}">remover</button>` : ''}</div>`).join('') || '<small style="color:var(--text-muted)">Ninguém atribuído</small>';
     let assign = '';
     if (USER.role === 'admin') {
       const users = await api('/api/users');
       const assignable = users.filter((u) => ['estagiario','parceiro','advogado'].includes(u.role) && u.active);
       assign = `<div style="display:flex;gap:6px;margin-top:8px">
-        <select id="collab-user">${assignable.map((u) => `<option value="${u.id}">${u.name} (${u.role})</option>`).join('')}</select>
+        <select id="collab-user">${assignable.map((u) => `<option value="${u.id}">${esc(u.name)} (${u.role})</option>`).join('')}</select>
         <button class="btn-sm" id="add-collab">Atribuir</button></div>`;
     }
     area.innerHTML = list + assign;
@@ -10336,13 +10361,13 @@ async function eventDetail(item, onSave) {
 
   const body = el(`<div class="evt-detail">
     <div class="evt-type ${item.type}">${labels[item.type] || item.type}</div>
-    <h3 class="evt-title">${full.title || item.title}</h3>
+    <h3 class="evt-title">${esc(full.title || item.title)}</h3>
     ${line('Data', ini.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }))}
     ${line('Horário', hh(ini) + (fim ? ` – ${hh(fim)}` : ''))}
     ${line('Cliente', full.client_name || item.client_name)}
     ${line('Local', full.location)}
     ${isEvent ? line('Status', EVT_STATUS_PT[status] || status) : ''}
-    ${full.description ? `<div class="evt-desc">${full.description}</div>` : ''}
+    ${full.description ? `<div class="evt-desc">${esc(full.description)}</div>` : ''}
     ${full.video_link ? `<a class="btn-gold" href="${full.video_link}" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px">Entrar na reunião</a>` : ''}
     ${isEvent ? `<div class="evt-actions" style="display:flex;gap:8px;flex-wrap:wrap">
         ${status !== 'realizado' ? `<button class="btn-sm" id="evt-st-realizado">Marcar como realizado</button>` : ''}
@@ -10676,7 +10701,7 @@ const DATIVE_LINKS = [
 const datNomeDoLink = (url) => (DATIVE_LINKS.find((l) => l.url === url) || {}).nome || 'site';
 function datLinksBar() {
   return `<nav id="dat-links" class="dat-links" aria-label="Sites do pagamento do dativo">
-    ${DATIVE_LINKS.map((l, i) => `<a href="${l.url}" target="_blank" rel="noopener"><span class="dat-links-n">${i + 1}</span><span><strong>${l.nome}</strong><small>${l.acao}</small></span><span aria-hidden="true">↗</span></a>`).join('')}
+    ${DATIVE_LINKS.map((l, i) => `<a href="${l.url}" target="_blank" rel="noopener"><span class="dat-links-n">${i + 1}</span><span><strong>${esc(l.nome)}</strong><small>${l.acao}</small></span><span aria-hidden="true">↗</span></a>`).join('')}
   </nav>`;
 }
 
@@ -11152,7 +11177,7 @@ async function datDemandas(c) {
     $('#dcase-table').innerHTML = vista === 'kanban' ? renderKanban(rows) : rows.length ? `
       <table><thead><tr><th>Comarca</th><th>Assistido</th><th>Assunto</th><th>Área</th><th>Nomeação</th><th>Estimado</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows.map((d) => `<tr>
-        <td><strong>${d.comarca}</strong>${d.origem === 'auto_djen' ? '<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy);margin-left:6px;font-size:10px">Auto</span>' : ''}<br><small style="color:var(--text-muted)">${d.process_number || ''}</small></td>
+        <td><strong>${d.comarca}</strong>${d.origem === 'auto_djen' ? '<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy);margin-left:6px;font-size:10px">Auto</span>' : ''}<br><small style="color:var(--text-muted)">${esc(d.process_number || '')}</small></td>
         <td>${d.assisted_name || '—'}</td>
         <td>${d.assunto ? `<span class="badge" style="background:var(--gold-soft,#efe3c8);color:var(--navy)">${esc(d.assunto)}</span>` : '<small style="color:var(--text-muted)">—</small>'}</td>
         <td><small style="color:var(--text-muted)">${esc(rotulo(d.area))}</small></td><td>${fmtDate(d.nomeacao_date)}</td>
@@ -11433,11 +11458,11 @@ async function dativeCaseDetail(id, onSave) {
     <strong style="color:var(--navy);font-size:13px">Caminho do pagamento — registre cada passo</strong>
     <small style="color:var(--text-muted)">Ao preencher um passo e salvar, a etapa avança sozinha.</small>
     <div class="form-row">${field('Data do aceite', 'aceite_date', { type: 'date', value: datDateInputValue(d.aceite_date) })}${field('Data da certidão', 'certidao_date', { type: 'date', value: datDateInputValue(d.certidao_date) })}</div>
-    <div class="form-row">${field('Protocolo do e-Flow (código)', 'eflow_protocolo', { value: esc(d.eflow_protocolo || ''), maxlength: 80 })}${field('Data do protocolo', 'eflow_protocolo_date', { type: 'date', value: datDateInputValue(d.eflow_protocolo_date) })}</div>
-    ${field('Link de consulta (sai junto com o protocolo)', 'eflow_link', { type: 'url', value: esc(d.eflow_link || ''), maxlength: 500 })}
+    <div class="form-row">${field('Protocolo do e-Flow (código)', 'eflow_protocolo', { value: d.eflow_protocolo || '', maxlength: 80 })}${field('Data do protocolo', 'eflow_protocolo_date', { type: 'date', value: datDateInputValue(d.eflow_protocolo_date) })}</div>
+    ${field('Link de consulta (sai junto com o protocolo)', 'eflow_link', { type: 'url', value: d.eflow_link || '', maxlength: 500 })}
     <div class="form-row">${field('Decisão no e-Docs', 'decisao_pagamento', { value: d.decisao_pagamento || '', options: [{ v: '', t: '— aguardando —' }, { v: 'deferido', t: 'Deferido' }, { v: 'indeferido', t: 'Indeferido' }] })}${field('Data da decisão', 'decisao_pagamento_date', { type: 'date', value: datDateInputValue(d.decisao_pagamento_date) })}</div>
-    <div id="dat-motivo-wrap"${d.decisao_pagamento === 'indeferido' ? '' : ' hidden'}>${field('Motivo do indeferimento', 'decisao_pagamento_motivo', { value: esc(d.decisao_pagamento_motivo || ''), maxlength: 500 })}</div>
-    <div class="form-row">${field('Saiu na lista da Sefaz em', 'sefaz_lista_date', { type: 'date', value: datDateInputValue(d.sefaz_lista_date) })}${field('Lista (nº ou referência)', 'sefaz_lista_ref', { value: esc(d.sefaz_lista_ref || ''), maxlength: 120 })}</div>`}
+    <div id="dat-motivo-wrap"${d.decisao_pagamento === 'indeferido' ? '' : ' hidden'}>${field('Motivo do indeferimento', 'decisao_pagamento_motivo', { value: d.decisao_pagamento_motivo || '', maxlength: 500 })}</div>
+    <div class="form-row">${field('Saiu na lista da Sefaz em', 'sefaz_lista_date', { type: 'date', value: datDateInputValue(d.sefaz_lista_date) })}${field('Lista (nº ou referência)', 'sefaz_lista_ref', { value: d.sefaz_lista_ref || '', maxlength: 120 })}</div>`}
     <button class="btn-primary" id="dat-save">Salvar alterações</button>
     <hr style="border:none;border-top:1px solid var(--border)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -12116,9 +12141,9 @@ async function portalMensagensEquipe(clientId, nome) {
 async function clientHistory(clientId) {
   const tl = await api(`/api/clients/${clientId}/timeline`);
   const items = tl.length ? tl.map((e) => `<div class="notif-item">
-      <strong>${e.description}</strong>
+      <strong>${esc(e.description)}</strong>
       <div style="display:flex;justify-content:space-between;margin-top:4px">
-        <small>${e.case_number ? 'Proc. ' + e.case_number + ' · ' : ''}${e.by_name || ''}</small>
+        <small>${e.case_number ? 'Proc. ' + esc(e.case_number) + ' · ' : ''}${e.by_name || ''}</small>
         <small>${fmtDate(e.created_at)}</small>
       </div></div>`).join('') : '<div class="empty">Sem histórico ainda</div>';
   const wrap = el(`<div><div class="mini-list">${items}</div></div>`);
@@ -12209,7 +12234,7 @@ async function movDetail(m, procId, onSave) {
           <button class="btn-sm" id="mr-pcopy" style="margin-top:6px">Copiar prompt</button>`;
         wrap.querySelector('#mr-pcopy').onclick = async () => { try { await navigator.clipboard.writeText(wrap.querySelector('#mr-prompt').value); } catch {} toast('Prompt copiado'); };
       }
-    } catch (e) { box.innerHTML = `<p class="sub" style="color:var(--red)">${e.message}</p>`; }
+    } catch (e) { box.innerHTML = `<p class="sub" style="color:var(--red)">${esc(e.message)}</p>`; }
   };
   openModal('Movimentação', wrap);
 }
@@ -12259,7 +12284,7 @@ async function processDetail(id, onSave) {
     <small style="color:var(--gold)">abrir na íntegra ›</small></div>`).join('') || '<p class="empty">Sem movimentações ainda</p>';
   const wrap = el(`<div class="form-grid">
     <div><strong style="font-size:17px">${esc(p.process_number)}</strong>${p.dative_case_id ? ' <span class="etiqueta escura" title="Advocacia dativa (nomeação)">Dativo</span>' : ''}${p.partner_name ? ` <span class="etiqueta" title="Processo em parceria">Parceria ${esc(p.partner_name)}</span>` : ''} <button type="button" class="btn-copy" data-copy="${esc(p.process_number)}" title="Copiar número" style="background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:3px 6px;line-height:0">${svgIcon('clipboard')}</button><br>
-      <small style="color:var(--text-muted)">${p.court || ''} · ${p.client_name || ''}</small></div>
+      <small style="color:var(--text-muted)">${p.court || ''} · ${esc(p.client_name || '')}</small></div>
     <div>${badge(p.status)} ${p.judicial_area ? badge(p.judicial_area) : ''} · última sync ${p.last_sync_at ? fmtDate(p.last_sync_at) : 'nunca'}</div>
     ${processoDadosTribunal(p)}
     <button class="btn-primary" id="sync-now">Sincronizar agora</button>
