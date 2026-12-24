@@ -51,3 +51,15 @@ test('janelaDeAmanha: dia seguinte inteiro no horário de Brasília, em UTC', ()
   assert.strictEqual(j.inicio.toISOString(), '2026-10-08T03:00:00.000Z');
   assert.strictEqual(j.fim.toISOString(), '2026-10-09T03:00:00.000Z');
 });
+
+test('selecionarDocumentos: RG, CPF e CNH ficam fora (regex tinha caractere invisível no lugar de \b, 23/12/2026)', () => {
+  const docs = [
+    { id: 1, name: 'RG do cliente', mime: 'image/jpeg', bytes: 100 },
+    { id: 2, name: 'CPF', mime: 'application/pdf', bytes: 100 },
+    { id: 3, name: 'CNH frente e verso', mime: 'image/png', bytes: 100 },
+    { id: 4, name: 'Petição inicial', mime: 'application/pdf', bytes: 100 },
+    { id: 5, name: 'Cargo de confiança (organograma)', mime: 'application/pdf', bytes: 100 },
+  ];
+  const { escolhidos } = selecionarDocumentos(docs, 10_000);
+  assert.deepStrictEqual(escolhidos.map((d) => d.id).sort(), [4, 5]);
+});

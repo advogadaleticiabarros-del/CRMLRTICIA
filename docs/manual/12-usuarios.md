@@ -39,7 +39,7 @@ O sistema libera explicitamente, só para o próprio domínio: **microfone** (gr
 
 ## FAQ
 
-**Um estagiário vê o financeiro do escritório?** Depende da tela específica — o perfil `estagiario` tem acesso de apoio, sem as ações mais sensíveis, mas o detalhe exato de cada tela pode variar; consulte o módulo específico se precisar confirmar.
+**Um estagiário vê o financeiro do escritório?** Não. Desde 23/12/2026 o servidor confere: as rotas de dinheiro (financeiro, receitas, parcelas, acordos, repasses, inadimplência, caixa, extrato, cartão, auditoria, pagamentos, impostos e o painel financeiro) só respondem a `admin`, `advogado` e `staff` (`requireFinanceiro` em `src/middleware/auth.ts`). Estagiário, parceiro e comercial recebem 403, além de não verem o menu. O parceiro continua vendo os próprios repasses em `/api/me/repasses`. Clientes, documentos e WhatsApp ainda não filtram por papel (cartão #203).
 
 **Dá pra ter mais de um admin?** Sim, não há limite técnico — é uma decisão de quem a Dra. Letícia autoriza.
 
@@ -53,6 +53,7 @@ O sistema libera explicitamente, só para o próprio domínio: **microfone** (gr
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 23/12/2026 | Claude | Financeiro barrado no servidor para estagiário, parceiro e comercial (`requireFinanceiro`) |
 | 23/11/2026 | Claude | Tela de login com a logo da Orbit e o crédito "Desenvolvido por Orbit Desenvolvimento" |
 | 22/12/2026 | Claude | Crédito trocado para "Desenvolvido por Satelis" com o logotipo, na entrada e no pé do menu lateral |
 | 23/11/2026 | Claude | Política de senha, sessão derrubável, passes temporários recusados, aceite de Termos e Política de Privacidade |

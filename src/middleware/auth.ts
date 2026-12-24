@@ -174,5 +174,13 @@ export function requireStaff(req: Request, res: Response, next: NextFunction): v
 export const WHATSAPP_ROLES = ['admin', 'advogado', 'estagiario', 'staff', 'comercial'];
 export const requireWhatsappAccess = authorize(...WHATSAPP_ROLES);
 
+/**
+ * Financeiro (23/12/2026, varredura): o menu já escondia o financeiro de estagiário,
+ * parceiro e comercial, mas a API respondia a qualquer papel da equipe. Agora o
+ * servidor confere. Dra. (advogado), administração e secretaria seguem vendo tudo.
+ */
+export const FINANCEIRO_ROLES = ['admin', 'advogado', 'staff'];
+export const requireFinanceiro = authorize(...FINANCEIRO_ROLES);
+
 /** Somente admin. */
 export const requireAdmin = authorize('admin');

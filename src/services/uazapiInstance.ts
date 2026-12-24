@@ -3,6 +3,7 @@ import { uazapi, uazapiConfigured } from './uazapiClient';
 import { EnvioSemConfirmacaoError } from './acessoClaude';
 import { emitWaUpdate } from './waSocket';
 import { garantirWebhook, motivoDaFalha, telefoneDeEnvio } from './espelhoWhatsapp';
+import { fim8, escolherPorTelefone } from '../utils/telefone';
 
 /**
  * Substitui waInstance.ts (Baileys rodando dentro do CRM) pela Uazapi
@@ -114,14 +115,16 @@ async function sentTodayCount(): Promise<number> {
   return Number(r?.n) || 0;
 }
 
+// Confere o DDD além do final (23/12/2026): antes, o 1º cliente com os mesmos 8 últimos
+// dígitos levava a conversa e os documentos, mesmo de outro DDD (utils/telefone.ts).
 async function findClientByPhone(phone: string): Promise<number | null> {
-  const tail = phone.replace(/\D/g, '').slice(-8);
-  if (tail.length < 8) return null;
+  const tail = fim8(phone);
+  if (!tail) return null;
   try {
     const [rows] = await db.query(
-      "SELECT id FROM clients WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),'(',''),')',''),'-',''),' ','') LIKE ? LIMIT 1",
+      "SELECT id, phone FROM clients WHERE REGEXP_REPLACE(COALESCE(phone,''), '[^0-9]', '') LIKE ? ORDER BY id LIMIT 20",
       [`%${tail}`]) as any;
-    return rows[0]?.id ?? null;
+    return escolherPorTelefone(phone, rows);
   } catch { return null; }
 }
 

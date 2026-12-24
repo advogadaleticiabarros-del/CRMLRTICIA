@@ -487,10 +487,22 @@ Com "Leticia Barros", o DJEN devolve centenas de advogadas de outros estados. No
 
 **Alternativa descartada:** ligar direto na publicação, de madrugada, sem ninguém acompanhar as primeiras respostas.
 
+## 23/12/2026 — Triagem de andamentos por regra fixa; financeiro por papel no servidor; telefone com DDD
+
+**Contexto:** varredura completa (`docs/pesquisas/2026-12-23-varredura-completa.md`). 1.749 de 1.796 andamentos do mês ficaram sem abrir; as rotas de dinheiro respondiam a qualquer papel da equipe; a conversa do WhatsApp era ligada pelos 8 últimos dígitos.
+
+**Decisões:**
+- **Quem precisa agir sai de uma regra fixa, não da IA.** Os títulos dos tribunais são poucos e repetidos ("Petição", "Juntada", "Conclusos"); a regra acerta sem custo e sem depender de cota. A IA, quando já leu, só ajuda e nunca rebaixa sentença, decisão, citação ou prazo para rotina. Sem regra, vai para a equipe, nunca some como rotina.
+- **Financeiro: admin, advogado e staff.** A Dra. usa o papel `advogado`, então ele precisa ver tudo; `staff` é a secretaria, que cobra. Estagiário, parceiro e comercial ficam fora no servidor, não só no menu.
+- **Telefone: final e DDD iguais.** O final de 8 dígitos continua (cobre o 9º dígito), mas DDD diferente não liga. Mesmo número em duas fichas é a mesma pessoa duplicada: fica a mais antiga, para não perder o documento.
+
+**Alternativas descartadas:** pedir à IA a triagem de cada andamento (custo e cota para 1.800 por mês); esconder só no menu; exigir o número completo (quebraria fichas antigas sem DDD ou sem o 9).
+
 ## Changelog
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 23/12/2026 | Claude | Triagem de andamentos por regra fixa, financeiro por papel no servidor e telefone com DDD |
 | 22/12/2026 | Claude | **Acabamento visual: escrever, não abreviar; formatar na tela, não no banco.** Plural por `plural()` em vez de "(s)"; nome em CAIXA ALTA exibido como nome próprio por `nomePessoa()` só na tela (o cadastro fica como veio do tribunal, para a busca e o casamento com o DJEN não mudarem); empresas e siglas ficam como vieram. No computador, tabela que não cabe **rola dentro do cartão** em vez de virar cartões: o monitor em pé tem largura de computador e a Dra. compara colunas. Botão da Lívia mantido no canto (é como ela chama a assistente), menor e com espaço reservado no fim da tela, em vez de ir para o topo. Enfeites dos temas do Escritório virtual ficam dentro do desenho; só a interface em volta perdeu os emojis. |
 | 22/12/2026 | Claude | Atendente virtual com resposta automática, desligada até a administradora ligar |
 | 22/12/2026 | Claude | Gráficos num motor só e caixa pela regra única; `mysql2` fixada em 3.25.0; visual sem enfeites |

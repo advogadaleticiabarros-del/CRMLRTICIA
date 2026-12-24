@@ -35,7 +35,7 @@ async function assistenteConfig(caixa, aoSalvar) {
       ${field('Quando', 'horario', { value: cf.horario, options: [{ v: 'sempre', t: 'A qualquer hora' }, { v: 'fora', t: 'Só fora do expediente' }] })}
       ${field('Respostas por contato em 24 h', 'maxPorContato', { type: 'number', value: cf.maxPorContato })}
     </div>
-    ${field('O que ela pode informar (endereço, horário, áreas, como funciona o atendimento)', 'informacoes', { type: 'textarea', value: esc(cf.informacoes) })}
+    ${field('O que ela pode informar (endereço, horário, áreas, como funciona o atendimento)', 'informacoes', { type: 'textarea', value: cf.informacoes || '' })}
     <div class="card" style="padding:12px 14px;font-size:13px">
       <strong>Ela deixa para a equipe quando:</strong>
       <ul style="margin:6px 0 0 18px">
@@ -86,7 +86,7 @@ async function assistenteCofre(caixa) {
         <summary style="cursor:pointer"><strong>${esc(i.pergunta)}</strong>
           <div class="sub" style="margin-top:4px">${esc(ASSIST_AREAS[i.area] || 'Outros')} · ${esc(i.tema)} · ${i.usos} ${i.usos === 1 ? 'uso' : 'usos'} <span class="badge ${cls}">${rot}</span></div></summary>
         <div style="margin-top:10px">
-          ${field('Resposta', 'resposta', { type: 'textarea', value: esc(i.resposta) })}
+          ${field('Resposta', 'resposta', { type: 'textarea', value: i.resposta || '' })}
           <p class="sub" style="margin:8px 0">Pesquisada em ${fmtDate(i.pesquisada_em)}. ${i.fontes.map((x) => (/^https:\/\//.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.titulo)}</a>` : '')).filter(Boolean).join(' · ')}</p>
           ${podeEditar ? `<div class="form-row"><button type="button" class="btn-primary btn-sm" data-s="conferida">Salvar como conferida</button>
             <button type="button" class="btn-sm" data-s="${i.situacao === 'bloqueada' ? 'nova' : 'bloqueada'}">${i.situacao === 'bloqueada' ? 'Desbloquear' : 'Não usar esta resposta'}</button></div>` : ''}
@@ -127,7 +127,7 @@ async function assistenteDados(caixa, dias = 90) {
     ${d.semClassificar ? `<p class="sub">${d.semClassificar} ${d.semClassificar === 1 ? 'conversa ainda está' : 'conversas ainda estão'} sem classificação. A rotina classifica de hora em hora.</p>` : ''}
     ${chartCard('Pessoas novas por mês', graficoMeses(d.porMes.map((m) => ({ label: `${NOMES_MES[Number(m.mes.slice(5)) - 1]}/${m.mes.slice(2, 4)}`, v: [m.novos, m.clientes] })), { titulo: 'Pessoas novas por mês', series: [{ nome: 'Novas', cor: 'var(--gold)' }, { nome: 'Viraram clientes', cor: 'var(--green)' }] }))}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px;align-items:start">
-      ${chartCard('De onde vieram', `${barras(d.canais.map((c) => ({ label: `${c.nome}${c.clientes ? ` (${c.clientes} ${c.clientes === 1 ? 'cliente' : 'clientes'})` : ''}`, n: c.novos })))}${naoInf ? '<p class="sub" style="margin-top:8px">"Não informado": a pessoa não disse e não há cadastro com a origem.</p>' : ''}`)}
+      ${chartCard('De onde vieram', `${barras(d.canais.map((c) => ({ label: `${esc(c.nome)}${c.clientes ? ` (${c.clientes} ${c.clientes === 1 ? 'cliente' : 'clientes'})` : ''}`, n: c.novos })))}${naoInf ? '<p class="sub" style="margin-top:8px">"Não informado": a pessoa não disse e não há cadastro com a origem.</p>' : ''}`)}
       ${chartCard('Assuntos', barras(d.assuntos))}
       ${chartCard('Áreas', barras(d.areas.map((x) => ({ ...x, label: ASSIST_AREAS[x.label] || x.label }))))}
       ${chartCard('Perguntas mais feitas', barras(d.cofre.perguntas.map((p) => ({ label: p.pergunta, n: Number(p.n) }))))}

@@ -130,7 +130,7 @@ test('imposto ligado ao A Receber, Visão geral, fechamento do mês, trava do Cl
   assert.match(fiscal, /montarAReceber\(\)/, 'a lista vem do A Receber (todas as fontes)');
   assert.match(fiscal, /caixaConta\('ce'\)/, 'despesas seguem a regra única do caixa');
   assert.match(fs.readFileSync('src/services/acessoClaude.ts', 'utf8'), /'\/api\/fiscal'/);
-  assert.match(fs.readFileSync('src/app.ts', 'utf8'), /'\/api\/fiscal',\s+authenticate, requireStaff, fiscalRoutes/);
+  assert.match(fs.readFileSync('src/app.ts', 'utf8'), /'\/api\/fiscal',\s+authenticate, requireStaff, requireFinanceiro, fiscalRoutes/);
   assert.match(fs.readFileSync('src/crons/index.ts', 'utf8'), /financeiro:impostos-mensal/);
   const app = fs.readFileSync('public/app.js', 'utf8');
   assert.match(app, /data-tab="impostos"/);

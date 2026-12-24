@@ -1346,6 +1346,39 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 - **Correção:** ajudante `pedirTexto(titulo, rotulo, valorInicial)` em `public/app.js`, uma janela própria por cima do modal aberto, que devolve o texto ou `null` (Cancelar, Esc ou clique fora). Cancelar o motivo agora **não** descarta; antes, cancelar descartava sem motivo. O teste `tests/semPromptNoFrontend.test.mjs` barra `prompt(` em `public/*.js`.
 - **Como reconhecer e resolver:** erro com "prompt() is not supported" ou botão que não abre a pergunta só no programa: troque o `prompt()` por `await pedirTexto(...)`.
 
+## Incidentes da varredura de 23/12/2026
+
+### Prova do backup derrubava o CRM todo domingo (sem prova desde 22/11)
+- **Sintoma:** `backup:prova-de-restauracao` sem registro em `job_runs` desde 22/11; o Dr. Bento seguia verde no Escritório virtual. No registro do sistema (`journalctl -k`): `Out of memory: Killed process ... (node /home/crma)` no domingo 20/12 às 03:36, com 3 GB.
+- **Causa raiz:** a cópia passou de 1 GB (mídias do WhatsApp). A prova fazia `downloadBuffer()` do MEGA (1 GB na memória), decifrava em outra cópia e o sistema operacional matava o processo do CRM no meio. O CRM reiniciava e nada era gravado. Além disso, quando a prova falhava, `runRestoreCheckAndNotify` devolvia `{ ok: false }` sem lançar, e o `runJob` gravava "ok".
+- **Correção:** `src/services/restoreService.ts` baixa em fluxo para um arquivo temporário, decifra e restaura em fluxo (`abrirBackupEmFluxo` + `executarSqlEmFluxo`): só o comando atual fica na memória. Limite de 90 min. Falha ou demora vira erro crítico da rotina, com aviso no sino.
+- **Como reconhecer:** CRM reiniciando de madrugada no domingo, `pm2 describe crm-juridico` com reinícios, `journalctl -k | grep -i oom`. Rodar à mão, fora do CRM: `cd /home/crmapp/app && sudo -u crmapp npm run restore:test:prod`.
+
+### Código malicioso pelo nome do lead (XSS)
+- **Sintoma:** nenhum ataque visto; achado na revisão. O nome que chega pelo formulário do site, o nome do contato no WhatsApp, as movimentações do tribunal e os eventos do Google eram postos no HTML da tela sem escape.
+- **Causa raiz:** interpolação `${x.name}` direto no HTML em cerca de 70 pontos de `public/app.js`, e o ajudante `field()` (todos os formulários) sem escape no `value` e nas opções. Como o token de sessão fica no `localStorage`, um `<img onerror>` no nome do lead podia levar a sessão de quem abrisse o lead.
+- **Correção:** `esc()` em todos esses pontos e dentro de `field()`; tirados os `esc()` de quem já passava escapado para `field()` (sairia `&amp;`).
+- **Trava:** `tests/travasDeSeguranca.test.mjs` falha se um campo de texto de fora entrar numa linha de HTML sem `esc()`, ou se alguém escapar antes de `field()`.
+
+### Financeiro respondia a estagiário, parceiro e comercial
+- **Sintoma:** achado na revisão; hoje só há usuários admin e advogado ativos.
+- **Causa raiz:** o menu (`NAV_BY_ROLE`) escondia o financeiro, mas as rotas só exigiam `requireStaff`.
+- **Correção:** `requireFinanceiro` (admin, advogado, staff) nas 13 rotas de dinheiro em `src/app.ts`. Teste `tests/permissaoFinanceiro.test.mjs`.
+
+### Conversa do WhatsApp na ficha de outro cliente
+- **Causa raiz:** `findClientByPhone` (webhook e instância) ligava o 1º cliente com os mesmos 8 últimos dígitos, de qualquer DDD.
+- **Correção:** regra única em `src/utils/telefone.ts` (final e DDD iguais; ficha sem DDD só se for a única; mesmo número em duas fichas fica na mais antiga). Faltam as outras cópias (cartão #312).
+
+### Caractere invisível desligava duas regras
+- **Sintoma:** o briefing da audiência mandava RG, CPF e CNH para a IA ler; o robô do PJe-JT pegava a 1ª opção de rádio em vez da marcada.
+- **Causa raiz:** o caractere 0x08 (backspace) no lugar de `\b` nas regex de `briefingAudienciaRegras.ts:30` e `pjeJt/clientePjeJt.ts:67`.
+- **Trava:** `tests/travasDeSeguranca.test.mjs` barra caractere de controle em `src/` e `public/`.
+
+### Rotinas sem agente no Escritório virtual
+- **Sintoma:** Google parado e a sala não mostrava; o Dr. Fábio apontava a régua de cobrança desligada em 17/11.
+- **Causa raiz:** 13 rotinas criadas depois do mapa não estavam no `jobs` de nenhum agente (`src/services/escritorioVirtual.ts`).
+- **Trava:** `tests/escritorioRotinasDosAgentes.test.mjs` (toda rotina tem dono; nenhum agente aponta rotina inexistente).
+
 ## FAQ
 
 **Como sei se um problema é "conhecido" ou preciso investigar do zero?** Procure o sintoma nesta página primeiro (Ctrl+F). Se não achar, siga a disciplina do CLAUDE.md (comportamento esperado → encontrado → causa provável → arquivos → risco → verificação) e, ao corrigir, **volte aqui e adicione a entrada**.
@@ -1387,6 +1420,7 @@ Testes em `tests/assistenteAcordos.test.mjs`. Verificado repetindo as frases rea
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 23/12/2026 | Claude | +6 incidentes da varredura: prova do backup derrubando o CRM (memória), XSS pelo nome do lead, financeiro aberto pela API, WhatsApp na ficha errada, caractere invisível, rotinas sem agente |
 | 22/12/2026 | Claude | +1 incidente: botão da Lívia por cima do botão de salvar das janelas (tablet e celular) |
 | 22/12/2026 | Claude | +3 incidentes: tabelas cortadas no monitor em pé (cartões a 85%), erro ao trocar de aba rápido, valor do A Receber cortado |
 | 22/12/2026 | Claude | +1 incidente: conexão Google cai a cada 7 dias (aplicativo em modo de teste) |

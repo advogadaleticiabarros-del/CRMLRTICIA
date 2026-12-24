@@ -27,7 +27,7 @@ const PRIORIDADE: [RegExp, number][] = [
 ];
 const prioridade = (nome: string) => PRIORIDADE.find(([re]) => re.test(nome))?.[1] ?? 9;
 const LEGIVEL = /^(application\/pdf|image\/(jpeg|png|webp))$/;
-const DOC_PESSOAL = /resid[eê]ncia|RG|CPF|CNH|identidade/i;
+const DOC_PESSOAL = /resid[eê]ncia|\bRG\b|\bCPF\b|\bCNH\b|identidade/i;
 
 /**
  * Escolhe os documentos do caso que a IA vai ler: só PDF/imagem, os mais
